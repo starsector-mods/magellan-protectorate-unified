@@ -16,8 +16,6 @@ public class MissionDefinition implements MissionDefinitionPlugin {
 
 
         api.addToFleet(FleetSide.PLAYER, "magellan_carrier_marauder_Hull", FleetMemberType.SHIP, true);
-        api.addToFleet(FleetSide.PLAYER, "magellan_carrier_marauder_1_Hull", FleetMemberType.SHIP, false);
-        api.addToFleet(FleetSide.PLAYER, "magellan_carrier_marauder_2_Hull", FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.PLAYER, "magellan_carrier_theherd_Hull", FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.PLAYER, "magellan_cbtfreight_smuggler_Hull", FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.PLAYER, "magellan_herdcarrier_Hull", FleetMemberType.SHIP, false);

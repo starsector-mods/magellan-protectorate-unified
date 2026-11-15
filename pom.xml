@@ -252,7 +252,7 @@
             <artifactId>Graphics</artifactId>
             <version>1.0</version>
             <scope>system</scope>
-            <systemPath>${starsector.dir}/mods/zz GraphicsLib-1.12.1/jars/Graphics.jar</systemPath>
+            <systemPath>${starsector.dir}/mods/zz GraphicsLib-1.12.2/jars/Graphics.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>local.starsector</groupId>
@@ -266,7 +266,7 @@
             <artifactId>MagicLib</artifactId>
             <version>1.0</version>
             <scope>system</scope>
-            <systemPath>${starsector.dir}/mods/MagicLib-1.5.6/jars/MagicLib.jar</systemPath>
+            <systemPath>${starsector.dir}/mods/MagicLib-1.6.1/jars/MagicLib.jar</systemPath>
         </dependency>
 
         <!-- Jqwik for property-based testing -->

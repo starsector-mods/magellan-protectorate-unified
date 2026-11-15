@@ -122,7 +122,7 @@ public class magellan_Marauder1Bounty extends BaseIntelPlugin implements Portsid
         targetFleet = FleetFactoryV3.createFleet(params);
         if (targetFleet == null || targetFleet.getFleetData() == null) return;
         targetFleet.setName("Marauder Stragglers");
-        targetFleet.getFleetData().addFleetMember("magellan_carrier_marauder_1_custom");
+        targetFleet.getFleetData().addFleetMember("magellan_carrier_marauder_custom");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
             targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("Kaplan");
             targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
