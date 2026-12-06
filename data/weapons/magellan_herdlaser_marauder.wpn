@@ -14,7 +14,7 @@
 	"fringeColor":[143,255,17,155],
 	"coreColor":[173,255,47,255],
 	"glowColor":[173,255,47,155],
-	"width":10.0,
+	"width":14.0,
 	"textureType":LASER,
 	"textureScrollSpeed":72.0,
 	"pixelsPerTexel":5.0,
@@ -22,7 +22,6 @@
 	"fireSoundOne":"laser_intro",
 	"fireSoundTwo":"laser_loop",	
 
-	"everyFrameEffect":"data.scripts.plugins.MagellanTrailPlugin"
-,
-	"hints":["SYSTEM"]
+	"everyFrameEffect":"data.scripts.plugins.MagellanTrailPlugin",
+	"hints":["SYSTEM", "STRIKE", "USE_VS_FRIGATES"]
 }

@@ -18,7 +18,10 @@
 	],
 	"weaponSlotChanges":{
         "WS0001":{
-            "type": "BUILT_IN"
+            "type": "BUILT_IN",
+            "mount": "HARDPOINT",
+            "angle": 0,
+            "arc": 0
         }
     },
     "builtInMods":[],
