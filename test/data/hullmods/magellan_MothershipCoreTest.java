@@ -138,7 +138,7 @@ public class magellan_MothershipCoreTest {
     }
 
     @Test
-    public void testApplyEffectsBeforeShipCreation_Level0() {
+    public void testApplyEffectsBeforeShipCreation_FullPowerAtLevel0() {
         when(commanderStatsMock.getLevel()).thenReturn(0);
         magellan_MothershipCore mod = new magellan_MothershipCore();
 
@@ -148,6 +148,9 @@ public class magellan_MothershipCoreTest {
         MutableStat malfunctionChance = mock(MutableStat.class);
         MutableStat maxSpeed = mock(MutableStat.class);
         MutableStat acceleration = mock(MutableStat.class);
+        MutableStat deceleration = mock(MutableStat.class);
+        MutableStat turnAcceleration = mock(MutableStat.class);
+        MutableStat maxTurnRate = mock(MutableStat.class);
         StatBonus minCrewMod = mock(StatBonus.class);
         StatBonus sModBonus = mock(StatBonus.class);
         MutableStat numFighterBays = mock(MutableStat.class);
@@ -155,8 +158,8 @@ public class magellan_MothershipCoreTest {
 
         MutableShipStatsAPI stats = createMockStats(
                 rrDecMod, recoveryMod, engineHealth, malfunctionChance,
-                maxSpeed, acceleration, mock(MutableStat.class), mock(MutableStat.class),
-                mock(MutableStat.class), minCrewMod, sModBonus, numFighterBays, maxCrewMod
+                maxSpeed, acceleration, deceleration, turnAcceleration,
+                maxTurnRate, minCrewMod, sModBonus, numFighterBays, maxCrewMod
         );
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
@@ -166,114 +169,25 @@ public class magellan_MothershipCoreTest {
         verify(engineHealth).modifyPercent("magellan_mothershipcore", 100.0f);
         verify(malfunctionChance).modifyMult("magellan_mothershipcore", 0.5f);
 
-        verify(maxSpeed, never()).modifyFlat(anyString(), anyFloat());
-        verify(minCrewMod, never()).modifyFlat(anyString(), anyFloat());
-        verify(sModBonus, never()).modifyFlat(anyString(), anyFloat());
-        verify(numFighterBays, never()).modifyFlat(anyString(), anyFloat());
-        verify(maxCrewMod, never()).modifyFlat(anyString(), anyFloat());
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level3() {
-        when(commanderStatsMock.getLevel()).thenReturn(3);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        MutableStat maxSpeed = mock(MutableStat.class);
-        MutableStat acceleration = mock(MutableStat.class);
-        MutableStat deceleration = mock(MutableStat.class);
-        MutableStat turnAcceleration = mock(MutableStat.class);
-        MutableStat maxTurnRate = mock(MutableStat.class);
-        StatBonus minCrewMod = mock(StatBonus.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                maxSpeed, acceleration, deceleration, turnAcceleration, maxTurnRate,
-                minCrewMod, mock(StatBonus.class), mock(MutableStat.class), mock(StatBonus.class)
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 15.0f);
-        verify(acceleration).modifyPercent("magellan_mothershipcore", 15.0f);
-        verify(deceleration).modifyPercent("magellan_mothershipcore", 15.0f);
-        verify(turnAcceleration).modifyPercent("magellan_mothershipcore", 15.0f);
-        verify(maxTurnRate).modifyPercent("magellan_mothershipcore", 15.0f);
-        verify(minCrewMod, never()).modifyFlat(anyString(), anyFloat());
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level5() {
-        when(commanderStatsMock.getLevel()).thenReturn(5);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        MutableStat maxSpeed = mock(MutableStat.class);
-        StatBonus minCrewMod = mock(StatBonus.class);
-        StatBonus sModBonus = mock(StatBonus.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                maxSpeed, mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
-                minCrewMod, sModBonus, mock(MutableStat.class), mock(StatBonus.class)
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 15.0f);
+        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 25.0f);
+        verify(acceleration).modifyPercent("magellan_mothershipcore", 25.0f);
+        verify(deceleration).modifyPercent("magellan_mothershipcore", 25.0f);
+        verify(turnAcceleration).modifyPercent("magellan_mothershipcore", 25.0f);
+        verify(maxTurnRate).modifyPercent("magellan_mothershipcore", 25.0f);
         verify(minCrewMod).modifyFlat("magellan_mothershipcore", -1000.0f);
-        verify(sModBonus, never()).modifyFlat(anyString(), anyFloat());
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level7() {
-        when(commanderStatsMock.getLevel()).thenReturn(7);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        StatBonus sModBonus = mock(StatBonus.class);
-        MutableStat numFighterBays = mock(MutableStat.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
-                mock(StatBonus.class), sModBonus, numFighterBays, mock(StatBonus.class)
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(sModBonus).modifyFlat("magellan_mothershipcore", 1.0f);
-        verify(numFighterBays, never()).modifyFlat(anyString(), anyFloat());
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level9() {
-        when(commanderStatsMock.getLevel()).thenReturn(9);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        MutableStat maxSpeed = mock(MutableStat.class);
-        StatBonus sModBonus = mock(StatBonus.class);
-        MutableStat numFighterBays = mock(MutableStat.class);
-        StatBonus maxCrewMod = mock(StatBonus.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                maxSpeed, mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
-                mock(StatBonus.class), sModBonus, numFighterBays, maxCrewMod
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 15.0f);
-        verify(sModBonus).modifyFlat("magellan_mothershipcore", 1.0f);
+        verify(sModBonus).modifyFlat("magellan_mothershipcore", 2.0f);
         verify(numFighterBays).modifyFlat("magellan_mothershipcore", 2.0f);
-        verify(maxCrewMod, never()).modifyFlat(anyString(), anyFloat());
+        verify(maxCrewMod).modifyFlat("magellan_mothershipcore", 1000.0f);
     }
 
     @Test
-    public void testApplyEffectsBeforeShipCreation_Level11() {
-        when(commanderStatsMock.getLevel()).thenReturn(11);
+    public void testApplyEffectsBeforeShipCreation_Level15MatchesLevel0() {
+        when(commanderStatsMock.getLevel()).thenReturn(15);
         magellan_MothershipCore mod = new magellan_MothershipCore();
 
         MutableStat maxSpeed = mock(MutableStat.class);
         MutableStat acceleration = mock(MutableStat.class);
+        StatBonus minCrewMod = mock(StatBonus.class);
         StatBonus sModBonus = mock(StatBonus.class);
         MutableStat numFighterBays = mock(MutableStat.class);
         StatBonus maxCrewMod = mock(StatBonus.class);
@@ -281,62 +195,13 @@ public class magellan_MothershipCoreTest {
         MutableShipStatsAPI stats = createMockStats(
                 mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
                 maxSpeed, acceleration, mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
-                mock(StatBonus.class), sModBonus, numFighterBays, maxCrewMod
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 25.0f);
-        verify(acceleration).modifyPercent("magellan_mothershipcore", 25.0f);
-        verify(sModBonus).modifyFlat("magellan_mothershipcore", 1.0f);
-        verify(numFighterBays).modifyFlat("magellan_mothershipcore", 2.0f);
-        verify(maxCrewMod, never()).modifyFlat(anyString(), anyFloat());
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level13() {
-        when(commanderStatsMock.getLevel()).thenReturn(13);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        MutableStat maxSpeed = mock(MutableStat.class);
-        StatBonus sModBonus = mock(StatBonus.class);
-        MutableStat numFighterBays = mock(MutableStat.class);
-        StatBonus maxCrewMod = mock(StatBonus.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                maxSpeed, mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
-                mock(StatBonus.class), sModBonus, numFighterBays, maxCrewMod
-        );
-
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
-
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 25.0f);
-        verify(sModBonus).modifyFlat("magellan_mothershipcore", 1.0f);
-        verify(numFighterBays).modifyFlat("magellan_mothershipcore", 2.0f);
-        verify(maxCrewMod).modifyFlat("magellan_mothershipcore", 1000.0f);
-    }
-
-    @Test
-    public void testApplyEffectsBeforeShipCreation_Level15() {
-        when(commanderStatsMock.getLevel()).thenReturn(15);
-        magellan_MothershipCore mod = new magellan_MothershipCore();
-
-        MutableStat maxSpeed = mock(MutableStat.class);
-        StatBonus minCrewMod = mock(StatBonus.class);
-        StatBonus sModBonus = mock(StatBonus.class);
-        MutableStat numFighterBays = mock(MutableStat.class);
-        StatBonus maxCrewMod = mock(StatBonus.class);
-
-        MutableShipStatsAPI stats = createMockStats(
-                mock(MutableStat.class), mock(StatBonus.class), mock(StatBonus.class), mock(MutableStat.class),
-                maxSpeed, mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class), mock(MutableStat.class),
                 minCrewMod, sModBonus, numFighterBays, maxCrewMod
         );
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
 
         verify(maxSpeed).modifyFlat("magellan_mothershipcore", 25.0f);
+        verify(acceleration).modifyPercent("magellan_mothershipcore", 25.0f);
         verify(minCrewMod).modifyFlat("magellan_mothershipcore", -1000.0f);
         verify(sModBonus).modifyFlat("magellan_mothershipcore", 2.0f);
         verify(numFighterBays).modifyFlat("magellan_mothershipcore", 2.0f);

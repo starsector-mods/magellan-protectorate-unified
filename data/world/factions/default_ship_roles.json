@@ -175,7 +175,7 @@
         "magellan_carrier_attack": 6,
         "magellan_battlecarrier_blackcollar_elite": 10,
         "magellan_battlecruiser_yellowtail_std": 10,
-        "magellan_mothership_yellowtail_std": 1,
+        "magellan_mothership_base_std": 1,
         "fallback2": {
             "carrierMedium": 1
         }

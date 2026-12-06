@@ -14,7 +14,8 @@
   "builtInMods": [
     "magellan_mothershipcore",
     "advancedcore",
-    "repair_gantry"
+    "repair_gantry",
+    "operations_center"
   ],
   "builtInWeapons": {
     "WS0001": "magellan_supersolenoid"

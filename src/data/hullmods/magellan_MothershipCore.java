@@ -87,41 +87,21 @@ public class magellan_MothershipCore extends BaseHullMod {
             stats.getCriticalMalfunctionChance().modifyMult(id, 1.0f - (MALFUNCTION_DECREASE / 100.0f));
         }
 
-        int playerLevel = this.getPlayerLevel();
+        if (stats.getMaxSpeed() != null) stats.getMaxSpeed().modifyFlat(id, SPEED_BONUS_HIGH);
+        if (stats.getAcceleration() != null) stats.getAcceleration().modifyPercent(id, MANEUVER_BONUS_HIGH);
+        if (stats.getDeceleration() != null) stats.getDeceleration().modifyPercent(id, MANEUVER_BONUS_HIGH);
+        if (stats.getTurnAcceleration() != null) stats.getTurnAcceleration().modifyPercent(id, MANEUVER_BONUS_HIGH);
+        if (stats.getMaxTurnRate() != null) stats.getMaxTurnRate().modifyPercent(id, MANEUVER_BONUS_HIGH);
 
-        // Level 3 & Level 11: Top speed and maneuverability stepping
-        if (playerLevel >= 3) {
-            float speedBonus = playerLevel >= 11 ? SPEED_BONUS_HIGH : SPEED_BONUS_LOW;
-            float maneuverBonus = playerLevel >= 11 ? MANEUVER_BONUS_HIGH : MANEUVER_BONUS_LOW;
-            if (stats.getMaxSpeed() != null) stats.getMaxSpeed().modifyFlat(id, speedBonus);
-            if (stats.getAcceleration() != null) stats.getAcceleration().modifyPercent(id, maneuverBonus);
-            if (stats.getDeceleration() != null) stats.getDeceleration().modifyPercent(id, maneuverBonus);
-            if (stats.getTurnAcceleration() != null) stats.getTurnAcceleration().modifyPercent(id, maneuverBonus);
-            if (stats.getMaxTurnRate() != null) stats.getMaxTurnRate().modifyPercent(id, maneuverBonus);
+        if (stats.getMinCrewMod() != null) stats.getMinCrewMod().modifyFlat(id, MIN_CREW_BONUS);
+
+        if (stats.getDynamic() != null && stats.getDynamic().getMod("max_permanent_hullmods_mod") != null) {
+            stats.getDynamic().getMod("max_permanent_hullmods_mod").modifyFlat(id, EXTRA_SMODS_HIGH);
         }
 
-        // Level 5: Skeleton crew reduction
-        if (playerLevel >= 5) {
-            if (stats.getMinCrewMod() != null) stats.getMinCrewMod().modifyFlat(id, MIN_CREW_BONUS);
-        }
+        if (stats.getNumFighterBays() != null) stats.getNumFighterBays().modifyFlat(id, EXTRA_BAYS);
 
-        // Level 7 & Level 15: Extra permanent hullmods (s-mods)
-        if (playerLevel >= 7) {
-            float smodBonus = playerLevel >= 15 ? EXTRA_SMODS_HIGH : EXTRA_SMODS_LOW;
-            if (stats.getDynamic() != null && stats.getDynamic().getMod("max_permanent_hullmods_mod") != null) {
-                stats.getDynamic().getMod("max_permanent_hullmods_mod").modifyFlat(id, smodBonus);
-            }
-        }
-
-        // Level 9: Additional fighter bays
-        if (playerLevel >= 9) {
-            if (stats.getNumFighterBays() != null) stats.getNumFighterBays().modifyFlat(id, EXTRA_BAYS);
-        }
-
-        // Level 13: Extra crew capacity
-        if (playerLevel >= 13) {
-            if (stats.getMaxCrewMod() != null) stats.getMaxCrewMod().modifyFlat(id, MAX_CREW_BONUS);
-        }
+        if (stats.getMaxCrewMod() != null) stats.getMaxCrewMod().modifyFlat(id, MAX_CREW_BONUS);
     }
 
     @Override
@@ -163,70 +143,16 @@ public class magellan_MothershipCore extends BaseHullMod {
         tooltip.addPara("- " + getString("BlackcollarModDesc7"), padS, h, "50%");
         tooltip.addPara("- " + getString("AllRecoverDesc"), padS, h, getString("AllRecoverHL"));
 
-        // 2. Mothership Systems Powerup Card
-        int playerLevel = this.getPlayerLevel();
+        // 2. Mothership Systems Powerup Card (all perks active from start)
         tooltip.addSectionHeading(getString("MothershipTitle"), clas, clasbg, Alignment.MID, pad);
         TooltipMakerAPI powerup = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_mothershipcore.png", 64.0f);
 
-        if (playerLevel < 3) {
-            powerup.addPara(getString("MothershipDesc0"), bad, padS);
-        } else {
-            powerup.addPara(getString("MothershipIntro"), clas, padS);
-        }
-
-        // Active unlocked perks
-        if (playerLevel >= 3) {
-            String speedStr = playerLevel >= 11 ? "+25" : "+15";
-            powerup.addPara(getString("MothershipDesc1"), pad2, good, speedStr);
-        }
-        if (playerLevel >= 5) {
-            powerup.addPara(getString("MothershipDesc2"), padS, good, "-1000");
-        }
-        if (playerLevel >= 7) {
-            String smodStr = playerLevel >= 15 ? "+2" : "+1";
-            String smodKey = playerLevel >= 15 ? "MothershipDesc3Plural" : "MothershipDesc3";
-            powerup.addPara(getString(smodKey), padS, good, smodStr);
-        }
-        if (playerLevel >= 9) {
-            powerup.addPara(getString("MothershipDesc4"), padS, good, "+2");
-        }
-        if (playerLevel >= 13) {
-            powerup.addPara(getString("MothershipDesc5"), padS, good, "+1000");
-        }
-
-        // Locked perks (first locked perk gets goodnext if playerLevel >= 3, rest gray)
-        int[] milestoneLevels = {3, 5, 7, 9, 11, 13, 15};
-        String[] grayedKeys = {
-            "MothershipDesc1Grayed",
-            "MothershipDesc2Grayed",
-            "MothershipDesc3Grayed",
-            "MothershipDesc4Grayed",
-            "MothershipDesc5Grayed",
-            "MothershipDesc6Grayed",
-            "MothershipDesc7Grayed"
-        };
-
-        boolean firstLockedFound = false;
-        for (int i = 0; i < milestoneLevels.length; i++) {
-            if (playerLevel < milestoneLevels[i]) {
-                float itemPad;
-                Color itemColor;
-                if (!firstLockedFound) {
-                    firstLockedFound = true;
-                    if (playerLevel < 3) {
-                        itemColor = gray;
-                        itemPad = pad2;
-                    } else {
-                        itemColor = goodnext;
-                        itemPad = padS;
-                    }
-                } else {
-                    itemColor = gray;
-                    itemPad = padXS;
-                }
-                powerup.addPara(getString(grayedKeys[i]), itemColor, itemPad);
-            }
-        }
+        powerup.addPara(getString("MothershipIntro"), clas, padS);
+        powerup.addPara(getString("MothershipDesc1"), pad2, good, "+25");
+        powerup.addPara(getString("MothershipDesc2"), padS, good, "-1000");
+        powerup.addPara(getString("MothershipDesc3Plural"), padS, good, "+2");
+        powerup.addPara(getString("MothershipDesc4"), padS, good, "+2");
+        powerup.addPara(getString("MothershipDesc5"), padS, good, "+1000");
 
         tooltip.addImageWithText(pad);
 

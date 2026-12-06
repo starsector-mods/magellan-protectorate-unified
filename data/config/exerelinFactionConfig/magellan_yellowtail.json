@@ -50,7 +50,7 @@
     "specialForcesPointMult": 1.1,
     "specialForcesNamerClass": "exerelin.campaign.intel.specialforces.namer.CommanderNamer",
     "specialForcesFlagshipVariants": {
-        "magellan_mothership_yellowtail_std": 1.0,
+        "magellan_mothership_base_std": 1.0,
         "magellan_battlecruiser_yellowtail_std": 0.8,
         "magellan_lightcruiser_yellowtail_std": 0.6
     },
@@ -121,7 +121,7 @@
     ],
     "startShipsSuper": [
         [
-            "magellan_mothership_yellowtail_std"
+            "magellan_mothership_base_std"
         ],
         [
             "magellan_battlecruiser_yellowtail_std"
@@ -130,7 +130,7 @@
     "startShipsGrandFleet": [
         [
             "magellan_battlecruiser_yellowtail_std",
-            "magellan_mothership_yellowtail_std",
+            "magellan_mothership_base_std",
             "magellan_carrier_yellowtail_std",
             "magellan_lightcruiser_yellowtail_std",
             "magellan_supply_yellowtail_std"
@@ -145,7 +145,7 @@
         ]
     ],
     "miningVariantsOrWings": [
-        "magellan_mothership_yellowtail_std",
+        "magellan_mothership_base_std",
         "magellan_schooner_yellowtail_std",
         "magellan_supply_yellowtail_std",
         "magellan_ltfreight_yellowtail_std",
