@@ -27,24 +27,17 @@ EveryFrameWeaponEffectPlugin {
     public void onFire(DamagingProjectileAPI proj, WeaponAPI weapon, CombatEngineAPI engine) {
         if (proj == null || proj.getWeapon() == null || proj.getWeapon().getShip() == null) return;
         Vector2f loc = proj.getLocation();
-        Vector2f proj_vel = proj.getVelocity();
         Vector2f ship_vel = proj.getWeapon().getShip().getVelocity();
         int shotCount1 = 5;
         for (int j = 0; j < shotCount1; ++j) {
-            Vector2f randomPointOnCircumference;
-            Vector2f randomVel = randomPointOnCircumference = MathUtils.getRandomPointOnCircumference((Vector2f)null, (float)MathUtils.getRandomNumberInRange((float)24.0f, (float)40.0f));
-            randomPointOnCircumference.x += proj_vel.x + ship_vel.x;
-            Vector2f vector2f = randomVel;
-            vector2f.y += proj_vel.y + ship_vel.y;
+            Vector2f randomVel = MathUtils.getRandomPointOnCircumference((Vector2f)null, (float)MathUtils.getRandomNumberInRange((float)24.0f, (float)40.0f));
+            randomVel.x += ship_vel.x;
+            randomVel.y += ship_vel.y;
             engine.spawnProjectile(proj.getSource(), proj.getWeapon(), "magellan_beehive_sub", loc, proj.getFacing(), randomVel);
         }
         int shotCount2 = 1;
         for (int i = 0; i < shotCount2; ++i) {
-            Vector2f vector2f2 = proj_vel;
-            vector2f2.x += ship_vel.x;
-            Vector2f vector2f3 = proj_vel;
-            vector2f3.y += ship_vel.y;
-            engine.spawnProjectile(proj.getSource(), proj.getWeapon(), "magellan_beehive_core", loc, proj.getFacing(), proj_vel);
+            engine.spawnProjectile(proj.getSource(), proj.getWeapon(), "magellan_beehive_core", loc, proj.getFacing(), new Vector2f(ship_vel));
         }
         engine.removeEntity((CombatEntityAPI)proj);
         Vector2f weapon_location = weapon.getLocation();
@@ -64,7 +57,7 @@ EveryFrameWeaponEffectPlugin {
             ShipAPI ship = weapon.getShip();
             this.elapsed += amount;
             Vector2f particle_offset = MagellanUtils.translate_polar(weapon_location, 27.0f, weapon.getCurrAngle());
-            int particle_count_this_frame = (int)(20.0f * (0.2f - this.elapsed));
+            int particle_count_this_frame = (int)Math.max(0.0f, 20.0f * (0.2f - this.elapsed) * (amount * 60.0f));
             for (int x = 0; x < particle_count_this_frame; ++x) {
                 float size = MagellanUtils.get_random(3.0f, 6.0f);
                 float speed = MagellanUtils.get_random(15.0f, 120.0f);

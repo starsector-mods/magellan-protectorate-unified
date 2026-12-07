@@ -5,8 +5,7 @@
     "fluxVents": 17,
     "hullId": "magellan_patroldestroyer_blackcollar",
     "hullMods": [
-        "targetingunit",
-        "magellan_corvetteConversion"
+        "targetingunit"
     ],
     "permaMods": [],
     "sMods": [],
@@ -48,5 +47,5 @@
             "weapons": {"WS0005": "magellan_ioncharge"}
         }
     ],
-    "wings": []
+    "wings": ["magellan_interceptor_blackcollar_wing"]
 }

@@ -41,7 +41,7 @@ EveryFrameWeaponEffectPlugin {
     }
 
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (this.trails == null) {
+        if (engine == null || engine.isPaused() || this.trails == null) {
             return;
         }
         Iterator<magellan_RadFlamerEffect> iter = this.trails.iterator();

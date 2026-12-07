@@ -7,8 +7,7 @@
     "hullMods": [
         "missleracks",
         "targetingunit",
-        "eccm",
-        "magellan_bomberConversion"
+        "eccm"
     ],
     "permaMods": [],
     "sMods": [],
@@ -71,5 +70,5 @@
             }
         }
     ],
-    "wings": []
+    "wings": ["magellan_bomber_blackcollar_wing"]
 }

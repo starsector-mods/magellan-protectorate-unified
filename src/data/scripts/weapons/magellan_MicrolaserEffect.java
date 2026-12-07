@@ -48,7 +48,7 @@ implements BeamEffectPlugin {
                 Vector2f v_target = new Vector2f((ReadableVector2f)target.getVelocity());
                 float facing = beam.getWeapon().getCurrAngle();
                 float speed = 360.0f;
-                boolean bl2 = hitShield = target.getShield() != null && target.getShield().isWithinArc(beam.getTo());
+                boolean bl2 = hitShield = target.getShield() != null && target.getShield().isOn() && target.getShield().isWithinArc(beam.getTo());
                 if (target instanceof ShipAPI && !hitShield) {
                     Vector2f vector;
                     float vel;

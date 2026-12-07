@@ -5,8 +5,7 @@
     "fluxVents": 17,
     "hullId": "magellan_patroldestroyer_blackcollar",
     "hullMods": [
-        "targetingunit",
-        "magellan_bomberConversion"
+        "targetingunit"
     ],
     "permaMods": [],
     "sMods": [],
@@ -48,5 +47,5 @@
             }
         }
     ],
-    "wings": []
+    "wings": ["magellan_interceptor_blackcollar_wing"]
 }

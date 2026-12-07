@@ -26,8 +26,5 @@
 	"autocharge":true,  
 	"projectileSpecId":"magellan_radflamer_shot",  
 	"noImpactSounds":true,
-	
-	"fireSoundThree":"cryoflamer_loop"
-,
 	"hints":["SYSTEM"]
 }

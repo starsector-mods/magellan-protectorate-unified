@@ -3,7 +3,7 @@
   "specClass": "projectile",
   "projectileSpecId": "magellan_balefire",
   "type": "MISSILE",
-  "size": "MEDIUM",
+  "size": "SMALL",
   "displayArcRadius": 1000,
   "turretSprite":"graphics/Magellan/weapons/magellan_smbalefire_turret_base.png",
   "hardpointSprite":"graphics/Magellan/weapons/magellan_smbalefire_hardpoint_base.png",	

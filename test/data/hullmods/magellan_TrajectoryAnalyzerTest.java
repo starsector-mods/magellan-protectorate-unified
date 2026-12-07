@@ -90,11 +90,11 @@ public class magellan_TrajectoryAnalyzerTest {
         when(variant.getSMods()).thenReturn(smods);
 
         float bonus = modifier.getWeaponRangePercentMod(ship, weapon);
-        assertEquals(0.25f, bonus, 0.001f);
+        assertEquals(25.0f, bonus, 0.001f);
 
         smods.add("magellan_trajectory_analyzer");
         float smodBonus = modifier.getWeaponRangePercentMod(ship, weapon);
-        assertEquals(0.35f, smodBonus, 0.001f);
+        assertEquals(35.0f, smodBonus, 0.001f);
 
         when(spec.hasTag("archaic_c")).thenReturn(false);
         assertEquals(0f, modifier.getWeaponRangePercentMod(ship, weapon), 0.001f);

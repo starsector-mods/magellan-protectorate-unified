@@ -62,8 +62,8 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
             if (other.getCollisionClass() == CollisionClass.NONE) continue;
 
             float radius = Misc.getTargetingRadius(from, other, false);
-            float dist = Misc.getDistance(from, other.getLocation()) - radius - 50f;
-            if (dist < minArcRange) continue;
+            float dist = Misc.getDistance(from, other.getLocation()) - radius;
+            if (dist > MAX_ARC_RANGE) continue;
 
             validTargets.add(other);
         }

@@ -17,11 +17,13 @@ magellan_medciws
 magellan_medgatling
 magellan_medhetlaser
 magellan_medpdmaser
-magellan_bigsolenoid
+magellan_solenoidgun
+magellan_solenoidbattery
+magellan_supersolenoid
+magellan_supersolenoid_sm
 magellan_quenchgun
 magellan_ripfiresrm
 magellan_ripfiresrmpod
-magellan_lilsolenoid
 magellan_salvoag
 magellan_smciws
 magellan_smgatling
@@ -33,7 +35,6 @@ magellan_ebolter
 magellan_diffusiongun
 magellan_diffusionlaser
 magellan_scatterblaster
-magellan_scatterblaster_sub
 # === Magellan Content ===
 magellan_bonerattler
 magellan_largeciws

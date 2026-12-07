@@ -17,7 +17,7 @@ OR
 GreetingMagellanHostileWeakerDefiant,OpenCommLink,"$faction.id == magellan_protectorate
 $entity.isHostile
 $entity.relativeStrength <0
-$entity.weakerThanPlayerbutHolding",$entity.ignorePlayerCommRequests = true 1,"""If I survive, I expect to laugh about this later.""
+$entity.weakerThanPlayerButHolding",$entity.ignorePlayerCommRequests = true 1,"""If I survive, I expect to laugh about this later.""
 The comm channel closes.
 OR
 ""I didn't expect to grow old and die in bed, captain.""
@@ -166,9 +166,9 @@ Two Legionaries in matte-black powered armor stand motionless vigil with mag-cla
 magellan_blackcollarBaseLeave,DialogOptionSelected,$option == magellan_blackcollarBaseLeave,FireAll PopulateOptions,,,Leave Dialogue
 #Leveller Habitat dialogue,,,,,,
 magellan_oldLevellerHabitatOpenDialog,PopulateOptions,$tag:magellan_oldLevellerHabitat,,,0:magellan_oldLevellerHabitatVisit:Visit the Leveller memorial wall,Landing Dialogue
-magellan_leveller_qm_open,OpenInteractionDialog,"$activePerson.magellan_leveller_quartermaster
-!$isRemote",,"Welcome to the forge, Captain. Out here in the Rose Nebula, our crews are working around the clock to keep our flotillas battle-ready against the Protectorate's iron grip. If you've come to fuel the cause, we have an insatiable appetite for heavy machinery, munitions, and combat supplies. What can your fleet spare?",,Quartermaster Greeting
-magellan_leveller_qm_options,PopulateOptions,$activePerson.magellan_leveller_quartermaster,,,"0:magellan_oldLevellerHabitatMakeDonation:Donate equipment to the cause
+magellan_leveller_qm_open,PickGreeting,"$id == magellan_leveller_quartermaster score:500","ShowPersonVisual
+FireAll PopulateOptions","Welcome to the forge, Captain. Out here in the Rose Nebula, our crews are working around the clock to keep our flotillas battle-ready against the Protectorate's iron grip. If you've come to fuel the cause, we have an insatiable appetite for heavy machinery, munitions, and combat supplies. What can your fleet spare?",,Quartermaster Greeting
+magellan_leveller_qm_options,PopulateOptions,$id == magellan_leveller_quartermaster,,,"0:magellan_oldLevellerHabitatMakeDonation:Donate equipment to the cause
 1:magellan_rosebriar_insurgency_briefing:Inquire about active Leveller operations across the Sector
 2:magellan_leveller_qm_leave:That will be all.",Quartermaster Options
 magellan_leveller_qm_leave,DialogOptionSelected,$option == magellan_leveller_qm_leave,EndConversation,,,
@@ -231,7 +231,7 @@ $player.heavy_machinery < 200","SetTextHighlightColors buttonShortcut
 SetTextHighlights 200","The quartermaster checks the depot manifests and shakes their head. ""Re-tooling our foundry lines requires a full shipment of 200 heavy machinery units. Your fleet does not possess the requisite industrial hardware.""",0:magellan_oldLevellerHabitatLeave:Return to station,
 magellan_oldLevellerHabitatGiveDonationB,DialogOptionSelected,$option == magellan_oldLevellerHabitatGiveDonationB,"AddText ""You transfer 200 units of heavy machinery to the Rosebriar industrial foundries.""
 AddRemoveCommodity heavy_machinery -200 true
-AdjustRep magellan_leveller SYSTEM_BOUNTY
+AdjustRep magellan_leveller SYSTEM_BOUNTY_REWARD
 $entity.magellan_LevellerDonationMade = true 40
 $global.magellan_leveller_logistics_score += 100
 FireAll PopulateOptions",,,
@@ -246,7 +246,7 @@ SetTextHighlights 100 100","The quartermaster taps the slate in frustration. ""A
 magellan_oldLevellerHabitatGiveDonationC,DialogOptionSelected,$option == magellan_oldLevellerHabitatGiveDonationC,"AddText ""You deliver 100 hand weapons and 100 supplies to the Leveller insurgent armory.""
 AddRemoveCommodity hand_weapons -100 true
 AddRemoveCommodity supplies -100 true
-AdjustRep magellan_leveller HIGH_IMPACT_BOUNTY
+AdjustRep magellan_leveller MISSION_SUCCESS
 $entity.magellan_LevellerDonationMade = true 40
 $global.magellan_leveller_logistics_score += 125
 FireAll PopulateOptions",,,
@@ -293,23 +293,11 @@ $faction.id == magellan_theherd",,"You've made a name for yourself by hunting do
 magellan_tai_3_conclusion_script,magellan_marauderQuestComplete,,magellan_marauderQuestComplete,,,
 magellan_waywardscion_conclusion_script,magellan_waywardScionQuestComplete,,magellan_waywardScionQuestComplete,,,
 magellan_blackcollarBaseStoryAction,DialogOptionSelected,$option == magellan_blackcollarBaseStory,"$player.magellan_blackcollarBaseStoryDone = true
-AdjustRep magellan_blackcollar SYSTEM_BOUNTY
-AddText ""You interface your datapad with the tomb's central archive console, transmitting encrypted Domain-era tactical doctrine algorithms. The terminal cycles through complex fire-control routines and combined-arms matrices.\n\nA senior Blackcollar commander renders a crisp, iron salute. """"Pristine battle-algorithms. Clean, lethal, and uncorrupted. These tactical routines will harden our battle-lines and preserve Legion blood across the sector. You have earned the enduring honor of Crucible Base, Captain.""""""
+AdjustRep magellan_blackcollar SYSTEM_BOUNTY_REWARD
+AddText ""You interface your datapad with the tomb's central archive console, transmitting encrypted Domain-era tactical doctrine algorithms. The terminal cycles through complex fire-control routines and combined-arms matrices.\n\nA senior Blackcollar commander renders a crisp, iron salute. 'Pristine battle-algorithms. Clean, lethal, and uncorrupted. These tactical routines will harden our battle-lines and preserve Legion blood across the sector. You have earned the enduring honor of Crucible Base, Captain.'""
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatStoryAction,DialogOptionSelected,$option == magellan_oldLevellerHabitatStory,"$player.magellan_oldLevellerHabitatStoryDone = true
-AdjustRep magellan_leveller HIGH_IMPACT_BOUNTY
+AdjustRep magellan_leveller MISSION_SUCCESS
 $global.magellan_leveller_logistics_score += 150
-AddText ""You transmit the encrypted naval routing vectors and Admiralty patrol timetables into the quartermaster's slate. A slow, predatory grin spreads across their face. """"By the stars... these are the Skytiger destroyer sweep schedules through the jump-points. This intel will let our blockade runners slip right beneath their guns and keep hundreds of partisans alive. Rosebriar will never forget this debt, Captain.""""""
+AddText ""You transmit the encrypted naval routing vectors and Admiralty patrol timetables into the quartermaster's slate. A slow, predatory grin spreads across their face. 'By the stars... these are the Skytiger destroyer sweep schedules through the jump-points. This intel will let our blockade runners slip right beneath their guns and keep hundreds of partisans alive. Rosebriar will never forget this debt, Captain.'""
 FireAll PopulateOptions",,,
-magellan_levellerBossEncounter,OpenInteractionDialog,"$magellan_leveller_boss
-$magellan_boss_flagship","FireBest PopulateOptions","""This is the Leveller Liberation Front! Your oppression ends today. Surrender your vessels or be destroyed!"" The flagship's comm channel is heavily encrypted and unyielding.",,
-magellan_levellerBossEncounter_Attack,DialogOptionSelected,"$option == magellan_levellerBossEncounter_Attack
-$magellan_leveller_boss","MakeOtherFleetHostile true
-MakeOtherFleetAggressive true
-EndConversation","""All batteries, open fire! For the revolution!""",,
-magellan_levellerBossEncounter_Surrender,DialogOptionSelected,"$option == magellan_levellerBossEncounter_Surrender
-$magellan_leveller_boss","AddText ""The Levellers board your ships, seizing your materiel for the revolution. You are left adrift but alive.""
-DismissDialog","""Wise choice, captain. The people's justice spares those who yield.""",,
-magellan_levellerBossEncounter_Options,PopulateOptions,"$magellan_leveller_boss
-$magellan_boss_flagship",,"","0:magellan_levellerBossEncounter_Attack:Engage the Leveller strike force.
-1:magellan_levellerBossEncounter_Surrender:Surrender your fleet to the insurgents.",

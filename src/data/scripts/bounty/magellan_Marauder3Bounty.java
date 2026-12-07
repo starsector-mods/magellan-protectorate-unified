@@ -114,7 +114,7 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
         if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
-            hideout.getLocation(), 
+            hideout.getLocationInHyperspace(), 
             "pirates", 
             1.5f, 
             "patrolLarge", 
@@ -144,7 +144,7 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
                     commander.getStats().setSkillLevel("target_analysis", 2);
                     commander.getStats().setSkillLevel("field_modulation", 2);
                     commander.getStats().setSkillLevel("helmsmanship", 2);
-                    commander.getStats().setSkillLevel("ordnance_expertise", 2);
+                    commander.getStats().setSkillLevel("ordnance_expert", 2);
                     commander.getStats().setSkillLevel("polarized_armor", 2);
                     flagship.setCaptain(commander);
                     targetFleet.setCommander(commander);
@@ -232,7 +232,20 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
             
             // Execute the completion script
             new magellan_marauderQuestComplete().execute(null, null, null, null);
+        } else {
+            isDone = true;
+            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                Global.getSector().getIntelManager().removeIntel(this);
+            }
+            if (fleet != null) {
+                fleet.removeEventListener(this);
+            }
         }
+    }
+
+    @Override
+    public boolean shouldRemoveIntel() {
+        return super.shouldRemoveIntel() || isDone;
     }
 
     @Override
@@ -260,7 +273,7 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounty");
+        return Global.getSettings().getSpriteName("intel", "bounties");
     }
 
     @Override

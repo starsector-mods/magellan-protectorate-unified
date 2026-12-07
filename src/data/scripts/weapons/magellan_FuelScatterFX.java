@@ -24,15 +24,12 @@ EveryFrameWeaponEffectPlugin {
     public void onFire(DamagingProjectileAPI proj, WeaponAPI weapon, CombatEngineAPI engine) {
         if (proj == null || proj.getWeapon() == null || proj.getWeapon().getShip() == null) return;
         Vector2f loc = proj.getLocation();
-        Vector2f proj_vel = proj.getVelocity();
         Vector2f ship_vel = proj.getWeapon().getShip().getVelocity();
         int shotCount = MathUtils.getRandomNumberInRange((int)9, (int)12);
         for (int j = 0; j < shotCount; ++j) {
-            Vector2f randomPointOnCircumference;
-            Vector2f randomVel = randomPointOnCircumference = MathUtils.getRandomPointOnCircumference((Vector2f)null, (float)MathUtils.getRandomNumberInRange((float)(5.0f * (float)shotCount), (float)(15.0f * (float)shotCount)));
-            randomPointOnCircumference.x += proj_vel.x + ship_vel.x;
-            Vector2f vector2f = randomVel;
-            vector2f.y += proj_vel.y + ship_vel.y;
+            Vector2f randomVel = MathUtils.getRandomPointOnCircumference((Vector2f)null, (float)MathUtils.getRandomNumberInRange((float)(5.0f * (float)shotCount), (float)(15.0f * (float)shotCount)));
+            randomVel.x += ship_vel.x;
+            randomVel.y += ship_vel.y;
             engine.spawnProjectile(proj.getSource(), proj.getWeapon(), "magellan_fuelscatter_sub", loc, proj.getFacing(), randomVel);
         }
         engine.removeEntity((CombatEntityAPI)proj);

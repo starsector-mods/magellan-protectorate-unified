@@ -193,4 +193,67 @@ public class RameyDroneTeleportStatsTest {
 
         assertEquals("REPOSITION", stats.getInfoText(system, ship));
     }
+
+    @Test
+    public void testDroneCoordinator_DisengagesWhenMothershipStraysTooFar() {
+        com.fs.starfarer.api.combat.CombatEngineAPI engine = mock(com.fs.starfarer.api.combat.CombatEngineAPI.class);
+        globalMock.when(Global::getCombatEngine).thenReturn(engine);
+        when(engine.isPaused()).thenReturn(false);
+        when(settingsMock.getAngleInDegreesFast(any(org.lwjgl.util.vector.Vector2f.class), any(org.lwjgl.util.vector.Vector2f.class)))
+                .thenAnswer(inv -> {
+                    org.lwjgl.util.vector.Vector2f from = inv.getArgument(0);
+                    org.lwjgl.util.vector.Vector2f to = inv.getArgument(1);
+                    float deg = (float) Math.toDegrees(Math.atan2(to.y - from.y, to.x - from.x));
+                    return deg < 0f ? deg + 360f : deg;
+                });
+
+        ShipAPI source = mock(ShipAPI.class);
+        ShipAPI drone = mock(ShipAPI.class);
+        ShipAPI enemy = mock(ShipAPI.class);
+        com.fs.starfarer.api.combat.ShipAIPlugin droneAI = mock(com.fs.starfarer.api.combat.ShipAIPlugin.class);
+        com.fs.starfarer.api.combat.ShipwideAIFlags aiFlags = mock(com.fs.starfarer.api.combat.ShipwideAIFlags.class);
+
+        when(source.isAlive()).thenReturn(true);
+        when(source.isHulk()).thenReturn(false);
+        when(source.getOwner()).thenReturn(0);
+        when(source.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(0f, 0f));
+        when(source.getShipTarget()).thenReturn(enemy);
+
+        when(drone.isAlive()).thenReturn(true);
+        when(drone.isHulk()).thenReturn(false);
+        when(drone.getOwner()).thenReturn(0);
+        // Drone is 1500 su from mothership (> LEASH_DISENGAGE_RANGE = 1400) while right next to enemy
+        when(drone.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(1500f, 0f));
+        when(drone.getFacing()).thenReturn(0f); // Facing away from mothership
+        when(drone.getShipAI()).thenReturn(droneAI);
+        when(drone.getAIFlags()).thenReturn(aiFlags);
+
+        when(enemy.isAlive()).thenReturn(true);
+        when(enemy.isHulk()).thenReturn(false);
+        when(enemy.getOwner()).thenReturn(1);
+        when(enemy.isPhased()).thenReturn(false);
+        when(enemy.getCollisionRadius()).thenReturn(50f);
+        when(enemy.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(1700f, 0f));
+
+        when(engine.getShips()).thenReturn(java.util.Arrays.asList(source, drone, enemy));
+
+        com.fs.starfarer.api.combat.EveryFrameCombatPlugin plugin = RameyDroneTeleportStats.createDroneCoordinatorPlugin(drone, source);
+        plugin.advance(0.1f, java.util.Collections.emptyList());
+
+        // Must disengage: clear target override & ship target, set retreat/escort flags, and NOT accelerate away while facing away
+        verify(droneAI, atLeastOnce()).setTargetOverride(null);
+        verify(droneAI, atLeastOnce()).cancelCurrentManeuver();
+        verify(drone, atLeastOnce()).setShipTarget(null);
+        verify(aiFlags).setFlag(eq(com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags.ESCORT_OTHER_SHIP), anyFloat(), eq(source));
+        verify(aiFlags).setFlag(eq(com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags.BACK_OFF), anyFloat());
+        verify(drone, never()).giveCommand(eq(com.fs.starfarer.api.combat.ShipCommand.ACCELERATE), any(), anyInt());
+
+        // Hysteresis check: even at 1200 su (> LEASH_REENGAGE_RANGE = 900), drone must stay disengaged
+        when(drone.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(1200f, 0f));
+        when(drone.getFacing()).thenReturn(180f); // Now facing mothership
+        plugin.advance(0.1f, java.util.Collections.emptyList());
+
+        verify(drone, never()).setShipTarget(enemy);
+        verify(drone, atLeastOnce()).giveCommand(eq(com.fs.starfarer.api.combat.ShipCommand.ACCELERATE), isNull(), eq(0));
+    }
 }

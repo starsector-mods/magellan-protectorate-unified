@@ -49,7 +49,7 @@ implements BeamEffectPlugin {
                 int particleCount = MathUtils.getRandomNumberInRange((int)3, (int)5);
                 float facing = beam.getWeapon().getCurrAngle();
                 float speed = 360.0f;
-                boolean bl2 = hitShield = target.getShield() != null && target.getShield().isWithinArc(beam.getTo());
+                boolean bl2 = hitShield = target.getShield() != null && target.getShield().isOn() && target.getShield().isWithinArc(beam.getTo());
                 if (target instanceof ShipAPI && !hitShield) {
                     int i;
                     DamagingProjectileAPI e = engine.spawnDamagingExplosion(this.createExplosionSpec(300.0f, 15.0f, "magellan_mine_explosion_sm"), beam.getSource(), point);

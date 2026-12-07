@@ -46,7 +46,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
     private float targetDesireShow = 0f;
     private float reEvalTimer = 0f;
     private boolean forceTimidAI = false;
-    private boolean forceAggressiveAI = true;
+    private boolean forceAggressiveAI = false;
     private final ShipAIConfig savedConfig = new ShipAIConfig();
 
     @Override
@@ -576,6 +576,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
         this.flags = flags;
         this.system = system;
         this.engine = engine;
+        saveAIConfig(ship);
     }
 
     private void saveAIConfig(ShipAPI ship) {

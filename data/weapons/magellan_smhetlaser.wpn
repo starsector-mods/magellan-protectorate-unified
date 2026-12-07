@@ -26,7 +26,5 @@
 					   "particleColor":[255,75,100,225]},
 	"autocharge":true,  
 	"projectileSpecId":"magellan_smfuscutter_shot",  
-	"noImpactSounds":true,
-	
-	"fireSoundThree":"cryoflamer_loop"
+	"noImpactSounds":true
 }

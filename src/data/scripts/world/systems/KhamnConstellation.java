@@ -532,6 +532,7 @@ public class KhamnConstellation {
         quartermaster.setRankId(Ranks.CITIZEN);
         quartermaster.setPostId(Ranks.POST_SUPPLY_OFFICER);
         quartermaster.addTag("magellan_leveller_quartermaster");
+        quartermaster.getMemoryWithoutUpdate().set("$magellan_leveller_quartermaster", true);
         quartermaster.setPortraitSprite("graphics/portraits/portrait_mercenary01.png");
         rosebriarMarket.getCommDirectory().addPerson(quartermaster);
         rosebriarMarket.addPerson(quartermaster);
@@ -685,7 +686,7 @@ public class KhamnConstellation {
             // market
             null,
             // locInHyper
-            assignmentTarget.getLocation(),
+            assignmentTarget.getLocationInHyperspace(),
             factionId,
             // qualityBonus
             quality != null ? quality : 1.0f,

@@ -107,13 +107,29 @@ public class magellan_MothershipCore extends BaseHullMod {
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
         if (ship == null || ship.getShield() == null) return;
+        Color baseRing = ship.getShield().getRingColor();
+        Color baseInner = ship.getShield().getInnerColor();
+        if (ship.getCustomData() != null) {
+            Object savedRing = ship.getCustomData().get("magellan_mothership_base_ring_color");
+            if (savedRing instanceof Color) {
+                baseRing = (Color) savedRing;
+            } else if (baseRing != null) {
+                ship.setCustomData("magellan_mothership_base_ring_color", baseRing);
+            }
+            Object savedInner = ship.getCustomData().get("magellan_mothership_base_inner_color");
+            if (savedInner instanceof Color) {
+                baseInner = (Color) savedInner;
+            } else if (baseInner != null) {
+                ship.setCustomData("magellan_mothership_base_inner_color", baseInner);
+            }
+        }
         float hardfluxTrack = ship.getHardFluxLevel();
         float outputColorLerp = 0.0f;
         if (hardfluxTrack >= 0.5f) {
             outputColorLerp = MagellanUtils.lerp(0.0f, hardfluxTrack, hardfluxTrack);
         }
-        Color color1 = Misc.interpolateColor(ship.getShield().getRingColor(), FULL_FLUX_RING, Math.min(outputColorLerp, 1.0f));
-        Color color2 = Misc.interpolateColor(ship.getShield().getInnerColor(), FULL_FLUX_INNER, Math.min(outputColorLerp, 1.0f));
+        Color color1 = Misc.interpolateColor(baseRing, FULL_FLUX_RING, Math.min(outputColorLerp, 1.0f));
+        Color color2 = Misc.interpolateColor(baseInner, FULL_FLUX_INNER, Math.min(outputColorLerp, 1.0f));
         ship.getShield().setRingColor(color1);
         ship.getShield().setInnerColor(color2);
     }

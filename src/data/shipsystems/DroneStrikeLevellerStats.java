@@ -302,7 +302,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 			if (ship.getMouseTarget() != null) {
 				float dist = Misc.getDistance(ship.getLocation(), ship.getMouseTarget());
 				float radSum = ship.getCollisionRadius();
-				if (dist + radSum > range) {
+				if (dist > range + radSum) {
 					return "OUT OF RANGE";
 				}
 			}
@@ -321,7 +321,8 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	@Override
 	public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
-		if (ship != null && ship.getSystem() != null && ship.getSystem().getState() != SystemState.IDLE) {
+		if (ship == null) return false;
+		if (ship.getSystem() != null && ship.getSystem().getState() != SystemState.IDLE) {
 			// preventing out-of-ammo click when launching last drone
 			return true;
 		}
@@ -342,7 +343,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	}
 	public int getMaxDrones() {	return 6;}
 	public float getMissileSpeed() {
-		return weapon.getProjectileSpeed();
+		return weapon != null ? weapon.getProjectileSpeed() : 500f;
 	}
 	public void setForceNextTarget(ShipAPI forceNextTarget) {
 		this.forceNextTarget = forceNextTarget;

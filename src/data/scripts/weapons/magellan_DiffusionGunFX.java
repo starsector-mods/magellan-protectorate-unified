@@ -37,7 +37,7 @@ EveryFrameWeaponEffectPlugin {
             ShipAPI ship = weapon.getShip();
             this.elapsed += amount;
             Vector2f particle_offset = MagellanUtils.translate_polar(weapon_location, 4.0f, weapon.getCurrAngle());
-            int particle_count_this_frame = (int)(12.0f * (0.12f - this.elapsed));
+            int particle_count_this_frame = (int)Math.max(0.0f, 12.0f * (0.12f - this.elapsed) * (amount * 60.0f));
             for (int x = 0; x < particle_count_this_frame; ++x) {
                 float size = MagellanUtils.get_random(3.0f, 5.0f);
                 float speed = MagellanUtils.get_random(50.0f, 100.0f);

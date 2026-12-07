@@ -56,7 +56,7 @@ implements OnHitEffectPlugin {
         Vector2f v_proj = projectile.getVelocity() != null ? new Vector2f(projectile.getVelocity()) : new Vector2f();
         Vector2f v_comp = (Vector2f)Vector2f.sub(v_proj, v_target, new Vector2f()).scale(0.1f);
         if (!projectile.isFading() && target instanceof ShipAPI) {
-            if (extra_armor_damage != 0.0f) {
+            if (!shieldHit && extra_armor_damage != 0.0f) {
                 dealArmorDamage(projectile, (ShipAPI)target, point, extra_armor_damage);
             }
             engine.addNebulaParticle(point, v_comp, nebula_size, nebula_size_mult, 0.1f, 0.3f, fx_dur, SMOKE_COLOR);

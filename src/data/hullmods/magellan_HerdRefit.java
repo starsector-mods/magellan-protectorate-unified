@@ -19,7 +19,7 @@ import java.util.Set;
 
 public class magellan_HerdRefit
 extends BaseHullMod {
-    private final IntervalUtil interval = new IntervalUtil(0.12f, 0.2f);
+    private static final String INTERVAL_KEY = "magellan_herdrefit_interval";
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(3);
     private final String DEMIL = "magellan_engineering_civ";
     private static Map speed = new HashMap();
@@ -59,9 +59,22 @@ extends BaseHullMod {
             }
 
     public void advanceInCombat(ShipAPI ship, float amount) {
-        if (ship == null || ship.getEngineController() == null) return;
-        this.interval.advance(amount);
-        if (this.interval.intervalElapsed()) {
+        if (ship == null || ship.getEngineController() == null || !ship.isAlive()) return;
+        if (Global.getCombatEngine() != null && Global.getCombatEngine().isPaused()) return;
+        IntervalUtil shipInterval = null;
+        if (ship.getCustomData() != null) {
+            Object existing = ship.getCustomData().get(INTERVAL_KEY);
+            if (existing instanceof IntervalUtil) {
+                shipInterval = (IntervalUtil) existing;
+            } else {
+                shipInterval = new IntervalUtil(0.12f, 0.2f);
+                ship.setCustomData(INTERVAL_KEY, shipInterval);
+            }
+        } else {
+            shipInterval = new IntervalUtil(0.12f, 0.2f);
+        }
+        shipInterval.advance(amount);
+        if (shipInterval.intervalElapsed()) {
             float enginejitter = 0.1f + 0.1f * (float)Math.random();
             ship.getEngineController().fadeToOtherColor(this, this.color, (Color)null, 1.0f, enginejitter);
             ship.getEngineController().extendFlame(this, 0.0f, enginejitter, enginejitter);

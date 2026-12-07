@@ -24,7 +24,7 @@ public class magellan_heavyLanceChargeEffect implements EveryFrameWeaponEffectPl
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine == null || weapon == null || weapon.getShip() == null) {
+        if (engine == null || engine.isPaused() || weapon == null || weapon.getShip() == null) {
             return;
         }
         float charge = weapon.getChargeLevel();

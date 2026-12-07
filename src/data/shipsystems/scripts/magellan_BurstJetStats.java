@@ -15,7 +15,12 @@ extends BaseShipSystemScript {
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
         if (state == ShipSystemStatsScript.State.OUT) {
-            stats.getMaxSpeed().modifyPercent(id, 200.0f * effectLevel);
+            stats.getMaxSpeed().unmodifyFlat(id);
+            stats.getAcceleration().unmodify(id);
+            stats.getDeceleration().unmodifyFlat(id);
+            stats.getTurnAcceleration().unmodify(id);
+            stats.getMaxTurnRate().unmodifyFlat(id);
+            stats.getMaxSpeed().modifyPercent(id, 25.0f * effectLevel);
             stats.getMaxTurnRate().modifyPercent(id, 150.0f * effectLevel);
             stats.getDeceleration().modifyPercent(id, 150.0f * effectLevel);
         } else {

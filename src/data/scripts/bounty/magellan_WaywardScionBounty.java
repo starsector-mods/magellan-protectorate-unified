@@ -115,7 +115,7 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
         if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
-            hideout.getLocation(), 
+            hideout.getLocationInHyperspace(), 
             "magellan_leveller", 
             1.5f, 
             "patrolMedium", 
@@ -136,9 +136,9 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_support");
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_attack");
         targetFleet.getFleetData().addFleetMember("magellan_cbtfreight_smuggler_attack");
-        targetFleet.getFleetData().addFleetMember("magellan_skiff_smuggler_attack");
-        targetFleet.getFleetData().addFleetMember("magellan_skiff_smuggler_attack");
-        targetFleet.getFleetData().addFleetMember("magellan_skiff_smuggler_attack");
+        targetFleet.getFleetData().addFleetMember("magellan_skiff_theherd_std");
+        targetFleet.getFleetData().addFleetMember("magellan_skiff_theherd_std");
+        targetFleet.getFleetData().addFleetMember("magellan_skiff_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_skiff_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_supportfrigate_pirate_std");
         targetFleet.getFleetData().addFleetMember("magellan_missilefrigate_theherd_std");
@@ -163,11 +163,9 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
                 Global.getSector().getPlayerFleet().getCargo().getCredits().add(200000f);
                 Global.getSector().getPlayerFleet().getCargo().addWeapons("magellan_fuelrod_gun", 2);
                 Global.getSector().getPlayerFleet().getCargo().addWeapons("magellan_fuelscatter_flak", 2);
-                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_solitude_wing", 1);
-                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_solitude_wing", 1);
-                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_interceptor_wing", 1);
-                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_interceptor_wing", 1);
-                Global.getSector().getPlayerFleet().getCargo().addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("wing_bp", "magellan_corvette_strikecraft_leveller_wing"), 1);
+                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_swarmfighter_wing", 2);
+                Global.getSector().getPlayerFleet().getCargo().addFighters("magellan_interceptor_wing", 2);
+                Global.getSector().getPlayerFleet().getCargo().addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("fighter_bp", "magellan_corvette_strikecraft_leveller_wing"), 1);
             }
 
             if (Global.getSettings() != null && Global.getSettings().getFighterWingSpec("magellan_corvette_strikecraft_leveller_wing") != null) {
@@ -192,7 +190,20 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
             if (fleet != null) {
                 fleet.removeEventListener(this);
             }
+        } else {
+            isDone = true;
+            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                Global.getSector().getIntelManager().removeIntel(this);
+            }
+            if (fleet != null) {
+                fleet.removeEventListener(this);
+            }
         }
+    }
+
+    @Override
+    public boolean shouldRemoveIntel() {
+        return super.shouldRemoveIntel() || isDone;
     }
 
     @Override
@@ -220,7 +231,7 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounty");
+        return Global.getSettings().getSpriteName("intel", "bounties");
     }
 
     @Override

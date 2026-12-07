@@ -375,7 +375,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                 odData.gauge = 0f;
             }
 
-            // resetting effects
+            // resetting active effects
+            stats.getBeamPDWeaponRangeBonus().unmodify(id);
+            stats.getNonBeamPDWeaponRangeBonus().unmodify(id);
             stats.getBallisticProjectileSpeedMult().unmodify(id);
             stats.getEnergyProjectileSpeedMult().unmodify(id);
 
@@ -383,6 +385,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             stats.getBallisticWeaponFluxCostMod().unmodify(id);
             stats.getEnergyWeaponDamageMult().unmodify(id);
             stats.getWeaponTurnRateBonus().unmodify(id);
+            stats.getBeamWeaponTurnRateBonus().unmodify(id);
 
             stats.getMaxSpeed().unmodify(id);
             stats.getAcceleration().unmodify(id);
@@ -391,8 +394,10 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             stats.getMaxTurnRate().unmodify(id);
 
             stats.getCRLossPerSecondPercent().unmodify(id);
-            stats.getTimeMult().unmodify(id);
-            Global.getCombatEngine().getTimeMult().unmodify(id);
+            if (shutdown || odData.gauge < 0f) {
+                stats.getTimeMult().unmodify(id);
+                Global.getCombatEngine().getTimeMult().unmodify(id);
+            }
 
             /* Ham-fisted attempt to get rid of that FUCKING glow */
             ship.setWeaponGlow(0f, WEAPON_GLOW_BASE, EnumSet.of(WeaponAPI.WeaponType.BALLISTIC, WeaponAPI.WeaponType.ENERGY));
@@ -599,7 +604,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         }
         float redline = (effectOverlevel - 1f) * 0.5f;
         float effectOverlevelSquared = effectOverlevel * effectOverlevel;
-        float maneuverMult = shenUtils.lerp(BOSS_SPEED_MALUS,BOSS_SPEED_BONUS,(redline * effectLevel));;
+        float maneuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS, MANEUVERABILITY_BONUS, (redline * effectLevel));
         float combatReadinessMult = (shenUtils.lerp(1f, CR_LOSS_MULT, effectLevel * effectOverlevelSquared) - 1f) * 100f;
         float passiveRangeMult = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
         float activeRangeMult = PASSIVE_RANGE_BONUS + (ACTIVE_RANGE_BONUS * effectLevel);
@@ -635,7 +640,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
         // time acceleration
         if (index == 3) {
-            return new StatusData("time flow altered", false);
+            if ((state == State.IN) || (state == State.ACTIVE) || (state == State.OUT)) {
+                return new StatusData("time flow altered", false);
+            }
         }
 
         // more generic weapons improved status rather than in-depth

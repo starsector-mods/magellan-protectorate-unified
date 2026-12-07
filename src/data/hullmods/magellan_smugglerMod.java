@@ -66,7 +66,7 @@ public class magellan_smugglerMod extends BaseHullMod {
 
         stats.getMaxRecoilMult().modifyMult(id, 1f - (0.01f * RECOIL_BONUS));
         stats.getRecoilPerShotMult().modifyMult(id, 1f - (0.01f * RECOIL_BONUS));
-        stats.getRecoilDecayMult().modifyMult(id, 1f - (0.01f * RECOIL_BONUS));
+        stats.getRecoilDecayMult().modifyPercent(id, RECOIL_BONUS);
         stats.getVentRateMult().modifyPercent(id, VENT_RATE_BONUS);
         if (stats.getSuppliesPerMonth() != null) {
             stats.getSuppliesPerMonth().modifyMult(id, MAINTENANCE_MULT);

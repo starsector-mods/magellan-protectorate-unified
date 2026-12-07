@@ -12,7 +12,7 @@ Targeting Drone,magellan_targdrone_tmc,,,,,,,,2,0.01,0,,0,0,TRUE,,,,,,,,,,,,grap
 Chaff Launcher,magellan_smokelayer,,,,,,,,3,0.06,,,,6,,,,,,,,,,,,,graphics/icons/hullsys/flare_launcher.png
 Chaff Launcher,magellan_smokelayer_bad,,,,,,,,2,0.06,,,,5,,,,,,,,,,,,,graphics/icons/hullsys/flare_launcher.png
 Chaff Dispensers,magellan_smokelayer_def,,,,,,,,5,,,,,5,,,,,,,,,,,,,graphics/icons/hullsys/flare_launcher.png
-Electron Charge Flak,magellan_ionchargelayer,,,,,,,,3,0.05,,,,3,,,,,,,,,,,,,
+Electron Charge Flak,magellan_ionchargelayer,,,,,,,,3,0.05,,,,3,,,,,,,,,,,,,graphics/icons/hullsys/flare_launcher.png
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Command Datalink,magellan_fightercom,,,,,,0.3,,,,0.5,20,0.5,10,,,,,,,,,,,,,graphics/Magellan/icons/hullsys/magellan_fighter.png
 Drone Strike,magellan_drone_strike,,,,250,,,,3,0.1,0,0.05,0.2,0,,,,,,,,,,,,,graphics/icons/hullsys/drone_pd_high.png
@@ -24,7 +24,7 @@ Anomalous Overdrive,magellan_anomalous_overdrive,,,,,,,,,,0.5,,0.5,0.5,TRUE,,,,,
 Area Defense Charges,magellan_anomalous_flakpods,,,,,,,,2,0.05,,,,3,,,,,,,,,,,,defensive,graphics/icons/hullsys/canister_flak.png
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Shatter Protocol,magellan_drone_strike_leveller,,,,500,,,,,,0,0.05,0.2,0,,,,,,,,,,,,,graphics/icons/hullsys/drone_pd_high.png
-Area Defense Charges,magellan_flakpods_ftr,,,,,,,,2,0.1,,,,5,,,,,,,,,,,,,
+Area Defense Charges,magellan_flakpods_ftr,,,,,,,,2,0.1,,,,5,,,,,,,,,,,,,graphics/icons/hullsys/canister_flak.png
 Phase Skimmer,magellan_displacer,,,,,,,,3,0.1,0.25,,0.25,0,,TRUE,,TRUE,,,,,,,,movement,graphics/icons/hullsys/displacer.png
 Drone Teleport,magellan_droneteleport,,,,200,,,,,,0.5,0,0.5,10,,,,,,,,,,,,,graphics/Magellan/icons/hullsys/magellan_fighter.png
 Rapid Deployment,magellan_rapid_deployment,,,,,,,,3,0.5,3,3,0.5,,,,,,,,,,,,,,graphics/icons/hullsys/recall_device.png

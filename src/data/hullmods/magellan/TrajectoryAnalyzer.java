@@ -64,10 +64,14 @@ public class TrajectoryAnalyzer extends BaseHullMod {
         public float getWeaponRangePercentMod(ShipAPI ship, WeaponAPI weapon) {
             if (ship == null || weapon == null || weapon.getSpec() == null || !weapon.getSpec().hasTag(ARCHAIC)) return 0f;
             float bonus = RANGE_BONUS_COMPOSITE;
-            if (ship.getVariant() != null && ship.getVariant().getSMods() != null && ship.getVariant().getSMods().contains(THIS_MOD)) {
-                bonus = RANGE_BONUS_SMOD;
+            if (ship.getVariant() != null) {
+                boolean isSMod = (ship.getVariant().getSMods() != null && ship.getVariant().getSMods().contains(THIS_MOD))
+                        || (ship.getVariant().getSModdedBuiltIns() != null && ship.getVariant().getSModdedBuiltIns().contains(THIS_MOD));
+                if (isSMod) {
+                    bonus = RANGE_BONUS_SMOD;
+                }
             }
-            return bonus * 0.01f;
+            return bonus;
         }
 
         @Override

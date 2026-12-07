@@ -233,6 +233,9 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 	}
 
 	public static final float MAX_DETECTION_RANGE = 1200f;
+	public static final float LEASH_DISENGAGE_RANGE = 1400f;
+	public static final float LEASH_REENGAGE_RANGE = 900f;
+	public static final float MAX_TARGET_DIST_FROM_SOURCE = 1500f;
 
 	@SuppressWarnings("unchecked")
 	public static ShipAPI spawnDrone(ShipAPI source, Vector2f spawnLoc, float spawnFacing) {
@@ -276,6 +279,8 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 
 	public static EveryFrameCombatPlugin createDroneCoordinatorPlugin(final ShipAPI drone, final ShipAPI source) {
 		return new BaseEveryFrameCombatPlugin() {
+			private boolean returningToMothership = false;
+
 			@Override
 			public void advance(float amount, List<InputEventAPI> events) {
 				if (Global.getCombatEngine().isPaused()) return;
@@ -284,6 +289,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 					return;
 				}
 				if (source == null || !source.isAlive() || source.isHulk()) {
+					returningToMothership = false;
 					if (drone.getShipAI() != null) {
 						drone.getShipAI().setTargetOverride(null);
 					}
@@ -294,24 +300,43 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 				float fluxLevel = drone.getFluxTracker() != null ? drone.getFluxTracker().getFluxLevel() : 0f;
 				boolean overloadedOrVenting = drone.getFluxTracker() != null && drone.getFluxTracker().isOverloadedOrVenting();
 
-				// Tether leash: prevent the drone from chasing across the map away from mothership
-				if (distToMothership > 1400f) {
-					drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 0.5f, source);
-					drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 0.5f, source);
-					if (distToMothership > 1600f) {
+				// Tether leash with hysteresis: cleanly disengage and return if mothership strays too far
+				if (distToMothership > LEASH_DISENGAGE_RANGE) {
+					if (!returningToMothership) {
+						returningToMothership = true;
 						if (drone.getShipAI() != null) {
 							drone.getShipAI().setTargetOverride(null);
+							drone.getShipAI().cancelCurrentManeuver();
+							drone.getShipAI().forceCircumstanceEvaluation();
 						}
-						drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.ACCELERATE, null, 0);
-						float angleToSource = Misc.getAngleInDegrees(drone.getLocation(), source.getLocation());
-						float angleDiff = Misc.getAngleDiff(drone.getFacing(), angleToSource);
-						if (angleDiff > 10f) {
-							float dir = Misc.getClosestTurnDirection(drone.getFacing(), angleToSource);
-							if (dir > 0) drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.TURN_LEFT, null, 0);
-							else if (dir < 0) drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.TURN_RIGHT, null, 0);
-						}
-						return;
+						drone.setShipTarget(null);
 					}
+				} else if (returningToMothership && distToMothership <= LEASH_REENGAGE_RANGE) {
+					returningToMothership = false;
+				}
+
+				if (returningToMothership) {
+					if (drone.getShipAI() != null) {
+						drone.getShipAI().setTargetOverride(null);
+					}
+					drone.setShipTarget(null);
+					drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 0.5f, source);
+					drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 0.5f, source);
+					drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
+					drone.getAIFlags().setFlag(AIFlags.RUN_QUICKLY, 0.5f);
+					drone.getAIFlags().unsetFlag(AIFlags.DO_NOT_BACK_OFF);
+
+					float angleToSource = Misc.getAngleInDegrees(drone.getLocation(), source.getLocation());
+					float angleDiff = Misc.getAngleDiff(drone.getFacing(), angleToSource);
+					if (angleDiff > 10f) {
+						float dir = Misc.getClosestTurnDirection(drone.getFacing(), angleToSource);
+						if (dir > 0) drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.TURN_LEFT, null, 0);
+						else if (dir < 0) drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.TURN_RIGHT, null, 0);
+					}
+					if (angleDiff < 55f) {
+						drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.ACCELERATE, null, 0);
+					}
+					return;
 				}
 
 				// Flux retreat discipline: back off and prevent overloads under heavy pressure
@@ -321,14 +346,15 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 					drone.getAIFlags().unsetFlag(AIFlags.DO_NOT_BACK_OFF);
 				}
 
-				// Target Selection bounded by tactical detection range
+				// Target Selection bounded by both tactical detection range and mothership tether range
 				ShipAPI target = null;
 				ShipAPI painted = magellan_TargetingBeamEffect.getPaintedTarget(source);
 				if (painted != null && painted.isAlive() && painted.getOwner() != drone.getOwner() && !painted.isPhased()) {
 					float dSource = Misc.getDistance(source.getLocation(), painted.getLocation());
 					float dDrone = Misc.getDistance(drone.getLocation(), painted.getLocation());
-					if (dSource <= MAX_DETECTION_RANGE + painted.getCollisionRadius()
-							|| dDrone <= MAX_DETECTION_RANGE + painted.getCollisionRadius()) {
+					float targetRad = painted.getCollisionRadius();
+					if (dSource <= MAX_TARGET_DIST_FROM_SOURCE + targetRad
+							&& (dSource <= MAX_DETECTION_RANGE + targetRad || dDrone <= MAX_DETECTION_RANGE + targetRad)) {
 						target = painted;
 					}
 				}
@@ -338,17 +364,20 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 					ShipAPI sTarget = source.getShipTarget();
 					float dSource = Misc.getDistance(source.getLocation(), sTarget.getLocation());
 					float dDrone = Misc.getDistance(drone.getLocation(), sTarget.getLocation());
-					if (dSource <= MAX_DETECTION_RANGE + sTarget.getCollisionRadius()
-							|| dDrone <= MAX_DETECTION_RANGE + sTarget.getCollisionRadius()) {
+					float targetRad = sTarget.getCollisionRadius();
+					if (dSource <= MAX_TARGET_DIST_FROM_SOURCE + targetRad
+							&& (dSource <= MAX_DETECTION_RANGE + targetRad || dDrone <= MAX_DETECTION_RANGE + targetRad)) {
 						target = sTarget;
 					}
 				}
 
-				// Local autonomous target acquisition if enemy is within tactical standoff range
+				// Local autonomous target acquisition only for enemies within mothership tether envelope
 				if (target == null) {
 					float closestDist = 1000f;
 					for (ShipAPI enemy : Global.getCombatEngine().getShips()) {
 						if (enemy.isHulk() || enemy.getOwner() == drone.getOwner() || enemy.isShuttlePod() || enemy.isPhased()) continue;
+						float dSource = Misc.getDistance(source.getLocation(), enemy.getLocation());
+						if (dSource > MAX_TARGET_DIST_FROM_SOURCE + enemy.getCollisionRadius()) continue;
 						float d = Misc.getDistance(drone.getLocation(), enemy.getLocation());
 						if (d < closestDist) {
 							closestDist = d;

@@ -93,7 +93,7 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
         float distToMothership = Misc.getDistance(drone.getLocation(), ship.getLocation());
         if (distToMothership > 1400f) {
             Vector2f regroupLoc;
-            if (enemyTarget != null) {
+            if (enemyTarget != null && Misc.getDistance(ship.getLocation(), enemyTarget.getLocation()) <= maxRange + 300f) {
                 regroupLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
             } else {
                 regroupLoc = getStationKeepingLocation(ship);

@@ -183,11 +183,11 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
             if (spawnSource == null) spawnSource = khamn.getCenter();
         }
 
-        Vector2f spawnLoc = (spawnSource != null) ? spawnSource.getLocation() : playerFleet.getLocation();
+        Vector2f spawnLocInHyper = (spawnSource != null) ? spawnSource.getLocationInHyperspace() : playerFleet.getLocationInHyperspace();
         
         FleetParamsV3 params = new FleetParamsV3(
             null,
-            spawnLoc,
+            spawnLocInHyper,
             factionId,
             1.2f,
             FleetTypes.TASK_FORCE,
@@ -272,11 +272,13 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         for (CampaignFleetAPI fleet : battle.getNonPlayerSideSnapshot()) {
             if (fleet == null) continue;
             if (fleet.getMemoryWithoutUpdate().is("$magellan_necksnapper_fleet", true)) {
-                hunterDefeated = true;
-                defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
-                if (defeatedStage <= 0) {
-                    float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
-                    defeatedStage = (currentT >= 300) ? 3 : ((currentT >= 200) ? 2 : 1);
+                if (!fleet.isAlive() || fleet.isEmpty()) {
+                    hunterDefeated = true;
+                    defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
+                    if (defeatedStage <= 0) {
+                        float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
+                        defeatedStage = (currentT >= 300) ? 3 : ((currentT >= 200) ? 2 : 1);
+                    }
                 }
             } else {
                 if (fleet.getFaction() == null) continue;

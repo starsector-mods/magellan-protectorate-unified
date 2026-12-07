@@ -5,8 +5,9 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
-import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
+import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Terrain;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.DebrisFieldTerrainPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
@@ -57,17 +58,18 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             800f, 1.5f, 1000f, 0f
         );
         params.source = DebrisFieldTerrainPlugin.DebrisFieldSource.MIXED;
-        debrisField = loc.addTerrain(Entities.DEBRIS_FIELD_SHARED, params);
+        debrisField = loc.addTerrain(Terrain.DEBRIS_FIELD, params);
         if (debrisField != null) {
             debrisField.setName("Massive Debris Field");
             debrisField.setLocation(spawnPos.x, spawnPos.y);
         }
 
         // Spawn Main Fleet
+        Vector2f locInHyper = hideout.getLocationInHyperspace();
         FleetParamsV3 paramsLarge = new FleetParamsV3(
             null, 
-            spawnPos, 
-            Factions.INDEPENDENT, 
+            locInHyper, 
+            "magellan_theherd", 
             2.0f, 
             "scavengerLarge", 
             200f, 
@@ -77,6 +79,8 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
         targetFleet = FleetFactoryV3.createFleet(paramsLarge);
         if (targetFleet != null && targetFleet.getFleetData() != null) {
             targetFleet.setName("Herd Stampede Vanguard");
+            targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+            Misc.makeLowRepImpact(targetFleet, "magellan_herdstampede_bounty");
             targetFleet.getFleetData().addFleetMember("magellan_herdcarrier_std");
             if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
                 targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
@@ -93,8 +97,8 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
         for (int i = 0; i < 2; i++) {
             FleetParamsV3 paramsMed = new FleetParamsV3(
                 null, 
-                spawnPos, 
-                Factions.INDEPENDENT, 
+                locInHyper, 
+                "magellan_theherd", 
                 1.0f, 
                 "scavengerMedium", 
                 100f, 
@@ -104,6 +108,8 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             CampaignFleetAPI escort = FleetFactoryV3.createFleet(paramsMed);
             if (escort != null) {
                 escort.setName("Herd Escort Flotilla");
+                escort.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+                Misc.makeLowRepImpact(escort, "magellan_herdstampede_bounty");
                 loc.addEntity(escort);
                 escort.setLocation(spawnPos.x, spawnPos.y);
                 if (targetFleet != null) {
@@ -137,7 +143,20 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             if (fleet != null) {
                 fleet.removeEventListener(this);
             }
+        } else {
+            isDone = true;
+            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                Global.getSector().getIntelManager().removeIntel(this);
+            }
+            if (fleet != null) {
+                fleet.removeEventListener(this);
+            }
         }
+    }
+
+    @Override
+    public boolean shouldRemoveIntel() {
+        return super.shouldRemoveIntel() || isDone;
     }
 
     @Override
@@ -165,7 +184,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounty");
+        return Global.getSettings().getSpriteName("intel", "bounties");
     }
 
     @Override

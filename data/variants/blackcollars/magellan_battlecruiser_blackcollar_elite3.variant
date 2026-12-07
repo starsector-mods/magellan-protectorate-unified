@@ -8,8 +8,7 @@
         "magellan_defense_mod",
         "targetingunit",
         "fluxdistributor",
-        "frontemitter",
-        "magellan_corvetteConversion"
+        "frontemitter"
     ],
     "permaMods": [],
     "sMods": [],
@@ -71,5 +70,5 @@
             }
         }
     ],
-    "wings": []
+    "wings": ["magellan_corvette_blackcollar_wing"]
 }

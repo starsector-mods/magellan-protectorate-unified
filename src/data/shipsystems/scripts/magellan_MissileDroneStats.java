@@ -193,7 +193,7 @@ extends DroneStrikeStats {
         if (target == null) {
             float radSum2;
             float dist;
-            if (ship.getMouseTarget() != null && (dist = Misc.getDistance((Vector2f)ship.getLocation(), (Vector2f)ship.getMouseTarget())) + (radSum2 = ship.getCollisionRadius()) > range) {
+            if (ship.getMouseTarget() != null && (dist = Misc.getDistance((Vector2f)ship.getLocation(), (Vector2f)ship.getMouseTarget())) > range + (radSum2 = ship.getCollisionRadius())) {
                 return this.getString("str_system_outofrange");
             }
             return this.getString("str_system_notarget");
@@ -206,7 +206,10 @@ extends DroneStrikeStats {
     }
 
     public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
-        return ship != null && ship.getSystem() != null && ship.getSystem().getState() != ShipSystemAPI.SystemState.IDLE || !this.getDrones(ship).isEmpty();
+        if (ship == null) {
+            return false;
+        }
+        return ship.getSystem() != null && ship.getSystem().getState() != ShipSystemAPI.SystemState.IDLE || !this.getDrones(ship).isEmpty();
     }
 
     public float getMaxRange(ShipAPI ship) {

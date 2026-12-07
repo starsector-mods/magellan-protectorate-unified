@@ -45,12 +45,11 @@ public class magellan_FuelPelletShotgunFX implements OnFireEffectPlugin, EveryFr
         if (proj == null || proj.getWeapon() == null || proj.getWeapon().getShip() == null) return;
         //shotgun effect
         Vector2f loc = proj.getLocation();
-        Vector2f proj_vel = proj.getVelocity();
         Vector2f ship_vel = proj.getWeapon().getShip().getVelocity();
         for (int shotCount = MathUtils.getRandomNumberInRange(6, 8), j = 0; j < shotCount; ++j) {
             Vector2f randomVel = MathUtils.getRandomPointOnCircumference(null, MathUtils.getRandomNumberInRange(3f * shotCount, 5f * shotCount));
-            randomVel.x += proj_vel.x + ship_vel.x;
-            randomVel.y += proj_vel.y + ship_vel.y;
+            randomVel.x += ship_vel.x;
+            randomVel.y += ship_vel.y;
             engine.spawnProjectile(proj.getSource(), proj.getWeapon(), "magellan_fuelpelletshotgun_sub", loc, proj.getFacing(), randomVel);
         }
         engine.removeEntity(proj);
@@ -81,7 +80,7 @@ public class magellan_FuelPelletShotgunFX implements OnFireEffectPlugin, EveryFr
             float size, speed, angle;
             Vector2f velocity;
             // more particles to start with, fewer later on
-            int particle_count_this_frame = (int) (PARTICLE_COUNT * (FIRE_DURATION - elapsed));
+            int particle_count_this_frame = (int) Math.max(0f, PARTICLE_COUNT * (FIRE_DURATION - elapsed) * (amount * 60f));
             for (int x = 0; x < particle_count_this_frame; x++) {
                 size = MagellanUtils.get_random(3f, 5f);
                 speed = MagellanUtils.get_random(20f, 80f);

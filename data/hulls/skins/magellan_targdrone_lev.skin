@@ -2,7 +2,7 @@
 	"baseHullId":"magellan_targdrone",
 	"skinHullId":"magellan_targdrone_lev",
 	"hullName":"Targeting Drone [LV]",
-	"descriptionId":"magellan_targdrones",
+	"descriptionId":"magellan_targdrone",
 	"descriptionPrefix":"This drone has been reconditioned to serve the Leveller cause. The weapon mount has been refitted with an electron bolter.",
 	"tech":"Leveller Movement",
     "removeHints":[],

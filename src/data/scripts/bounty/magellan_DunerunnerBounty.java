@@ -9,6 +9,7 @@ import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
+import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -113,7 +114,7 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
-            hideout.getLocation(), 
+            hideout.getLocationInHyperspace(), 
             "independent", 
             1.5f, 
             "patrolMedium", 
@@ -124,6 +125,8 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         targetFleet = FleetFactoryV3.createFleet(params);
         if (targetFleet == null || targetFleet.getFleetData() == null) return;
         targetFleet.setName("Dishonored Dunerunners");
+        targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+        Misc.makeLowRepImpact(targetFleet, "magellan_dunerunner_bounty");
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_attack");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
             targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("Corvo");
@@ -159,7 +162,20 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
             if (fleet != null) {
                 fleet.removeEventListener(this);
             }
+        } else {
+            isDone = true;
+            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                Global.getSector().getIntelManager().removeIntel(this);
+            }
+            if (fleet != null) {
+                fleet.removeEventListener(this);
+            }
         }
+    }
+
+    @Override
+    public boolean shouldRemoveIntel() {
+        return super.shouldRemoveIntel() || isDone;
     }
 
     @Override
@@ -187,7 +203,7 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounty");
+        return Global.getSettings().getSpriteName("intel", "bounties");
     }
 
     @Override

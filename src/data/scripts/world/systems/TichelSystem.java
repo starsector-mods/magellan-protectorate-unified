@@ -22,7 +22,6 @@ public class TichelSystem {
         
         // Add Terran Planet for the TMC Headquarters
         PlanetAPI tichelPrime = system.addPlanet("tichel_prime", star, "Tichel Prime", "terran", 240f, 180f, 2000f, 150f);
-        tichelPrime.setCustomDescriptionId("planet_terran");
         
         // Generate TMC Market with Mercantile conditions and industries
         MarketAPI tichelMarket = AddMarketplace.addMarketplace(

@@ -112,7 +112,7 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
         if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
-            hideout.getLocation(), 
+            hideout.getLocationInHyperspace(), 
             "pirates", 
             1.5f, 
             "patrolMedium", 
@@ -172,7 +172,20 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
             if (fleet != null) {
                 fleet.removeEventListener(this);
             }
+        } else {
+            isDone = true;
+            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                Global.getSector().getIntelManager().removeIntel(this);
+            }
+            if (fleet != null) {
+                fleet.removeEventListener(this);
+            }
         }
+    }
+
+    @Override
+    public boolean shouldRemoveIntel() {
+        return super.shouldRemoveIntel() || isDone;
     }
 
     @Override
@@ -200,7 +213,7 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounty");
+        return Global.getSettings().getSpriteName("intel", "bounties");
     }
 
     @Override

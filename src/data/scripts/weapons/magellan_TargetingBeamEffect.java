@@ -5,9 +5,11 @@ import com.fs.starfarer.api.combat.*;
 import data.shipsystems.RameyDroneTeleportStats;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.fs.starfarer.api.input.InputEventAPI;
 
 public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFrameWeaponEffectPlugin {
 
@@ -17,9 +19,60 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     public static final float FLUX_REDUCTION_PERCENT = -5.0f;
 
     // Track actively painted targets and active target contact per source ship
+    private static final String CLEANUP_PLUGIN_KEY = "magellan_targeting_beam_cleanup_plugin";
     private static final Map<ShipAPI, ShipAPI> PAINTED_TARGETS = new WeakHashMap<>();
     private static final Map<ShipAPI, Float> PAINTED_DURATIONS = new WeakHashMap<>();
     private static final Map<ShipAPI, Float> SOURCE_BUFF_DURATIONS = new WeakHashMap<>();
+    private static final Map<ShipAPI, List<ShipAPI>> BUFFED_DRONES = new WeakHashMap<>();
+
+    private static boolean isPaintedByAnyAliveSource(ShipAPI target) {
+        if (target == null) return false;
+        for (Map.Entry<ShipAPI, ShipAPI> entry : PAINTED_TARGETS.entrySet()) {
+            ShipAPI src = entry.getKey();
+            if (entry.getValue() == target && src != null && src.isAlive() && !src.isHulk()) {
+                Float d = PAINTED_DURATIONS.get(src);
+                if (d != null && d > 0f) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void ensureCleanupPlugin(CombatEngineAPI engine) {
+        if (engine == null || engine.getCustomData() == null) return;
+        if (engine.getCustomData().containsKey(CLEANUP_PLUGIN_KEY)) return;
+        engine.getCustomData().put(CLEANUP_PLUGIN_KEY, Boolean.TRUE);
+        engine.addPlugin(new BaseEveryFrameCombatPlugin() {
+            @Override
+            public void advance(float amount, List<InputEventAPI> events) {
+                CombatEngineAPI eng = Global.getCombatEngine();
+                if (eng == null || eng.isPaused()) return;
+                List<ShipAPI> deadSources = new ArrayList<>();
+                for (ShipAPI src : PAINTED_TARGETS.keySet()) {
+                    if (src == null || !src.isAlive() || src.isHulk()) {
+                        deadSources.add(src);
+                    }
+                }
+                for (ShipAPI src : SOURCE_BUFF_DURATIONS.keySet()) {
+                    if ((src == null || !src.isAlive() || src.isHulk()) && !deadSources.contains(src)) {
+                        deadSources.add(src);
+                    }
+                }
+                for (ShipAPI dead : deadSources) {
+                    PAINTED_DURATIONS.remove(dead);
+                    SOURCE_BUFF_DURATIONS.remove(dead);
+                    ShipAPI prevTarget = PAINTED_TARGETS.remove(dead);
+                    if (prevTarget != null && !isPaintedByAnyAliveSource(prevTarget)) {
+                        removeTargetDebuff(prevTarget);
+                    }
+                    if (dead != null) {
+                        removeSourceBuff(dead);
+                    }
+                }
+            }
+        });
+    }
 
     public static ShipAPI getPaintedTarget(ShipAPI source) {
         if (source == null) return null;
@@ -53,7 +106,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
             if (dur <= 0f) {
                 PAINTED_DURATIONS.remove(ship);
                 ShipAPI prevTarget = PAINTED_TARGETS.remove(ship);
-                if (prevTarget != null) {
+                if (prevTarget != null && !isPaintedByAnyAliveSource(prevTarget)) {
                     removeTargetDebuff(prevTarget);
                 }
             } else {
@@ -87,8 +140,9 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
         if (source != null && targetEntity instanceof ShipAPI && beam.getBrightness() > 0.1f) {
             ShipAPI targetShip = (ShipAPI) targetEntity;
             if (targetShip.isAlive() && targetShip.getOwner() != source.getOwner()) {
+                ensureCleanupPlugin(engine);
                 ShipAPI prevTarget = PAINTED_TARGETS.put(source, targetShip);
-                if (prevTarget != null && prevTarget != targetShip) {
+                if (prevTarget != null && prevTarget != targetShip && !isPaintedByAnyAliveSource(prevTarget)) {
                     removeTargetDebuff(prevTarget);
                 }
                 PAINTED_DURATIONS.put(source, 0.25f);
@@ -123,8 +177,10 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
 
         // Buff slaved drones: +5% damage, -5% flux cost
         List<ShipAPI> drones = RameyDroneTeleportStats.getActiveDrones(ship);
+        List<ShipAPI> tracked = new ArrayList<>();
         for (ShipAPI drone : drones) {
             if (drone != null && drone.isAlive()) {
+                tracked.add(drone);
                 drone.getMutableStats().getEnergyWeaponDamageMult().modifyPercent(BUFF_ID, DAMAGE_BUFF_PERCENT);
                 drone.getMutableStats().getBallisticWeaponDamageMult().modifyPercent(BUFF_ID, DAMAGE_BUFF_PERCENT);
                 drone.getMutableStats().getBeamWeaponDamageMult().modifyPercent(BUFF_ID, DAMAGE_BUFF_PERCENT);
@@ -133,6 +189,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
                 drone.getMutableStats().getBallisticWeaponFluxCostMod().modifyPercent(BUFF_ID, FLUX_REDUCTION_PERCENT);
             }
         }
+        BUFFED_DRONES.put(ship, tracked);
 
         if (ship == Global.getCombatEngine().getPlayerShip()) {
             Global.getCombatEngine().maintainStatusForPlayerShip(
@@ -156,8 +213,17 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
         ship.getMutableStats().getMissileWeaponFluxCostMod().unmodify(BUFF_ID);
 
         List<ShipAPI> drones = RameyDroneTeleportStats.getActiveDrones(ship);
-        for (ShipAPI drone : drones) {
-            if (drone != null) {
+        List<ShipAPI> previouslyBuffed = BUFFED_DRONES.remove(ship);
+        List<ShipAPI> allDrones = new ArrayList<>(drones);
+        if (previouslyBuffed != null) {
+            for (ShipAPI d : previouslyBuffed) {
+                if (d != null && !allDrones.contains(d)) {
+                    allDrones.add(d);
+                }
+            }
+        }
+        for (ShipAPI drone : allDrones) {
+            if (drone != null && drone.getMutableStats() != null) {
                 drone.getMutableStats().getEnergyWeaponDamageMult().unmodify(BUFF_ID);
                 drone.getMutableStats().getBallisticWeaponDamageMult().unmodify(BUFF_ID);
                 drone.getMutableStats().getBeamWeaponDamageMult().unmodify(BUFF_ID);

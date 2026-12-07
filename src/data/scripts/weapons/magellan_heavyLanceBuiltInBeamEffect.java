@@ -210,7 +210,7 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
             fireInterval.advance(dur);
             if (fireInterval.intervalElapsed()) {
                 ShipAPI shipTarget = (ShipAPI) target;
-                boolean hitShield = target.getShield() != null && target.getShield().isWithinArc(beam.getTo());
+                boolean hitShield = target.getShield() != null && target.getShield().isOn() && target.getShield().isWithinArc(beam.getTo());
                 float pierceChance = (((ShipAPI)target).getHardFluxLevel() * 0.8f) + 0.2f;
                 pierceChance *= shipTarget.getMutableStats().getDynamic().getValue(Stats.SHIELD_PIERCED_MULT);
 

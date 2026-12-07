@@ -101,9 +101,31 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 			}
 			StarSystemAPI karic = sector.getStarSystem("Karic");
 			if (!sector.getMemoryWithoutUpdate().is("$magellan_karic_relocated", true)) {
-				float x = karic.getLocation().getX() - 3000f;
-				float y = karic.getLocation().getY() - 3000f;
+				float dx = -3000f;
+				float dy = -3000f;
+				float x = karic.getLocation().getX() + dx;
+				float y = karic.getLocation().getY() + dy;
 				karic.getLocation().set(x, y);
+				if (karic.getHyperspaceAnchor() != null && karic.getHyperspaceAnchor().getLocation() != null) {
+					karic.getHyperspaceAnchor().getLocation().set(x, y);
+				}
+				if (sector.getHyperspace() != null) {
+					for (SectorEntityToken entity : sector.getHyperspace().getAllEntities()) {
+						if (entity instanceof com.fs.starfarer.api.campaign.JumpPointAPI) {
+							com.fs.starfarer.api.campaign.JumpPointAPI jp = (com.fs.starfarer.api.campaign.JumpPointAPI) entity;
+							boolean linksToKaric = false;
+							for (com.fs.starfarer.api.campaign.JumpPointAPI.JumpDestination dest : jp.getDestinations()) {
+								if (dest != null && dest.getDestination() != null && dest.getDestination().getContainingLocation() == karic) {
+									linksToKaric = true;
+									break;
+								}
+							}
+							if (linksToKaric && jp.getLocation() != null) {
+								jp.getLocation().set(jp.getLocation().x + dx, jp.getLocation().y + dy);
+							}
+						}
+					}
+				}
 				
 				//get rid of the hyperspace around new location
 				HyperspaceTerrainPlugin plugin = (HyperspaceTerrainPlugin) Misc.getHyperspaceTerrain().getPlugin();
@@ -129,6 +151,23 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		return Global.getSettings().getModManager().isModEnabled("nexerelin");
 	}
 
+	public static boolean isCorvusMode() {
+		if (!isExerelin()) return true;
+		try {
+			Class<?> managerClass = Class.forName("exerelin.campaign.SectorManager");
+			Object manager = managerClass.getMethod("getManager").invoke(null);
+			if (manager != null) {
+				Object result = managerClass.getMethod("isCorvusMode").invoke(manager);
+				if (result instanceof Boolean) {
+					return (Boolean) result;
+				}
+			}
+		} catch (Exception ignored) {
+			// Default to Corvus mode if Nexerelin API is unavailable
+		}
+		return true;
+	}
+
 	@Override
 	public void onApplicationLoad() {
 		Global.getSettings().getScriptClassLoader();
@@ -140,7 +179,11 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
     public void onNewGame() {   
 		SectorAPI sector = Global.getSector();
 		if (sector == null) return;
-		(new MagellanGen()).generate(sector);
+		if (isCorvusMode()) {
+			(new MagellanGen()).generate(sector);
+		} else {
+			MagellanGen.initFactionRelationships(sector);
+		}
 		//if lunalib do...
 		(new MagellanGen()).procgenColonyWrecks(sector);
 		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(MagellanReplinkerListener.class)) {
