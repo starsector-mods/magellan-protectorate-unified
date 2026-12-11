@@ -15,22 +15,23 @@ import java.awt.Color;
 
 public class TrajectoryAnalyzer extends BaseHullMod {
 
-    public static final float RANGE_BONUS_COMPOSITE = 20f;
-    public static final float SMOD_RANGE_BONUS_COMPOSITE = 25f;
-    public static final float RANGE_BONUS_MISSILE = 10f;
-    public static final float SMOD_RANGE_BONUS_MISSILE = 12f;
+    // 2 Bonuses (all-weapon range + projectile speed, with marginal S-Mod increase)
+    public static final float RANGE_BONUS_ALL = 10f;
+    public static final float SMOD_RANGE_BONUS_ALL = 13f;
+    public static final float PROJ_SPEED_MULT = 1.15f;
+    public static final float SMOD_PROJ_SPEED_MULT = 1.20f;
 
+    // 3 Maluses (partially mitigated by S-Mod)
     public static final float WEAPON_TURN_RATE_PENALTY = -20f;
     public static final float SMOD_WEAPON_TURN_RATE_PENALTY = -12f;
     public static final float RECOIL_MULT = 1.20f;
     public static final float SMOD_RECOIL_MULT = 1.12f;
-    public static final float MISSILE_ROF_MULT = 0.85f;
-    public static final float SMOD_MISSILE_ROF_MULT = 0.90f;
+    public static final float ROF_MULT = 0.90f;
+    public static final float SMOD_ROF_MULT = 0.94f;
 
     private static final String THIS_MOD = "magellan_trajectory_analyzer";
     private static final String CONFLICT_MOD = "tw_modernized_rangefinder";
     private static final String CONFLICT_MOD_2 = "vice_adaptive_trajectory_analyzer";
-    private static final String ARCHAIC = "archaic_c";
 
     @Override
     public boolean isSMod(MutableShipStatsAPI stats) {
@@ -48,14 +49,29 @@ public class TrajectoryAnalyzer extends BaseHullMod {
         if (stats == null) return;
 
         boolean isSMod = isSMod(stats);
-        float missileRange = isSMod ? SMOD_RANGE_BONUS_MISSILE : RANGE_BONUS_MISSILE;
+        float rangeBonus = isSMod ? SMOD_RANGE_BONUS_ALL : RANGE_BONUS_ALL;
+        float projSpeedMult = isSMod ? SMOD_PROJ_SPEED_MULT : PROJ_SPEED_MULT;
         float turnPenalty = isSMod ? SMOD_WEAPON_TURN_RATE_PENALTY : WEAPON_TURN_RATE_PENALTY;
         float recoilMult = isSMod ? SMOD_RECOIL_MULT : RECOIL_MULT;
-        float missileRofMult = isSMod ? SMOD_MISSILE_ROF_MULT : MISSILE_ROF_MULT;
+        float rofMult = isSMod ? SMOD_ROF_MULT : ROF_MULT;
 
-        if (stats.getMissileWeaponRangeBonus() != null) {
-            stats.getMissileWeaponRangeBonus().modifyPercent(id, missileRange);
+        if (stats.getBallisticWeaponRangeBonus() != null) {
+            stats.getBallisticWeaponRangeBonus().modifyPercent(id, rangeBonus);
         }
+        if (stats.getEnergyWeaponRangeBonus() != null) {
+            stats.getEnergyWeaponRangeBonus().modifyPercent(id, rangeBonus);
+        }
+        if (stats.getMissileWeaponRangeBonus() != null) {
+            stats.getMissileWeaponRangeBonus().modifyPercent(id, rangeBonus);
+        }
+
+        if (stats.getBallisticProjectileSpeedMult() != null) {
+            stats.getBallisticProjectileSpeedMult().modifyMult(id, projSpeedMult);
+        }
+        if (stats.getEnergyProjectileSpeedMult() != null) {
+            stats.getEnergyProjectileSpeedMult().modifyMult(id, projSpeedMult);
+        }
+
         if (stats.getWeaponTurnRateBonus() != null) {
             stats.getWeaponTurnRateBonus().modifyPercent(id, turnPenalty);
         }
@@ -65,8 +81,15 @@ public class TrajectoryAnalyzer extends BaseHullMod {
         if (stats.getRecoilPerShotMult() != null) {
             stats.getRecoilPerShotMult().modifyMult(id, recoilMult);
         }
+
+        if (stats.getBallisticRoFMult() != null) {
+            stats.getBallisticRoFMult().modifyMult(id, rofMult);
+        }
+        if (stats.getEnergyRoFMult() != null) {
+            stats.getEnergyRoFMult().modifyMult(id, rofMult);
+        }
         if (stats.getMissileRoFMult() != null) {
-            stats.getMissileRoFMult().modifyMult(id, missileRofMult);
+            stats.getMissileRoFMult().modifyMult(id, rofMult);
         }
     }
 
@@ -78,18 +101,33 @@ public class TrajectoryAnalyzer extends BaseHullMod {
         }
     }
 
+    /**
+     * Extends the all-weapon range bonus to COMPOSITE / HYBRID / SYNERGY / UNIVERSAL mount types
+     * that Starsector's engine skips in its BALLISTIC / ENERGY / MISSILE stat switch, without double-dipping.
+     */
     public static class CompositeMagellanRangeModifier implements WeaponRangeModifier {
         public CompositeMagellanRangeModifier() {}
 
         @Override
         public float getWeaponRangePercentMod(ShipAPI ship, WeaponAPI weapon) {
-            if (ship == null || weapon == null || weapon.getSpec() == null || !weapon.getSpec().hasTag(ARCHAIC)) return 0f;
-            float bonus = RANGE_BONUS_COMPOSITE;
+            if (ship == null || weapon == null) return 0f;
+            WeaponAPI.WeaponType type = weapon.getType();
+            if (type == null
+                    || type == WeaponAPI.WeaponType.BALLISTIC
+                    || type == WeaponAPI.WeaponType.ENERGY
+                    || type == WeaponAPI.WeaponType.MISSILE
+                    || type == WeaponAPI.WeaponType.DECORATIVE
+                    || type == WeaponAPI.WeaponType.SYSTEM
+                    || type == WeaponAPI.WeaponType.LAUNCH_BAY
+                    || type == WeaponAPI.WeaponType.STATION_MODULE) {
+                return 0f;
+            }
+            float bonus = RANGE_BONUS_ALL;
             if (ship.getVariant() != null) {
                 boolean isSMod = (ship.getVariant().getSMods() != null && ship.getVariant().getSMods().contains(THIS_MOD))
                         || (ship.getVariant().getSModdedBuiltIns() != null && ship.getVariant().getSModdedBuiltIns().contains(THIS_MOD));
                 if (isSMod) {
-                    bonus = SMOD_RANGE_BONUS_COMPOSITE;
+                    bonus = SMOD_RANGE_BONUS_ALL;
                 }
             }
             return bonus;
@@ -128,30 +166,30 @@ public class TrajectoryAnalyzer extends BaseHullMod {
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/hullmods/magellan_trajectory_analyzer.png", 40.0f);
         if (text == null) text = tooltip;
 
-        float compBonus = isSMod ? SMOD_RANGE_BONUS_COMPOSITE : RANGE_BONUS_COMPOSITE;
-        float misBonus = isSMod ? SMOD_RANGE_BONUS_MISSILE : RANGE_BONUS_MISSILE;
+        float rangeBonus = isSMod ? SMOD_RANGE_BONUS_ALL : RANGE_BONUS_ALL;
+        float projBonus = ((isSMod ? SMOD_PROJ_SPEED_MULT : PROJ_SPEED_MULT) - 1f) * 100f;
         float turnPen = isSMod ? SMOD_WEAPON_TURN_RATE_PENALTY : WEAPON_TURN_RATE_PENALTY;
         float recoilPen = ((isSMod ? SMOD_RECOIL_MULT : RECOIL_MULT) - 1f) * 100f;
-        float rofPen = (1f - (isSMod ? SMOD_MISSILE_ROF_MULT : MISSILE_ROF_MULT)) * 100f;
+        float rofPen = (1f - (isSMod ? SMOD_ROF_MULT : ROF_MULT)) * 100f;
 
-        text.addPara("• Increases the weapon range of %s weapons by %s.", padS, pos, "Archaic Composite (archaic_c)", "+" + Math.round(compBonus) + "%");
-        text.addPara("• Increases the range of conventional %s weapons by %s.", padS, pos, "missile", "+" + Math.round(misBonus) + "%");
+        text.addPara("• Increases the range of %s (ballistic, energy, missile, and composite) by %s.", padS, pos, "all weapons", "+" + Math.round(rangeBonus) + "%");
+        text.addPara("• Increases ballistic and energy %s by %s.", padS, pos, "projectile speed", "+" + Math.round(projBonus) + "%");
         text.addPara("• Reduces weapon and turret traversal speed by %s.", padS, bad, "" + Math.round(turnPen) + "%");
         text.addPara("• Increases maximum weapon recoil and recoil per shot by %s.", padS, bad, "+" + Math.round(recoilPen) + "%");
-        text.addPara("• Reduces missile weapon rate of fire by %s due to pre-launch telemetry syncing.", padS, bad, "-" + Math.round(rofPen) + "%");
+        text.addPara("• Reduces rate of fire of all weapons by %s due to fire-control solution syncing.", padS, bad, "-" + Math.round(rofPen) + "%");
 
         if (text != tooltip) {
             tooltip.addImageWithText(pad);
         }
 
         tooltip.addSectionHeading(isSMod ? "S-Mod Upgrade Active" : "S-Mod Bonus", story, magbg, Alignment.MID, pad);
-        tooltip.addPara("• Marginally increases Archaic Composite range bonus to %s and missile range bonus to %s.",
-                padS, story, "+" + Math.round(SMOD_RANGE_BONUS_COMPOSITE) + "%", "+" + Math.round(SMOD_RANGE_BONUS_MISSILE) + "%");
-        tooltip.addPara("• Mitigates turret traversal penalty to %s, recoil penalty to %s, and missile RoF penalty to %s.",
+        tooltip.addPara("• Marginally increases all-weapon range bonus to %s and projectile speed bonus to %s.",
+                padS, story, "+" + Math.round(SMOD_RANGE_BONUS_ALL) + "%", "+" + Math.round((SMOD_PROJ_SPEED_MULT - 1f) * 100f) + "%");
+        tooltip.addPara("• Mitigates turret traversal penalty to %s, recoil penalty to %s, and rate of fire penalty to %s.",
                 padS, story,
                 "" + Math.round(SMOD_WEAPON_TURN_RATE_PENALTY) + "%",
                 "+" + Math.round((SMOD_RECOIL_MULT - 1f) * 100f) + "%",
-                "-" + Math.round((1f - SMOD_MISSILE_ROF_MULT) * 100f) + "%");
+                "-" + Math.round((1f - SMOD_ROF_MULT) * 100f) + "%");
 
         tooltip.addPara("Targeting System: Incompatible with Modernized Rangefinder or Adaptive Trajectory Analyzer.", Misc.getGrayColor(), pad);
     }
@@ -173,12 +211,11 @@ public class TrajectoryAnalyzer extends BaseHullMod {
 
     @Override
     public String getDescriptionParam(int index, HullSize hullSize) {
-        if (index == 0) return "archaic";
-        if (index == 1) return "" + Math.round(RANGE_BONUS_COMPOSITE) + "%";
-        if (index == 2) return "" + Math.round(RANGE_BONUS_MISSILE) + "%";
-        if (index == 3) return "" + Math.round(Math.abs(WEAPON_TURN_RATE_PENALTY)) + "%";
-        if (index == 4) return "" + Math.round((RECOIL_MULT - 1f) * 100f) + "%";
-        if (index == 5) return "" + Math.round((1f - MISSILE_ROF_MULT) * 100f) + "%";
+        if (index == 0) return "" + Math.round(RANGE_BONUS_ALL) + "%";
+        if (index == 1) return "" + Math.round((PROJ_SPEED_MULT - 1f) * 100f) + "%";
+        if (index == 2) return "" + Math.round(Math.abs(WEAPON_TURN_RATE_PENALTY)) + "%";
+        if (index == 3) return "" + Math.round((RECOIL_MULT - 1f) * 100f) + "%";
+        if (index == 4) return "" + Math.round((1f - ROF_MULT) * 100f) + "%";
         return null;
     }
 
@@ -189,11 +226,11 @@ public class TrajectoryAnalyzer extends BaseHullMod {
 
     @Override
     public String getSModDescriptionParam(int index, HullSize hullSize) {
-        if (index == 0) return "+" + Math.round(SMOD_RANGE_BONUS_COMPOSITE) + "%";
-        if (index == 1) return "+" + Math.round(SMOD_RANGE_BONUS_MISSILE) + "%";
+        if (index == 0) return "+" + Math.round(SMOD_RANGE_BONUS_ALL) + "%";
+        if (index == 1) return "+" + Math.round((SMOD_PROJ_SPEED_MULT - 1f) * 100f) + "%";
         if (index == 2) return "-" + Math.round(Math.abs(SMOD_WEAPON_TURN_RATE_PENALTY)) + "%";
         if (index == 3) return "+" + Math.round((SMOD_RECOIL_MULT - 1f) * 100f) + "%";
-        if (index == 4) return "-" + Math.round((1f - SMOD_MISSILE_ROF_MULT) * 100f) + "%";
+        if (index == 4) return "-" + Math.round((1f - SMOD_ROF_MULT) * 100f) + "%";
         return null;
     }
 }
