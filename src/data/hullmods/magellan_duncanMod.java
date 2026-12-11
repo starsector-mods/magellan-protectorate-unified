@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.Set;
 
 public class magellan_duncanMod extends BaseHullMod {
-    public static final float HEALTH_BONUS = 100.0f;
+    public static final float HEALTH_BONUS = 50.0f;
     public static final float TURN_PENALTY = 20.0f;
-    public static final float DMOD_AVOID_CHANCE = 50.0f;
-    public static final float DMOD_EFFECT_MULT = 0.5f;
-    public static final float MAX_REGENERATION_PER_SEC_PERCENT = 2.0f;
+    public static final float DMOD_AVOID_CHANCE = 25.0f;
+    public static final float DMOD_EFFECT_MULT = 0.75f;
+    public static final float MAX_REGENERATION_PER_SEC_PERCENT = 1.0f;
 
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();
 
@@ -96,7 +96,7 @@ public class magellan_duncanMod extends BaseHullMod {
         tooltip.addPara("- " + getString("EngDesc2"), padS, h, Math.round(TURN_PENALTY) + "%");
         tooltip.addPara("- " + getString("EngDesc3"), padS, h, Math.round(HEALTH_BONUS) + "%");
         tooltip.addPara("- " + getString("AncientModDesc2"), padS, h, Math.round(DMOD_AVOID_CHANCE) + "%");
-        tooltip.addPara("- " + getString("AncientModDesc3"), padS, h, Math.round(DMOD_EFFECT_MULT * 100.0f) + "%");
+        tooltip.addPara("- " + getString("AncientModDesc3"), padS, h, Math.round((1.0f - DMOD_EFFECT_MULT) * 100.0f) + "%");
 
         // Incompatibilities
         tooltip.addSectionHeading(getString("IncompTitle"), bad, badbg, Alignment.MID, pad);

@@ -17,9 +17,9 @@ public class magellan_ClassicDesignB
 extends BaseHullMod {
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(3);
     private final String DEMIL = "magellan_engineering_civ";
-    public static final float HEALTH_BONUS = 100.0f;
-    public static final float RANGE_BONUS = 30.0f;
-    private static final float MALFUNCTION_DECREASE = 50.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float RANGE_BONUS = 20.0f;
+    private static final float MALFUNCTION_DECREASE = 25.0f;
 
     public int getDisplaySortOrder() {
         return 0;
@@ -34,10 +34,10 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        stats.getBallisticWeaponRangeBonus().modifyPercent(id, 30.0f);
-        stats.getEnergyWeaponRangeBonus().modifyPercent(id, 30.0f);
-        stats.getEngineHealthBonus().modifyPercent(id, 100.0f);
-        stats.getCriticalMalfunctionChance().modifyMult(id, 0.5f);
+        stats.getBallisticWeaponRangeBonus().modifyPercent(id, RANGE_BONUS);
+        stats.getEnergyWeaponRangeBonus().modifyPercent(id, RANGE_BONUS);
+        stats.getEngineHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getCriticalMalfunctionChance().modifyMult(id, 1.0f - MALFUNCTION_DECREASE * 0.01f);
         stats.getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(id, 1000.0f);
     }
 
@@ -50,9 +50,9 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("ClassicTitle"), clas, clasbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"30%"});
-        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"100%"});
-        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"20%"});
+        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"25%"});
         tooltip.addPara("- " + this.getString("AllRecoverDesc"), 2.0f, h, new String[]{this.getString("AllRecoverHL")});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);

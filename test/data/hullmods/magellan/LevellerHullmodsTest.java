@@ -84,15 +84,15 @@ public class LevellerHullmodsTest {
 
         refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_levellermod");
 
-        verify(weaponHealth).modifyPercent("magellan_levellermod", 100.0f);
-        verify(armorBonus).modifyPercent("magellan_levellermod", -10.0f);
-        verify(shieldDmg).modifyMult("magellan_levellermod", 0.9f);
-        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 200.0f);
-        verify(fluxDissipation).modifyFlat("magellan_levellermod", 60.0f);
-        verify(accel).modifyPercent("magellan_levellermod", 30.0f);
-        verify(decel).modifyPercent("magellan_levellermod", 20.0f);
-        verify(turnAccel).modifyPercent("magellan_levellermod", 30.0f);
-        verify(maxTurnRate).modifyPercent("magellan_levellermod", 20.0f);
+        verify(weaponHealth).modifyPercent("magellan_levellermod", 50.0f);
+        verify(armorBonus).modifyPercent("magellan_levellermod", -15.0f);
+        verify(shieldDmg).modifyMult("magellan_levellermod", 0.95f);
+        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 100.0f);
+        verify(fluxDissipation).modifyFlat("magellan_levellermod", 30.0f);
+        verify(accel).modifyPercent("magellan_levellermod", 15.0f);
+        verify(decel).modifyPercent("magellan_levellermod", 15.0f);
+        verify(turnAccel).modifyPercent("magellan_levellermod", 15.0f);
+        verify(maxTurnRate).modifyPercent("magellan_levellermod", 15.0f);
     }
 
     @Test
@@ -138,11 +138,11 @@ public class LevellerHullmodsTest {
 
         reactor.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_spartacusreactor");
 
-        verify(lgEnergy).modifyFlat("magellan_spartacusreactor", -5.0f);
-        verify(medEnergy).modifyFlat("magellan_spartacusreactor", -3.0f);
+        verify(lgEnergy).modifyFlat("magellan_spartacusreactor", -3.0f);
+        verify(medEnergy).modifyFlat("magellan_spartacusreactor", -2.0f);
         verify(smEnergy).modifyFlat("magellan_spartacusreactor", -1.0f);
-        verify(replRate).modifyMult("magellan_spartacusreactor", 0.50f);
-        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 200.0f);
+        verify(replRate).modifyMult("magellan_spartacusreactor", 0.75f);
+        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 100.0f);
     }
 
     @Test
@@ -192,7 +192,7 @@ public class LevellerHullmodsTest {
         reactor.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_spartacusreactor");
 
         // Both use the EXACT same modifier ID so Starsector sets rather than adds another layer
-        verify(energyRange, times(2)).modifyFlat(eq("magellan_leveller_energy_range"), eq(200.0f));
+        verify(energyRange, times(2)).modifyFlat(eq("magellan_leveller_energy_range"), eq(100.0f));
     }
 
     @Test
@@ -206,8 +206,8 @@ public class LevellerHullmodsTest {
         when(variantWithRefit.hasHullMod("magellan_levellermod")).thenReturn(true);
 
         reactor.addPostDescriptionSection(tooltip, ShipAPI.HullSize.DESTROYER, shipWithRefit, 400f, false);
-        // With levellermod present, LevellerRefitDesc2 ("200su") should NOT be added by SpartacusReactor
-        verify(tooltip, never()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"200su"}));
+        // With levellermod present, LevellerRefitDesc2 ("100su") should NOT be added by SpartacusReactor
+        verify(tooltip, never()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"100su"}));
 
         // On a ship without levellermod, the range line should be rendered
         TooltipMakerAPI tooltipWithoutRefit = mock(TooltipMakerAPI.class, RETURNS_DEEP_STUBS);
@@ -218,7 +218,7 @@ public class LevellerHullmodsTest {
         when(variantWithoutRefit.hasHullMod("magellan_levellermod")).thenReturn(false);
 
         reactor.addPostDescriptionSection(tooltipWithoutRefit, ShipAPI.HullSize.DESTROYER, shipWithoutRefit, 400f, false);
-        verify(tooltipWithoutRefit, atLeastOnce()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"200su"}));
+        verify(tooltipWithoutRefit, atLeastOnce()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"100su"}));
     }
 
     @Test

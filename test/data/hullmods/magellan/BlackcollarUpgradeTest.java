@@ -73,13 +73,13 @@ public class BlackcollarUpgradeTest {
 
         upgrade.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_blackcollarmod");
 
-        verify(weaponHealth).modifyPercent("magellan_blackcollarmod", 100.0f);
-        verify(engineHealth).modifyPercent("magellan_blackcollarmod", 50.0f);
-        verify(maxRecoil).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
-        verify(sensorProfile).modifyMult("magellan_blackcollarmod", 0.75f);
-        verify(malfunctionChance).modifyMult("magellan_blackcollarmod", 0.5f);
-        verify(dynamicMod).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.7f) < 0.001f));
-        verify(suppliesPerMonth).modifyMult("magellan_blackcollarmod", 1.30f);
+        verify(weaponHealth).modifyPercent("magellan_blackcollarmod", 50.0f);
+        verify(engineHealth).modifyPercent("magellan_blackcollarmod", 25.0f);
+        verify(maxRecoil).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.90f) < 0.001f));
+        verify(sensorProfile).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(malfunctionChance).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
+        verify(dynamicMod).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(suppliesPerMonth).modifyMult("magellan_blackcollarmod", 1.20f);
     }
 
     @Test
@@ -117,7 +117,7 @@ public class BlackcollarUpgradeTest {
         upgrade.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CRUISER, null, 400.0f, false);
 
         verify(tooltip, atLeastOnce()).addSectionHeading(anyString(), any(Color.class), any(Color.class), any(), anyFloat());
-        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq("increased by 30%"));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq("increased by 20%"));
         verify(tooltip, atLeastOnce()).addImageWithText(anyFloat());
     }
 }

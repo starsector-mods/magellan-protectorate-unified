@@ -15,18 +15,18 @@ import java.util.Map;
 
 public class magellan_AblativeComposites extends BaseHullMod {
     private static Map<ShipAPI.HullSize, Float> damage = new HashMap<>();
-    private static final float DAMAGE_TAKEN_MULT = 0.75f;
+    private static final float DAMAGE_TAKEN_MULT = 0.85f;
     public static final float MAX_ARMOR_REDUCTION_PENALTY = -0.15f; // Caps max armor damage reduction at 70% (down from default 85%)
     private static final float SMOD_ARMOR_MULT = 1.1f;
-    private static final float SMOD_EMP_TAKEN = 0.5f;
+    private static final float SMOD_EMP_TAKEN = 0.7f;
 
     static {
-        damage.put(ShipAPI.HullSize.DEFAULT, 0.0f);
-        damage.put(ShipAPI.HullSize.FIGHTER, 0.0f);
-        damage.put(ShipAPI.HullSize.FRIGATE, 0.0f);
-        damage.put(ShipAPI.HullSize.DESTROYER, 0.7f);
-        damage.put(ShipAPI.HullSize.CRUISER, 0.6f);
-        damage.put(ShipAPI.HullSize.CAPITAL_SHIP, 0.5f);
+        damage.put(ShipAPI.HullSize.DEFAULT, 1.0f);
+        damage.put(ShipAPI.HullSize.FIGHTER, 1.0f);
+        damage.put(ShipAPI.HullSize.FRIGATE, 1.0f);
+        damage.put(ShipAPI.HullSize.DESTROYER, 0.85f);
+        damage.put(ShipAPI.HullSize.CRUISER, 0.80f);
+        damage.put(ShipAPI.HullSize.CAPITAL_SHIP, 0.75f);
     }
 
     private String getString(String key) {
@@ -49,13 +49,13 @@ public class magellan_AblativeComposites extends BaseHullMod {
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
         stats.getMaxArmorDamageReduction().modifyFlat(id, MAX_ARMOR_REDUCTION_PENALTY);
         Float dmgMult = damage.get(hullSize);
-        if (dmgMult != null) {
+        if (dmgMult != null && dmgMult < 1.0f) {
             if (stats.getVariant() == null || !stats.getVariant().hasHullMod("magellan_herdmod")) {
                 stats.getEngineDamageTakenMult().modifyMult(id, dmgMult);
             }
             stats.getWeaponDamageTakenMult().modifyMult(id, dmgMult);
         }
-        stats.getBeamDamageTakenMult().modifyMult(id, 0.75f);
+        stats.getBeamDamageTakenMult().modifyMult(id, DAMAGE_TAKEN_MULT);
         
         boolean isSMod = isSMod(stats);
         if (isSMod) {
@@ -73,14 +73,14 @@ public class magellan_AblativeComposites extends BaseHullMod {
         tooltip.addSectionHeading(this.getString("Effects"), mag, magbg, Alignment.MID, 10.0f);
         tooltip.addPara("- " + this.getString("ArmorDesc1"), 10.0f, h, new String[]{"15%", "70%"});
         if (ship == null || ship.getVariant() == null || !ship.getVariant().hasHullMod("magellan_herdmod")) {
-            tooltip.addPara("- " + this.getString("ArmorDesc2"), 2.0f, h, new String[]{"30%", "40%", "50%"});
+            tooltip.addPara("- " + this.getString("ArmorDesc2"), 2.0f, h, new String[]{"15%", "20%", "25%"});
         }
-        tooltip.addPara("- " + this.getString("ArmorDesc3"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("ArmorDesc3"), 2.0f, h, new String[]{"15%"});
     }
 
     public String getSModDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) return "10%";
-        if (index == 1) return "50%";
+        if (index == 1) return "30%";
         return null;
     }
 

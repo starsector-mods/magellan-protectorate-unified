@@ -67,11 +67,11 @@ public class AblativeCompositesTest {
 
         // Caps max armor reduction penalty at -15% (70% total cap)
         verify(maxArmorReduction).modifyFlat("magellan_noshield", -0.15f);
-        // Capital receives 0.5x weapon & engine damage taken
-        verify(weaponDamageTaken).modifyMult("magellan_noshield", 0.5f);
-        verify(engineDamageTaken).modifyMult("magellan_noshield", 0.5f);
-        // 0.75x beam damage taken
-        verify(beamDamageTaken).modifyMult("magellan_noshield", 0.75f);
+        // Capital receives 0.75x weapon & engine damage taken (25% reduction)
+        verify(weaponDamageTaken).modifyMult("magellan_noshield", 0.75f);
+        verify(engineDamageTaken).modifyMult("magellan_noshield", 0.75f);
+        // 0.85x beam damage taken (15% reduction)
+        verify(beamDamageTaken).modifyMult("magellan_noshield", 0.85f);
     }
 
     @Test
@@ -88,8 +88,8 @@ public class AblativeCompositesTest {
         when(cruiserStats.getBeamDamageTakenMult()).thenReturn(mock(MutableStat.class));
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, cruiserStats, "magellan_noshield");
-        verify(cruiserWeaponDmg).modifyMult("magellan_noshield", 0.6f);
-        verify(cruiserEngineDmg).modifyMult("magellan_noshield", 0.6f);
+        verify(cruiserWeaponDmg).modifyMult("magellan_noshield", 0.80f);
+        verify(cruiserEngineDmg).modifyMult("magellan_noshield", 0.80f);
 
         // Destroyer
         MutableShipStatsAPI destStats = mock(MutableShipStatsAPI.class);
@@ -101,8 +101,8 @@ public class AblativeCompositesTest {
         when(destStats.getBeamDamageTakenMult()).thenReturn(mock(MutableStat.class));
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, destStats, "magellan_noshield");
-        verify(destWeaponDmg).modifyMult("magellan_noshield", 0.7f);
-        verify(destEngineDmg).modifyMult("magellan_noshield", 0.7f);
+        verify(destWeaponDmg).modifyMult("magellan_noshield", 0.85f);
+        verify(destEngineDmg).modifyMult("magellan_noshield", 0.85f);
     }
 
     @Test
@@ -128,7 +128,9 @@ public class AblativeCompositesTest {
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_noshield");
 
         verify(armorBonus).modifyMult("magellan_noshield", 1.1f);
-        verify(empTaken).modifyMult("magellan_noshield", 0.5f);
+        verify(empTaken).modifyMult("magellan_noshield", 0.7f);
+        assertEquals("10%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CAPITAL_SHIP));
+        assertEquals("30%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CAPITAL_SHIP));
     }
 
     @Test
@@ -181,7 +183,9 @@ public class AblativeCompositesTest {
 
         mod.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CAPITAL_SHIP, null, 400f, false);
 
-        // Verifies the updated 15% / 70% values are passed to addPara
+        // Verifies the updated 15% / 70% and 15%/20%/25% and 15% values are passed to addPara
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "70%"}));
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "20%", "25%"}));
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%"}));
     }
 }

@@ -231,8 +231,8 @@ public class magellan_ModernizedHullmodsTest {
         when(stats.getEnergyWeaponFluxCostMod()).thenReturn(eFlux);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_yellowtail_assault");
-        verify(rof).modifyMult("magellan_yellowtail_assault", 1.15f);
-        verify(projSpeed).modifyMult("magellan_yellowtail_assault", 1.25f);
+        verify(rof).modifyMult("magellan_yellowtail_assault", 1.10f);
+        verify(projSpeed).modifyMult("magellan_yellowtail_assault", 1.15f);
         verify(bFlux).modifyMult("magellan_yellowtail_assault", 0.90f);
     }
 
@@ -261,9 +261,10 @@ public class magellan_ModernizedHullmodsTest {
         when(stats.getSuppliesPerMonth()).thenReturn(supplies);
 
         smuggler.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_smugglerMod");
-        verify(weaponHealth).modifyPercent("magellan_smugglerMod", 100f);
-        verify(maxSpeed).modifyFlat("magellan_smugglerMod", 10f);
-        verify(ventRate).modifyPercent("magellan_smugglerMod", 15f);
+        verify(weaponHealth).modifyPercent("magellan_smugglerMod", 50f);
+        verify(engineHealth).modifyPercent("magellan_smugglerMod", 25f);
+        verify(maxSpeed).modifyFlat("magellan_smugglerMod", 6f);
+        verify(ventRate).modifyPercent("magellan_smugglerMod", 10f);
         verify(supplies).modifyMult("magellan_smugglerMod", 1.20f);
 
         magellan_marauderMod marauder = new magellan_marauderMod();
@@ -274,9 +275,9 @@ public class magellan_ModernizedHullmodsTest {
         when(dynamic.getMod(anyString())).thenReturn(coordNav);
 
         marauder.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_marauderMod");
-        verify(weaponHealth).modifyPercent("magellan_marauderMod", 100f);
+        verify(weaponHealth).modifyPercent("magellan_marauderMod", 50f);
         verify(turnRate).modifyMult("magellan_marauderMod", 0.9f);
-        verify(maxSpeed).modifyFlat("magellan_marauderMod", 15f);
+        verify(maxSpeed).modifyFlat("magellan_marauderMod", 9f);
 
         magellan_rusalkaMod rusalka = new magellan_rusalkaMod();
         MutableStat empTaken = mock(MutableStat.class);
@@ -321,7 +322,7 @@ public class magellan_ModernizedHullmodsTest {
         verify(ballisticDmg).modifyPercent("magellan_rusalkaMod", 5f);
         verify(energyDmg).modifyPercent("magellan_rusalkaMod", 5f);
         verify(missileDmg).modifyPercent("magellan_rusalkaMod", 5f);
-        verify(maxSpeed).modifyFlat("magellan_rusalkaMod", 20f);
+        verify(maxSpeed).modifyFlat("magellan_rusalkaMod", 12f);
     }
 
     @Test
@@ -382,11 +383,11 @@ public class magellan_ModernizedHullmodsTest {
         when(dynamic.getMod("individual_ship_recovery_mod")).thenReturn(recoveryMod);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_classicdesign");
-        verify(bRange).modifyPercent("magellan_classicdesign", 40.0f);
-        verify(eRange).modifyPercent("magellan_classicdesign", 40.0f);
-        verify(decayMult).modifyMult("magellan_classicdesign", 0.50f);
-        verify(engineHealth).modifyPercent("magellan_classicdesign", 100.0f);
-        verify(critMalfunction).modifyMult("magellan_classicdesign", 0.75f);
+        verify(bRange).modifyPercent("magellan_classicdesign", 25.0f);
+        verify(eRange).modifyPercent("magellan_classicdesign", 25.0f);
+        verify(decayMult).modifyMult("magellan_classicdesign", 0.75f);
+        verify(engineHealth).modifyPercent("magellan_classicdesign", 50.0f);
+        verify(critMalfunction).modifyMult(eq("magellan_classicdesign"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
         verify(extraSMods).modifyFlat("magellan_classicdesign", 1.0f);
         verify(recoveryMod).modifyFlat("magellan_classicdesign", 1000.0f);
     }
@@ -408,8 +409,8 @@ public class magellan_ModernizedHullmodsTest {
         when(dynamic.getMod("pd_ignores_flares")).thenReturn(flareIgnore);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_yellowtail_defense");
-        verify(missileDmg).modifyPercent("magellan_yellowtail_defense", 50.0f);
-        verify(fighterDmg).modifyPercent("magellan_yellowtail_defense", 50.0f);
+        verify(missileDmg).modifyPercent("magellan_yellowtail_defense", 25.0f);
+        verify(fighterDmg).modifyPercent("magellan_yellowtail_defense", 25.0f);
         verify(aimAcc).modifyFlat("magellan_yellowtail_defense", 0.5f);
         verify(flareIgnore).modifyFlat("magellan_yellowtail_defense", 1.0f);
     }
@@ -429,9 +430,147 @@ public class magellan_ModernizedHullmodsTest {
         when(stats.getZeroFluxSpeedBoost()).thenReturn(zeroFlux);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_yellowtail_beam");
-        verify(capDmg).modifyPercent("magellan_yellowtail_beam", 20.0f);
-        verify(cruiserDmg).modifyPercent("magellan_yellowtail_beam", 10.0f);
+        verify(capDmg).modifyPercent("magellan_yellowtail_beam", 12.0f);
+        verify(cruiserDmg).modifyPercent("magellan_yellowtail_beam", 6.0f);
         verify(speed).modifyFlat("magellan_yellowtail_beam", -50.0f);
         verify(zeroFlux).modifyFlat("magellan_yellowtail_beam", 50.0f);
+    }
+
+    @Test
+    public void testRemainingBuiltInFactionHullmods_RebalancedStats() {
+        // 1. magellan_Engineering
+        magellan_Engineering eng = new magellan_Engineering();
+        MutableShipStatsAPI engStats = mock(MutableShipStatsAPI.class);
+        StatBonus engWep = mock(StatBonus.class);
+        StatBonus engEng = mock(StatBonus.class);
+        StatBonus engTurn = mock(StatBonus.class);
+        DynamicStatsAPI engDyn = mock(DynamicStatsAPI.class);
+        StatBonus engDmod = mock(StatBonus.class);
+        when(engStats.getWeaponHealthBonus()).thenReturn(engWep);
+        when(engStats.getEngineHealthBonus()).thenReturn(engEng);
+        when(engStats.getWeaponTurnRateBonus()).thenReturn(engTurn);
+        when(engStats.getDynamic()).thenReturn(engDyn);
+        when(engDyn.getMod("dmod_acquire_prob_mod")).thenReturn(engDmod);
+        eng.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, engStats, "magellan_engineering");
+        verify(engWep).modifyPercent("magellan_engineering", 50.0f);
+        verify(engEng).modifyPercent("magellan_engineering", 25.0f);
+        verify(engTurn).modifyMult("magellan_engineering", 0.9f);
+        verify(engDmod).modifyMult(eq("magellan_engineering"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+
+        // 2. magellan_DemilitarizedRefit
+        magellan_DemilitarizedRefit civ = new magellan_DemilitarizedRefit();
+        MutableShipStatsAPI civStats = mock(MutableShipStatsAPI.class);
+        StatBonus civWep = mock(StatBonus.class);
+        StatBonus civEng = mock(StatBonus.class);
+        DynamicStatsAPI civDyn = mock(DynamicStatsAPI.class);
+        StatBonus civDmod = mock(StatBonus.class);
+        MutableStat civProf = mock(MutableStat.class);
+        MutableStat civStr = mock(MutableStat.class);
+        StatBonus civCrew = mock(StatBonus.class);
+        MutableStat civSup = mock(MutableStat.class);
+        StatBonus civFuel = mock(StatBonus.class);
+        when(civStats.getWeaponHealthBonus()).thenReturn(civWep);
+        when(civStats.getEngineHealthBonus()).thenReturn(civEng);
+        when(civStats.getDynamic()).thenReturn(civDyn);
+        when(civDyn.getMod("dmod_acquire_prob_mod")).thenReturn(civDmod);
+        when(civStats.getSensorProfile()).thenReturn(civProf);
+        when(civStats.getSensorStrength()).thenReturn(civStr);
+        when(civStats.getMinCrewMod()).thenReturn(civCrew);
+        when(civStats.getSuppliesPerMonth()).thenReturn(civSup);
+        when(civStats.getFuelUseMod()).thenReturn(civFuel);
+        civ.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, civStats, "magellan_engineering_civ");
+        verify(civWep).modifyPercent("magellan_engineering_civ", 25.0f);
+        verify(civEng).modifyPercent("magellan_engineering_civ", 25.0f);
+        verify(civDmod).modifyMult(eq("magellan_engineering_civ"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(civProf).modifyPercent("magellan_engineering_civ", 35.0f);
+        verify(civStr).modifyMult(eq("magellan_engineering_civ"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
+        verify(civCrew).modifyMult("magellan_engineering_civ", 0.9f);
+        verify(civSup).modifyMult("magellan_engineering_civ", 0.9f);
+        verify(civFuel).modifyMult("magellan_engineering_civ", 0.9f);
+
+        // 3. magellan_HerdRefit
+        magellan_HerdRefit herd = new magellan_HerdRefit();
+        MutableShipStatsAPI herdStats = mock(MutableShipStatsAPI.class);
+        StatBonus herdWep = mock(StatBonus.class);
+        StatBonus herdArmor = mock(StatBonus.class);
+        StatBonus herdTurn = mock(StatBonus.class);
+        DynamicStatsAPI herdDyn = mock(DynamicStatsAPI.class);
+        StatBonus herdDmod = mock(StatBonus.class);
+        MutableStat herdSpeed = mock(MutableStat.class);
+        MutableStat herdAccel = mock(MutableStat.class);
+        MutableStat herdDecel = mock(MutableStat.class);
+        MutableStat herdEngDmg = mock(MutableStat.class);
+        when(herdStats.getWeaponHealthBonus()).thenReturn(herdWep);
+        when(herdStats.getArmorBonus()).thenReturn(herdArmor);
+        when(herdStats.getWeaponTurnRateBonus()).thenReturn(herdTurn);
+        when(herdStats.getDynamic()).thenReturn(herdDyn);
+        when(herdDyn.getMod("dmod_acquire_prob_mod")).thenReturn(herdDmod);
+        when(herdStats.getMaxSpeed()).thenReturn(herdSpeed);
+        when(herdStats.getAcceleration()).thenReturn(herdAccel);
+        when(herdStats.getDeceleration()).thenReturn(herdDecel);
+        when(herdStats.getEngineDamageTakenMult()).thenReturn(herdEngDmg);
+        herd.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, herdStats, "magellan_herdmod");
+        verify(herdWep).modifyPercent("magellan_herdmod", 50.0f);
+        verify(herdArmor).modifyPercent("magellan_herdmod", 5.0f);
+        verify(herdTurn).modifyMult(eq("magellan_herdmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(herdDmod).modifyMult(eq("magellan_herdmod"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
+        verify(herdSpeed).modifyFlat("magellan_herdmod", 20.0f);
+        verify(herdEngDmg).modifyMult("magellan_herdmod", 1.5f);
+
+        // 4. magellan_ClassicDesignB
+        magellan_ClassicDesignB classicB = new magellan_ClassicDesignB();
+        MutableShipStatsAPI cbStats = mock(MutableShipStatsAPI.class);
+        StatBonus cbBRange = mock(StatBonus.class);
+        StatBonus cbERange = mock(StatBonus.class);
+        StatBonus cbEng = mock(StatBonus.class);
+        MutableStat cbMalf = mock(MutableStat.class);
+        DynamicStatsAPI cbDyn = mock(DynamicStatsAPI.class);
+        StatBonus cbRec = mock(StatBonus.class);
+        when(cbStats.getBallisticWeaponRangeBonus()).thenReturn(cbBRange);
+        when(cbStats.getEnergyWeaponRangeBonus()).thenReturn(cbERange);
+        when(cbStats.getEngineHealthBonus()).thenReturn(cbEng);
+        when(cbStats.getCriticalMalfunctionChance()).thenReturn(cbMalf);
+        when(cbStats.getDynamic()).thenReturn(cbDyn);
+        when(cbDyn.getMod("individual_ship_recovery_mod")).thenReturn(cbRec);
+        classicB.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, cbStats, "magellan_classicdesign_b");
+        verify(cbBRange).modifyPercent("magellan_classicdesign_b", 20.0f);
+        verify(cbERange).modifyPercent("magellan_classicdesign_b", 20.0f);
+        verify(cbEng).modifyPercent("magellan_classicdesign_b", 50.0f);
+        verify(cbMalf).modifyMult(eq("magellan_classicdesign_b"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
+        verify(cbRec).modifyFlat("magellan_classicdesign_b", 1000.0f);
+
+        // 5. magellan_Autodef
+        magellan_Autodef autodef = new magellan_Autodef();
+        MutableShipStatsAPI adStats = mock(MutableShipStatsAPI.class);
+        StatBonus adWep = mock(StatBonus.class);
+        StatBonus adEng = mock(StatBonus.class);
+        MutableStat adZf = mock(MutableStat.class);
+        MutableStat adZfMin = mock(MutableStat.class);
+        StatBonus adFtrRng = mock(StatBonus.class);
+        DynamicStatsAPI adDyn = mock(DynamicStatsAPI.class);
+        MutableStat adDmodEff = mock(MutableStat.class);
+        StatBonus adDmodProb = mock(StatBonus.class);
+        MutableStat adMalf = mock(MutableStat.class);
+        StatBonus adRec = mock(StatBonus.class);
+        when(adStats.getWeaponHealthBonus()).thenReturn(adWep);
+        when(adStats.getEngineHealthBonus()).thenReturn(adEng);
+        when(adStats.getZeroFluxSpeedBoost()).thenReturn(adZf);
+        when(adStats.getZeroFluxMinimumFluxLevel()).thenReturn(adZfMin);
+        when(adStats.getFighterWingRange()).thenReturn(adFtrRng);
+        when(adStats.getDynamic()).thenReturn(adDyn);
+        when(adDyn.getStat("dmod_effect_mult")).thenReturn(adDmodEff);
+        when(adDyn.getMod("dmod_acquire_prob_mod")).thenReturn(adDmodProb);
+        when(adDyn.getMod("individual_ship_recovery_mod")).thenReturn(adRec);
+        when(adStats.getCriticalMalfunctionChance()).thenReturn(adMalf);
+        autodef.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, adStats, "magellan_autodef");
+        verify(adWep).modifyPercent("magellan_autodef", 50.0f);
+        verify(adEng).modifyPercent("magellan_autodef", 50.0f);
+        verify(adZf).modifyMult("magellan_autodef", 1.4f);
+        verify(adZfMin).modifyFlat("magellan_autodef", 0.02f);
+        verify(adFtrRng).modifyMult("magellan_autodef", 0.5f);
+        verify(adDmodEff).modifyMult("magellan_autodef", 0.75f);
+        verify(adDmodProb).modifyMult(eq("magellan_autodef"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
+        verify(adMalf).modifyMult(eq("magellan_autodef"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
+        verify(adRec).modifyFlat("magellan_autodef", 1000.0f);
     }
 }

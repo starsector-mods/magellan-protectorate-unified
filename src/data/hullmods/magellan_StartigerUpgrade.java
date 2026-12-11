@@ -18,15 +18,15 @@ public class magellan_StartigerUpgrade
 extends BaseHullMod {
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(4);
     private final String DEMIL = "magellan_engineering_civ";
-    public static final float HEALTH_BONUS = 100.0f;
-    public static final float ENGINE_HEALTH_BONUS = 50.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float ENGINE_HEALTH_BONUS = 25.0f;
     public static float DMOD_AVOID_CHANCE = 10.0f;
-    public static final float HE_DAMAGE_MULT = 0.75f;
+    public static final float HE_DAMAGE_MULT = 0.88f;
     public static final float DAMAGE_REDUCTION = HE_DAMAGE_MULT;
-    public static final float HE_REDUCTION = 25.0f;
-    public static final float EMP_DAMAGE_MULT = 0.85f;
-    public static final float EMP_REDUCTION = 15.0f;
-    public static final float SPEED_PENALTY_PERCENT = -10.0f;
+    public static final float HE_REDUCTION = 12.0f;
+    public static final float EMP_DAMAGE_MULT = 0.90f;
+    public static final float EMP_REDUCTION = 10.0f;
+    public static final float SPEED_PENALTY_PERCENT = -8.0f;
 
     public int getDisplaySortOrder() {
         return 0;
@@ -60,24 +60,24 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("EngTitle"), mag, magbg, Alignment.MID, pad);
-        tooltip.addPara("- " + this.getString("EngDesc1"), pad, h, new String[]{"100%"});
-        tooltip.addPara("- " + this.getString("EngDesc3"), padS, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("EngDesc1"), pad, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("EngDesc3"), padS, h, new String[]{"25%"});
         tooltip.addPara("- " + this.getString("EngDesc4"), padS, h, new String[]{"10%"});
         LabelAPI label = tooltip.addPara("\u2014\u2014\u2014 " + this.getString("StartigerModTitle") + " \u2014\u2014\u2014", mag, pad2S);
         if (label != null) {
             label.setAlignment(Alignment.MID);
         }
-        tooltip.addPara("- " + this.getString("StartigerModDesc5"), pad2S, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("StartigerModDesc5"), pad2S, h, new String[]{"12%"});
         String empDesc = this.getString("StartigerModDesc6");
         if (empDesc != null && empDesc.contains("increased")) {
             empDesc = empDesc.replace("increased", "reduced");
         }
-        LabelAPI intlabel = tooltip.addPara("- " + empDesc, padS, h, new String[]{"15%"});
+        LabelAPI intlabel = tooltip.addPara("- " + empDesc, padS, h, new String[]{"10%"});
         if (intlabel != null) {
-            intlabel.setHighlight(new String[]{this.getString("StartigerMod6HL"), "15%"});
+            intlabel.setHighlight(new String[]{this.getString("StartigerMod6HL"), "10%"});
             intlabel.setHighlightColors(new Color[]{emp_color, h});
         }
-        tooltip.addPara("- Top speed reduced by %s.", padS, bad, new String[]{"10%"});
+        tooltip.addPara("- Top speed reduced by %s.", padS, bad, new String[]{"8%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, pad);
         TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         incompat.addPara(this.getString("AllIncomp"), 2.0f);

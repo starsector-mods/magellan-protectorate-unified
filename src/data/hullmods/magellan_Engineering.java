@@ -17,9 +17,10 @@ public class magellan_Engineering
 extends BaseHullMod {
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(2);
     private final String DEMIL = "magellan_engineering_civ";
-    public static final float HEALTH_BONUS = 100.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float ENGINE_HEALTH_BONUS = 25.0f;
     public static final float TURN_PENALTY = 10.0f;
-    public static float DMOD_AVOID_CHANCE = 25.0f;
+    public static float DMOD_AVOID_CHANCE = 15.0f;
 
     public int getDisplaySortOrder() {
         return 0;
@@ -34,8 +35,8 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        stats.getWeaponHealthBonus().modifyPercent(id, 100.0f);
-        stats.getEngineHealthBonus().modifyPercent(id, 50.0f);
+        stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getEngineHealthBonus().modifyPercent(id, ENGINE_HEALTH_BONUS);
         stats.getWeaponTurnRateBonus().modifyMult(id, 0.9f);
         stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 1.0f - DMOD_AVOID_CHANCE * 0.01f);
     }
@@ -49,10 +50,10 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("EngTitle"), mag, magbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("EngDesc1"), 10.0f, h, new String[]{"100%"});
+        tooltip.addPara("- " + this.getString("EngDesc1"), 10.0f, h, new String[]{"50%"});
         tooltip.addPara("- " + this.getString("EngDesc2"), 2.0f, h, new String[]{"10%"});
-        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"50%"});
-        tooltip.addPara("- " + this.getString("EngDesc4"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("EngDesc4"), 2.0f, h, new String[]{"15%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         incompat.addPara(this.getString("AllIncomp"), 2.0f);

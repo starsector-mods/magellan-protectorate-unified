@@ -36,29 +36,29 @@ public class magellan_marauderMod extends BaseHullMod {
         return Global.getSettings().getString("Hullmod", "magellan_" + key);
     }
 
-    public static final float HEALTH_BONUS = 100f;
+    public static final float HEALTH_BONUS = 50f;
     public static final float TURN_PENALTY = 10f;
-    public static final float DMOD_AVOID_CHANCE = 25f;
-    public static final float RATE_DECREASE_MODIFIER = 25f;
+    public static final float DMOD_AVOID_CHANCE = 15f;
+    public static final float RATE_DECREASE_MODIFIER = 15f;
 
     private static final Map<HullSize, Float> NAV = new EnumMap<>(HullSize.class);
     static {
         NAV.put(HullSize.DEFAULT, 0f);
-        NAV.put(HullSize.FIGHTER, 2f);
-        NAV.put(HullSize.FRIGATE, 3f);
-        NAV.put(HullSize.DESTROYER, 4f);
-        NAV.put(HullSize.CRUISER, 5f);
-        NAV.put(HullSize.CAPITAL_SHIP, 6f);
+        NAV.put(HullSize.FIGHTER, 1f);
+        NAV.put(HullSize.FRIGATE, 2f);
+        NAV.put(HullSize.DESTROYER, 2f);
+        NAV.put(HullSize.CRUISER, 3f);
+        NAV.put(HullSize.CAPITAL_SHIP, 4f);
     }
 
     private static final Map<HullSize, Float> SPEED = new EnumMap<>(HullSize.class);
     static {
         SPEED.put(HullSize.DEFAULT, 0f);
-        SPEED.put(HullSize.FIGHTER, 10f);
-        SPEED.put(HullSize.FRIGATE, 20f);
-        SPEED.put(HullSize.DESTROYER, 15f);
-        SPEED.put(HullSize.CRUISER, 10f);
-        SPEED.put(HullSize.CAPITAL_SHIP, 5f);
+        SPEED.put(HullSize.FIGHTER, 5f);
+        SPEED.put(HullSize.FRIGATE, 12f);
+        SPEED.put(HullSize.DESTROYER, 9f);
+        SPEED.put(HullSize.CRUISER, 6f);
+        SPEED.put(HullSize.CAPITAL_SHIP, 3f);
     }
 
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();

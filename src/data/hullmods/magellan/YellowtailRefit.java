@@ -19,10 +19,10 @@ import java.util.Map;
 import java.util.Set;
 
 public class YellowtailRefit extends BaseHullMod {
-    private static final float WEAPON_HEALTH_BONUS = 100.0f;
-    private static final float ENGINE_HEALTH_BONUS = 50.0f;
-    private static final float DMOD_AVOID_CHANCE = 30.0f;
-    private static final float ARMOR_PENALTY = 12.5f;
+    private static final float WEAPON_HEALTH_BONUS = 50.0f;
+    private static final float ENGINE_HEALTH_BONUS = 25.0f;
+    private static final float DMOD_AVOID_CHANCE = 15.0f;
+    private static final float ARMOR_PENALTY = 10.0f;
     private static final Map<ShipAPI.HullSize, Float> speed = new EnumMap<>(ShipAPI.HullSize.class);
     private static final Map<ShipAPI.HullSize, Float> dpBonus = new EnumMap<>(ShipAPI.HullSize.class);
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();
@@ -30,16 +30,16 @@ public class YellowtailRefit extends BaseHullMod {
     static {
         speed.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         speed.put(ShipAPI.HullSize.FIGHTER, 0.0f);
-        speed.put(ShipAPI.HullSize.FRIGATE, 30.0f);
-        speed.put(ShipAPI.HullSize.DESTROYER, 20.0f);
-        speed.put(ShipAPI.HullSize.CRUISER, 12.0f);
-        speed.put(ShipAPI.HullSize.CAPITAL_SHIP, 4.0f);
+        speed.put(ShipAPI.HullSize.FRIGATE, 15.0f);
+        speed.put(ShipAPI.HullSize.DESTROYER, 10.0f);
+        speed.put(ShipAPI.HullSize.CRUISER, 6.0f);
+        speed.put(ShipAPI.HullSize.CAPITAL_SHIP, 3.0f);
 
         dpBonus.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         dpBonus.put(ShipAPI.HullSize.FIGHTER, 0.0f);
         dpBonus.put(ShipAPI.HullSize.FRIGATE, 1.0f);
         dpBonus.put(ShipAPI.HullSize.DESTROYER, 1.0f);
-        dpBonus.put(ShipAPI.HullSize.CRUISER, 2.0f);
+        dpBonus.put(ShipAPI.HullSize.CRUISER, 1.0f);
         dpBonus.put(ShipAPI.HullSize.CAPITAL_SHIP, 2.0f);
 
         BLOCKED_HULLMODS.add("hardenedshieldemitter");
@@ -94,17 +94,17 @@ public class YellowtailRefit extends BaseHullMod {
         Color tmcbg = magellan_hullmodUtils.getTichelBGColor();
 
         tooltip.addSectionHeading(getString("EngTitle"), tmc, tmcbg, Alignment.MID, pad);
-        tooltip.addPara("- " + getString("EngDesc1"), pad, h, "100%");
-        tooltip.addPara("- " + getString("EngDesc3"), padS, h, "50%");
-        tooltip.addPara("- " + getString("EngDesc4"), padS, h, "30%");
+        tooltip.addPara("- " + getString("EngDesc1"), pad, h, "50%");
+        tooltip.addPara("- " + getString("EngDesc3"), padS, h, "25%");
+        tooltip.addPara("- " + getString("EngDesc4"), padS, h, "15%");
 
         LabelAPI label = tooltip.addPara("——— " + "Tichel Mercantile Refit" + " ———", tmc, pad2S);
         label.setAlignment(Alignment.MID);
-        tooltip.addPara("- " + getString("YellowtailModDesc5"), pad2S, h, "30", "20", "12", "4");
+        tooltip.addPara("- " + getString("YellowtailModDesc5"), pad2S, h, "15", "10", "6", "3");
         String dpString = "Deployment cost and recovery supply cost reduced by %s/%s/%s/%s, by hull size.";
-        tooltip.addPara("- " + dpString, pad2S, h, "1", "1", "2", "2");
+        tooltip.addPara("- " + dpString, pad2S, h, "1", "1", "1", "2");
         String armorString = "Base armor reduced by %s (lightweight corporate hulls with stripped military armor).";
-        tooltip.addPara("- " + armorString, pad2S, bad, "12.5%");
+        tooltip.addPara("- " + armorString, pad2S, bad, "10%");
 
         tooltip.addSectionHeading(getString("IncompTitle"), bad, badbg, Alignment.MID, pad);
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);

@@ -36,21 +36,21 @@ public class magellan_smugglerMod extends BaseHullMod {
         return Global.getSettings().getString("Hullmod", "magellan_" + key);
     }
 
-    public static final float HEALTH_BONUS = 100f;
-    public static final float DMOD_AVOID_CHANCE = 25f;
+    public static final float HEALTH_BONUS = 50f;
+    public static final float DMOD_AVOID_CHANCE = 15f;
 
-    public static final float RECOIL_BONUS = 25f;
-    public static final float VENT_RATE_BONUS = 15f;
+    public static final float RECOIL_BONUS = 15f;
+    public static final float VENT_RATE_BONUS = 10f;
     public static final float MAINTENANCE_MULT = 1.20f;
 
     private static final Map<HullSize, Float> SPEED = new EnumMap<>(HullSize.class);
     static {
         SPEED.put(HullSize.DEFAULT, 0f);
         SPEED.put(HullSize.FIGHTER, 0f);
-        SPEED.put(HullSize.FRIGATE, 20f);
-        SPEED.put(HullSize.DESTROYER, 15f);
-        SPEED.put(HullSize.CRUISER, 10f);
-        SPEED.put(HullSize.CAPITAL_SHIP, 5f);
+        SPEED.put(HullSize.FRIGATE, 12f);
+        SPEED.put(HullSize.DESTROYER, 9f);
+        SPEED.put(HullSize.CRUISER, 6f);
+        SPEED.put(HullSize.CAPITAL_SHIP, 3f);
     }
 
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();

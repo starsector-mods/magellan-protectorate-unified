@@ -17,9 +17,11 @@ public class magellan_Autodef
 extends BaseHullMod {
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(2);
     private final String DEMIL = "magellan_engineering_civ";
-    public static final float HEALTH_BONUS = 100.0f;
-    public static float DMOD_EFFECT_MULT = 0.5f;
-    private static final float MALFUNCTION_DECREASE = 50.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float ZERO_FLUX_MULT = 1.4f;
+    public static float DMOD_EFFECT_MULT = 0.75f;
+    public static final float DMOD_AVOID_CHANCE = 25.0f;
+    private static final float MALFUNCTION_DECREASE = 25.0f;
 
     public int getDisplaySortOrder() {
         return 0;
@@ -34,14 +36,14 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        stats.getWeaponHealthBonus().modifyPercent(id, 100.0f);
-        stats.getEngineHealthBonus().modifyPercent(id, 100.0f);
-        stats.getZeroFluxSpeedBoost().modifyMult(id, 2.0f);
+        stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getEngineHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getZeroFluxSpeedBoost().modifyMult(id, ZERO_FLUX_MULT);
         stats.getZeroFluxMinimumFluxLevel().modifyFlat(id, 0.02f);
         stats.getFighterWingRange().modifyMult(id, 0.5f);
         stats.getDynamic().getStat("dmod_effect_mult").modifyMult(id, DMOD_EFFECT_MULT);
-        stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 0.5f);
-        stats.getCriticalMalfunctionChance().modifyMult(id, 0.5f);
+        stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 1.0f - DMOD_AVOID_CHANCE * 0.01f);
+        stats.getCriticalMalfunctionChance().modifyMult(id, 1.0f - MALFUNCTION_DECREASE * 0.01f);
         stats.getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(id, 1000.0f);
     }
 
@@ -54,11 +56,11 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("AutodefTitle"), clas, clasbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("AutodefDesc1"), 10.0f, h, new String[]{this.getString("Autodef1HL")});
+        tooltip.addPara("- " + this.getString("AutodefDesc1"), 10.0f, h, new String[]{this.getString("Autodef1HL"), "40%"});
         tooltip.addPara("- " + this.getString("AutodefDesc2"), 2.0f, h, new String[]{this.getString("Autodef2HL")});
-        tooltip.addPara("- " + this.getString("AutodefDesc3"), 2.0f, h, new String[]{"50%"});
-        tooltip.addPara("- " + this.getString("AutodefDesc4"), 2.0f, h, new String[]{"50%"});
-        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("AutodefDesc3"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("AutodefDesc4"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"25%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         incompat.addPara(this.getString("AllIncomp"), 2.0f);

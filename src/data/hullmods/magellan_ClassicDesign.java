@@ -22,10 +22,10 @@ extends BaseHullMod {
     public static final Color ZERO_FLUX_INNER = new Color(0, 110, 200, 75);
     public static final Color FULL_FLUX_RING = new Color(255, 240, 225, 255);
     public static final Color FULL_FLUX_INNER = new Color(255, 90, 75, 75);
-    public static final float HEALTH_BONUS = 100.0f;
-    public static final float RANGE_BONUS = 40.0f;
-    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.50f;
-    private static final float MALFUNCTION_DECREASE = 25.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float RANGE_BONUS = 25.0f;
+    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.75f;
+    private static final float MALFUNCTION_DECREASE = 20.0f;
     private static final float EXTRA_MODS = 1.0f;
 
     public int getDisplaySortOrder() {
@@ -44,8 +44,8 @@ extends BaseHullMod {
         stats.getBallisticWeaponRangeBonus().modifyPercent(id, RANGE_BONUS);
         stats.getEnergyWeaponRangeBonus().modifyPercent(id, RANGE_BONUS);
         stats.getDynamic().getStat("replacement_rate_decrease_mult").modifyMult(id, REPLACEMENT_RATE_DECREASE_MULT);
-        stats.getEngineHealthBonus().modifyPercent(id, 100.0f);
-        stats.getCriticalMalfunctionChance().modifyMult(id, 0.75f);
+        stats.getEngineHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getCriticalMalfunctionChance().modifyMult(id, 1.0f - MALFUNCTION_DECREASE * 0.01f);
         stats.getDynamic().getMod("max_permanent_hullmods_mod").modifyFlat(id, 1.0f);
         stats.getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(id, 1000.0f);
     }
@@ -78,11 +78,11 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("ClassicTitle"), clas, clasbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"40%"});
+        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"25%"});
         tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{this.getString("Classic2HL")});
         tooltip.addPara("- " + this.getString("ClassicDesc3"), 2.0f, h, new String[]{"1"});
-        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"100%"});
-        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("BlackcollarModDesc7"), 2.0f, h, new String[]{"20%"});
         tooltip.addPara("- " + this.getString("AllRecoverDesc"), 2.0f, h, new String[]{this.getString("AllRecoverHL")});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);

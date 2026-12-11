@@ -73,13 +73,13 @@ public class YellowtailRefitTest {
 
         refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_yellowtailmod");
 
-        verify(weaponHealth).modifyPercent("magellan_yellowtailmod", 100.0f);
-        verify(engineHealth).modifyPercent("magellan_yellowtailmod", 50.0f);
-        verify(armorBonus).modifyPercent("magellan_yellowtailmod", -12.5f);
-        verify(dynamicMod).modifyMult(eq("magellan_yellowtailmod"), floatThat(v -> Math.abs(v - 0.70f) < 0.001f));
-        verify(maxSpeed).modifyFlat("magellan_yellowtailmod", 12.0f);
-        verify(dpMod).modifyFlat("magellan_yellowtailmod", -2.0f);
-        verify(suppliesToRecover).modifyFlat("magellan_yellowtailmod", -2.0f);
+        verify(weaponHealth).modifyPercent("magellan_yellowtailmod", 50.0f);
+        verify(engineHealth).modifyPercent("magellan_yellowtailmod", 25.0f);
+        verify(armorBonus).modifyPercent("magellan_yellowtailmod", -10.0f);
+        verify(dynamicMod).modifyMult(eq("magellan_yellowtailmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(maxSpeed).modifyFlat("magellan_yellowtailmod", 6.0f);
+        verify(dpMod).modifyFlat("magellan_yellowtailmod", -1.0f);
+        verify(suppliesToRecover).modifyFlat("magellan_yellowtailmod", -1.0f);
     }
 
     @Test

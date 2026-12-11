@@ -48,21 +48,21 @@ public class magellan_rusalkaMod extends BaseHullMod {
         return Global.getSettings().getString("Hullmod", "magellan_" + key);
     }
 
-    public static final float HEALTH_BONUS = 100f;
+    public static final float HEALTH_BONUS = 50f;
     public static final float TURN_PENALTY = 10f;
     public static final float ARMOR_PENALTY = 10f;
     public static final float HULL_PENALTY = 15f;
-    public static final float SHIELD_DAMAGE_MULT = 0.9f;
+    public static final float SHIELD_DAMAGE_MULT = 0.95f;
 
     public static final float EMP_DAMAGE_PENALTY = 25f;
-    public static final float VENT_RATE_BONUS = 25f;
+    public static final float VENT_RATE_BONUS = 15f;
     public static final float CORONA_EFFECT_REDUCTION = 0.5f;
     public static final float SENSOR_PROFILE_PENALTY = 50f;
 
     public static final float RANGE_PENALTY = 100f;
     public static final float DAMAGE_BONUS = 5f;
-    public static final float MANEUVER_BONUS = 25f;
-    public static final float SPEED_BONUS = 20f;
+    public static final float MANEUVER_BONUS = 15f;
+    public static final float SPEED_BONUS = 12f;
 
     public static final float SCAN_RADIUS = 1500f;
     public static final float KITER_SCAN_THRESHOLD = 1100f;
@@ -136,7 +136,7 @@ public class magellan_rusalkaMod extends BaseHullMod {
         tooltip.addPara("- " + getString("EngDesc2"), padS, h, Math.round(TURN_PENALTY) + "%");
         tooltip.addPara("- Base armor rating decreased by %s.", padS, bad, Math.round(ARMOR_PENALTY) + "%");
         tooltip.addPara("- Base hull integrity decreased by %s.", padS, bad, Math.round(HULL_PENALTY) + "%");
-        tooltip.addPara("- Shield damage taken reduced by %s.", padS, h, "10%");
+        tooltip.addPara("- Shield damage taken reduced by %s.", padS, h, Math.round((1f - SHIELD_DAMAGE_MULT) * 100f) + "%");
 
         LabelAPI label1 = tooltip.addPara("——— " + getMagellanString("RusalkaSubtitle1") + " ———", lvl, pad2S);
         label1.setAlignment(Alignment.MID);

@@ -24,8 +24,10 @@ extends BaseHullMod {
     private final String DEMIL = "magellan_engineering_civ";
     private static Map speed = new HashMap();
     private static Map accmult = new HashMap();
-    public static final float HEALTH_BONUS = 100.0f;
-    public static final float TURN_PENALTY = 20.0f;
+    public static final float HEALTH_BONUS = 50.0f;
+    public static final float ARMOR_BONUS = 5.0f;
+    public static final float TURN_PENALTY = 15.0f;
+    public static final float ENGINE_DAMAGE_MULT = 1.5f;
     public static float DMOD_AVOID_CHANCE;
     public static final float SPEED_PENALTY_PERCENT = 0.0f;
     
@@ -45,18 +47,18 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        stats.getWeaponHealthBonus().modifyPercent(id, 100.0f);
-        stats.getArmorBonus().modifyPercent(id, 10.0f);
-        stats.getWeaponTurnRateBonus().modifyMult(id, 0.8f);
+        stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
+        stats.getArmorBonus().modifyPercent(id, ARMOR_BONUS);
+        stats.getWeaponTurnRateBonus().modifyMult(id, 1.0f - TURN_PENALTY * 0.01f);
         stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 1.0f - DMOD_AVOID_CHANCE * 0.01f);
         stats.getMaxSpeed().modifyFlat(id, ((Float)speed.get(hullSize)).floatValue());
-                stats.getAcceleration().modifyMult(id, 1.0f + ((Float)accmult.get(hullSize)).floatValue() / 2.0f);
+        stats.getAcceleration().modifyMult(id, 1.0f + ((Float)accmult.get(hullSize)).floatValue() / 2.0f);
         stats.getDeceleration().modifyMult(id, ((Float)accmult.get(hullSize)).floatValue());
-        stats.getEngineDamageTakenMult().modifyMult(id, 2.0f);
+        stats.getEngineDamageTakenMult().modifyMult(id, ENGINE_DAMAGE_MULT);
         if (stats.getVariant() != null && (stats.getVariant().hasHullMod("safetyoverrides") || stats.getVariant().hasHullMod("eis_aquila"))) {
             stats.getEngineMalfunctionChance().modifyFlat(id, 0.01f);
         }
-            }
+    }
 
     public void advanceInCombat(ShipAPI ship, float amount) {
         if (ship == null || ship.getEngineController() == null || !ship.isAlive()) return;
@@ -91,14 +93,14 @@ extends BaseHullMod {
         Color herd = magellan_hullmodUtils.getHerdHLColor();
         Color herdbg = magellan_hullmodUtils.getHerdBGColor();
         tooltip.addSectionHeading(this.getString("EngTitle"), herd, herdbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("EngDesc1"), 10.0f, h, new String[]{"100%"});
-        tooltip.addPara("- " + this.getString("EngDesc2"), 2.0f, h, new String[]{"20%"});
-        tooltip.addPara("- " + this.getString("EngDesc4"), 2.0f, h, new String[]{"40%"});
+        tooltip.addPara("- " + this.getString("EngDesc1"), 10.0f, h, new String[]{"50%"});
+        tooltip.addPara("- " + this.getString("EngDesc2"), 2.0f, h, new String[]{"15%"});
+        tooltip.addPara("- " + this.getString("EngDesc4"), 2.0f, h, new String[]{"20%"});
         LabelAPI label = tooltip.addPara("\u2014\u2014\u2014 " + this.getString("HerdRefitTitle") + " \u2014\u2014\u2014", herd, 4.0f);
         label.setAlignment(Alignment.MID);
-        tooltip.addPara("- Base armor increased by %s.", 2.0f, h, new String[]{"10%"});
-        tooltip.addPara("- " + this.getString("HerdRefitDesc3"), 4.0f, h, new String[]{"45", "30", "15", "5"});
-                        tooltip.addPara("- " + this.getString("HerdRefitDesc5"), 2.0f, h, new String[]{"100%"});
+        tooltip.addPara("- Base armor increased by %s.", 2.0f, h, new String[]{"5%"});
+        tooltip.addPara("- " + this.getString("HerdRefitDesc3"), 4.0f, h, new String[]{"20", "15", "10", "5"});
+        tooltip.addPara("- " + this.getString("HerdRefitDesc5"), 2.0f, h, new String[]{"50%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         text.addPara(this.getString("AllIncomp"), 2.0f);
@@ -122,9 +124,9 @@ extends BaseHullMod {
     static {
         speed.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         speed.put(ShipAPI.HullSize.FIGHTER, 0.0f);
-        speed.put(ShipAPI.HullSize.FRIGATE, Float.valueOf(45.0f));
-        speed.put(ShipAPI.HullSize.DESTROYER, Float.valueOf(30.0f));
-        speed.put(ShipAPI.HullSize.CRUISER, Float.valueOf(15.0f));
+        speed.put(ShipAPI.HullSize.FRIGATE, Float.valueOf(20.0f));
+        speed.put(ShipAPI.HullSize.DESTROYER, Float.valueOf(15.0f));
+        speed.put(ShipAPI.HullSize.CRUISER, Float.valueOf(10.0f));
         speed.put(ShipAPI.HullSize.CAPITAL_SHIP, Float.valueOf(5.0f));
         accmult.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         accmult.put(ShipAPI.HullSize.FIGHTER, 0.0f);
@@ -132,7 +134,7 @@ extends BaseHullMod {
         accmult.put(ShipAPI.HullSize.DESTROYER, Float.valueOf(0.5f));
         accmult.put(ShipAPI.HullSize.CRUISER, Float.valueOf(0.4f));
         accmult.put(ShipAPI.HullSize.CAPITAL_SHIP, Float.valueOf(0.3f));
-        DMOD_AVOID_CHANCE = 40.0f;
+        DMOD_AVOID_CHANCE = 20.0f;
         BLOCKED_HULLMODS.add("hardenedshieldemitter");
         BLOCKED_HULLMODS.add("armoredweapons");
             }

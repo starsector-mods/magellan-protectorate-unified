@@ -79,11 +79,11 @@ public class magellan_DuncanModTest {
 
         mod.applyEffectsBeforeShipCreation(HullSize.CAPITAL_SHIP, stats, "magellan_duncanmod");
 
-        verify(weaponHealth).modifyPercent("magellan_duncanmod", 100.0f);
+        verify(weaponHealth).modifyPercent("magellan_duncanmod", 50.0f);
         verify(weaponTurnRate).modifyMult("magellan_duncanmod", 0.8f);
-        verify(engineHealth).modifyPercent("magellan_duncanmod", 100.0f);
-        verify(dmodAcquire).modifyMult("magellan_duncanmod", 0.5f);
-        verify(dmodEffect).modifyMult("magellan_duncanmod", 0.5f);
+        verify(engineHealth).modifyPercent("magellan_duncanmod", 50.0f);
+        verify(dmodAcquire).modifyMult("magellan_duncanmod", 0.75f);
+        verify(dmodEffect).modifyMult("magellan_duncanmod", 0.75f);
     }
 
     @Test
@@ -149,6 +149,7 @@ public class magellan_DuncanModTest {
         mod.addPostDescriptionSection(tooltip, HullSize.CAPITAL_SHIP, null, 400f, false);
 
         verify(tooltip, atLeastOnce()).addSectionHeading(eq("magellan_AncientTitle"), any(), any(), any(), anyFloat());
+        verify(tooltip, atLeastOnce()).addPara(eq("- magellan_AncientModDesc3"), anyFloat(), any(Color.class), eq("25%"));
         verify(tooltip, atLeastOnce()).addSectionHeading(eq("magellan_IncompTitle"), any(), any(), any(), anyFloat());
         verify(tooltip, atLeastOnce()).addImageWithText(anyFloat());
         verify(label, atLeastOnce()).italicize(anyFloat());
@@ -235,17 +236,17 @@ public class magellan_DuncanModTest {
 
         magellan_duncanMod.ArmorRegen regen = new magellan_duncanMod.ArmorRegen(ship);
 
-        // Advance by 1 second: repairAmount = 100 * (2 / 100) * 1 = 2.0f
+        // Advance by 1 second: repairAmount = 100 * (1 / 100) * 1 = 1.0f
         regen.advance(1.0f);
 
         // Core ship grid
-        verify(armorGrid).setArmorValue(0, 0, 52.0f);
-        verify(armorGrid).setArmorValue(0, 1, 2.0f);
+        verify(armorGrid).setArmorValue(0, 0, 51.0f);
+        verify(armorGrid).setArmorValue(0, 1, 1.0f);
         verify(armorGrid, never()).setArmorValue(eq(1), eq(0), anyFloat());
-        verify(armorGrid).setArmorValue(1, 1, 100.0f); // Math.min(100.0f, 99.0f + 2.0f) = 100.0f
+        verify(armorGrid).setArmorValue(1, 1, 100.0f); // Math.min(100.0f, 99.0f + 1.0f) = 100.0f
 
-        // Module 1 grid (repairAmount = 50 * 0.02 * 1 = 1.0f)
-        verify(mod1ArmorGrid).setArmorValue(0, 0, 21.0f);
+        // Module 1 grid (repairAmount = 50 * 0.01 * 1 = 0.5f)
+        verify(mod1ArmorGrid).setArmorValue(0, 0, 20.5f);
 
         // Module 2 & 3 should not be repaired
         verify(module2, never()).getArmorGrid();

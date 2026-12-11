@@ -71,12 +71,12 @@ public class StartigerUpgradeTest {
 
         upgrade.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_startigermod");
 
-        verify(weaponHealth).modifyPercent("magellan_startigermod", 100.0f);
-        verify(engineHealth).modifyPercent("magellan_startigermod", 50.0f);
+        verify(weaponHealth).modifyPercent("magellan_startigermod", 50.0f);
+        verify(engineHealth).modifyPercent("magellan_startigermod", 25.0f);
         verify(dynamicMod).modifyMult(eq("magellan_startigermod"), floatThat(v -> Math.abs(v - 0.9f) < 0.001f));
-        verify(heDamageTaken).modifyMult("magellan_startigermod", 0.75f);
-        verify(empDamageTaken).modifyMult("magellan_startigermod", 0.85f);
-        verify(maxSpeed).modifyPercent("magellan_startigermod", -10.0f);
+        verify(heDamageTaken).modifyMult("magellan_startigermod", 0.88f);
+        verify(empDamageTaken).modifyMult("magellan_startigermod", 0.90f);
+        verify(maxSpeed).modifyPercent("magellan_startigermod", -8.0f);
     }
 
     @Test
@@ -115,8 +115,9 @@ public class StartigerUpgradeTest {
         upgrade.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CRUISER, null, 400.0f, false);
 
         verify(tooltip, atLeastOnce()).addSectionHeading(anyString(), any(Color.class), any(Color.class), any(), anyFloat());
-        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq(new String[]{"15%"}));
-        verify(tooltip, atLeastOnce()).addPara(eq("- Top speed reduced by %s."), anyFloat(), any(Color.class), eq(new String[]{"10%"}));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq(new String[]{"12%"}));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq(new String[]{"10%"}));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Top speed reduced by %s."), anyFloat(), any(Color.class), eq(new String[]{"8%"}));
         verify(tooltip, atLeastOnce()).addImageWithText(anyFloat());
     }
 }

@@ -17,12 +17,13 @@ public class magellan_TMCAssaultSpec extends magellan_TMCSpecialistBase {
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();
     private static final Map<ShipAPI.HullSize, Float> mag = new EnumMap<>(ShipAPI.HullSize.class);
     public static final float FLUX_MULT = 0.10f;
+    public static final float PROJ_SPEED_MULT = 1.15f;
 
     static {
         mag.put(ShipAPI.HullSize.DEFAULT, 1.0f);
         mag.put(ShipAPI.HullSize.FIGHTER, 1.0f);
-        mag.put(ShipAPI.HullSize.FRIGATE, 1.15f);
-        mag.put(ShipAPI.HullSize.DESTROYER, 1.10f);
+        mag.put(ShipAPI.HullSize.FRIGATE, 1.10f);
+        mag.put(ShipAPI.HullSize.DESTROYER, 1.06f);
         mag.put(ShipAPI.HullSize.CRUISER, 1.0f);
         mag.put(ShipAPI.HullSize.CAPITAL_SHIP, 1.0f);
 
@@ -42,9 +43,9 @@ public class magellan_TMCAssaultSpec extends magellan_TMCSpecialistBase {
 
         stats.getBallisticRoFMult().modifyMult(id, rofMult);
         stats.getBallisticAmmoRegenMult().modifyMult(id, rofMult);
-        stats.getBallisticProjectileSpeedMult().modifyMult(id, 1.25f);
-        stats.getBallisticWeaponFluxCostMod().modifyMult(id, 0.90f);
-        stats.getEnergyWeaponFluxCostMod().modifyMult(id, 0.90f);
+        stats.getBallisticProjectileSpeedMult().modifyMult(id, PROJ_SPEED_MULT);
+        stats.getBallisticWeaponFluxCostMod().modifyMult(id, 1.0f - FLUX_MULT);
+        stats.getEnergyWeaponFluxCostMod().modifyMult(id, 1.0f - FLUX_MULT);
     }
 
     @Override
@@ -58,8 +59,8 @@ public class magellan_TMCAssaultSpec extends magellan_TMCSpecialistBase {
         Color tmcbg = magellan_hullmodUtils.getTichelBGColor();
 
         tooltip.addSectionHeading(getString("Effects"), tmc, tmcbg, Alignment.MID, pad);
-        tooltip.addPara("- " + getString("YellowtailAssaultDesc0"), pad, h, "25%");
-        tooltip.addPara("- " + getString("YellowtailAssaultDesc1"), padS, h, "15%");
+        tooltip.addPara("- " + getString("YellowtailAssaultDesc0"), pad, h, "15%");
+        tooltip.addPara("- " + getString("YellowtailAssaultDesc1"), padS, h, "10%", "6%");
         tooltip.addPara("- " + getString("YellowtailAssaultDesc2"), padS, h, "10%");
 
         boolean hasMoreHullmods = Global.getSettings().getModManager().isModEnabled("more_hullmods");
