@@ -18,17 +18,19 @@ public class magellan_Defense extends BaseHullMod {
     public static final String HULLMOD_ID = "magellan_defense_mod";
     public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
-    public static final float ARMOR_PERCENT_BONUS = 10.0f;
-    public static final float HULL_PERCENT_BONUS = 10.0f;
-    public static final float EMP_DAMAGE_MULT = 0.80f;       // -20% EMP damage taken
-    public static final float HE_DAMAGE_MULT = 0.90f;        // -10% HE damage taken
-    public static final float FRAG_DAMAGE_MULT = 0.80f;      // -20% Frag damage taken
+    // 2 Bonuses (plus marginal S-Mod increase)
+    public static final float ARMOR_PERCENT_BONUS = 12.0f;
+    public static final float SMOD_ARMOR_PERCENT_BONUS = 15.0f;
+    public static final float HE_DAMAGE_MULT = 0.85f;           // -15% HE damage taken
+    public static final float SMOD_HE_DAMAGE_MULT = 0.82f;      // -18% HE damage taken
 
-    public static final float TOP_SPEED_PENALTY = -10.0f;     // -10% top speed
-    public static final float SHIELD_DAMAGE_TAKEN_MULT = 1.15f; // +15% shield damage taken
-
-    public static final float SMOD_ARMOR_BONUS = 5.0f;       // Additional +5% armor
-    public static final float SMOD_MAX_ARMOR_REDUCTION = 0.03f; // +3% max armor damage reduction cap (e.g. 85% -> 88%)
+    // 3 Maluses (partially mitigated by S-Mod)
+    public static final float TOP_SPEED_PENALTY = -10.0f;       // -10% top speed
+    public static final float SMOD_TOP_SPEED_PENALTY = -6.0f;   // -6% top speed
+    public static final float MANEUVER_PENALTY = -15.0f;        // -15% maneuverability
+    public static final float SMOD_MANEUVER_PENALTY = -10.0f;   // -10% maneuverability
+    public static final float DISSIPATION_MULT = 0.90f;         // -10% flux dissipation
+    public static final float SMOD_DISSIPATION_MULT = 0.94f;    // -6% flux dissipation
 
     private static final Set<String> COMPATIBLE_HULLMODS;
 
@@ -78,21 +80,36 @@ public class magellan_Defense extends BaseHullMod {
         if (stats == null) return;
 
         boolean isSMod = isSMod(stats);
-        float armorBonus = isSMod ? ARMOR_PERCENT_BONUS + SMOD_ARMOR_BONUS : ARMOR_PERCENT_BONUS;
+        float armorBonus = isSMod ? SMOD_ARMOR_PERCENT_BONUS : ARMOR_PERCENT_BONUS;
+        float heMult = isSMod ? SMOD_HE_DAMAGE_MULT : HE_DAMAGE_MULT;
+        float speedPen = isSMod ? SMOD_TOP_SPEED_PENALTY : TOP_SPEED_PENALTY;
+        float manPen = isSMod ? SMOD_MANEUVER_PENALTY : MANEUVER_PENALTY;
+        float dissMult = isSMod ? SMOD_DISSIPATION_MULT : DISSIPATION_MULT;
 
-        stats.getArmorBonus().modifyPercent(id, armorBonus);
-        stats.getHullBonus().modifyPercent(id, HULL_PERCENT_BONUS);
-        stats.getEmpDamageTakenMult().modifyMult(id, EMP_DAMAGE_MULT);
-        stats.getHighExplosiveDamageTakenMult().modifyMult(id, HE_DAMAGE_MULT);
-        stats.getFragmentationDamageTakenMult().modifyMult(id, FRAG_DAMAGE_MULT);
+        if (stats.getArmorBonus() != null) {
+            stats.getArmorBonus().modifyPercent(id, armorBonus);
+        }
+        if (stats.getHighExplosiveDamageTakenMult() != null) {
+            stats.getHighExplosiveDamageTakenMult().modifyMult(id, heMult);
+        }
 
-        if (isSMod) {
-            stats.getMaxArmorDamageReduction().modifyFlat(id, SMOD_MAX_ARMOR_REDUCTION);
-            stats.getMaxSpeed().unmodify(id);
-            stats.getShieldDamageTakenMult().unmodify(id);
-        } else {
-            stats.getMaxSpeed().modifyPercent(id, TOP_SPEED_PENALTY);
-            stats.getShieldDamageTakenMult().modifyMult(id, SHIELD_DAMAGE_TAKEN_MULT);
+        if (stats.getMaxSpeed() != null) {
+            stats.getMaxSpeed().modifyPercent(id, speedPen);
+        }
+        if (stats.getAcceleration() != null) {
+            stats.getAcceleration().modifyPercent(id, manPen);
+        }
+        if (stats.getDeceleration() != null) {
+            stats.getDeceleration().modifyPercent(id, manPen);
+        }
+        if (stats.getTurnAcceleration() != null) {
+            stats.getTurnAcceleration().modifyPercent(id, manPen);
+        }
+        if (stats.getMaxTurnRate() != null) {
+            stats.getMaxTurnRate().modifyPercent(id, manPen);
+        }
+        if (stats.getFluxDissipation() != null) {
+            stats.getFluxDissipation().modifyMult(id, dissMult);
         }
     }
 
@@ -105,7 +122,6 @@ public class magellan_Defense extends BaseHullMod {
         Color pos = Misc.getPositiveHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
         Color story = Misc.getStoryOptionColor();
-        Color empCol = magellan_hullmodUtils.getEMPHLColor();
         Color mag = magellan_hullmodUtils.getMagellanHLColor();
         Color magbg = magellan_hullmodUtils.getMagellanBGColor();
         Color quote = magellan_hullmodUtils.getQuoteColor();
@@ -121,33 +137,30 @@ public class magellan_Defense extends BaseHullMod {
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/magellan_hullmod_defense.png", 40.0f);
         if (text == null) text = tooltip;
 
-        float armorBonus = isSMod ? ARMOR_PERCENT_BONUS + SMOD_ARMOR_BONUS : ARMOR_PERCENT_BONUS;
-        text.addPara("• Reinforces armor rating by %s and hull integrity by %s.", padS, pos, "+" + Math.round(armorBonus) + "%", "+" + Math.round(HULL_PERCENT_BONUS) + "%");
-        text.addPara("• Reduces EMP damage taken by %s.", padS, empCol, "-" + Math.round((1f - EMP_DAMAGE_MULT) * 100f) + "%");
-        text.addPara("• Reduces High-Explosive damage taken by %s.", padS, pos, "-" + Math.round((1f - HE_DAMAGE_MULT) * 100f) + "%");
-        text.addPara("• Reduces Fragmentation damage taken by %s.", padS, pos, "-" + Math.round((1f - FRAG_DAMAGE_MULT) * 100f) + "%");
+        float armorBonus = isSMod ? SMOD_ARMOR_PERCENT_BONUS : ARMOR_PERCENT_BONUS;
+        float heRed = (1f - (isSMod ? SMOD_HE_DAMAGE_MULT : HE_DAMAGE_MULT)) * 100f;
+        float speedPen = isSMod ? SMOD_TOP_SPEED_PENALTY : TOP_SPEED_PENALTY;
+        float manPen = isSMod ? SMOD_MANEUVER_PENALTY : MANEUVER_PENALTY;
+        float dissPen = (1f - (isSMod ? SMOD_DISSIPATION_MULT : DISSIPATION_MULT)) * 100f;
 
-        if (isSMod) {
-            text.addPara("• Top speed and shield damage penalties are %s by S-Mod integration.", padS, story, "completely negated");
-        } else {
-            text.addPara("• Reduces combat top speed by %s due to heavy plating mass.", padS, bad, "" + Math.round(TOP_SPEED_PENALTY) + "%");
-            text.addPara("• Increases damage taken by shields by %s due to hull geometry interference.", padS, bad, "+" + Math.round((SHIELD_DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
-        }
+        text.addPara("• Reinforces armor rating by %s.", padS, pos, "+" + Math.round(armorBonus) + "%");
+        text.addPara("• Reduces High-Explosive damage taken by %s.", padS, pos, "-" + Math.round(heRed) + "%");
+        text.addPara("• Reduces combat top speed by %s due to heavy ablative slab mass.", padS, bad, "" + Math.round(speedPen) + "%");
+        text.addPara("• Reduces ship maneuverability by %s.", padS, bad, "" + Math.round(manPen) + "%");
+        text.addPara("• Reduces flux dissipation by %s due to insulated hull radiator vents.", padS, bad, "-" + Math.round(dissPen) + "%");
 
         if (text != tooltip) {
             tooltip.addImageWithText(pad);
         }
 
-        if (isSMod) {
-            tooltip.addSectionHeading("S-Mod Upgrade Active", story, magbg, Alignment.MID, pad);
-            tooltip.addPara("• Armor rating bonus increased to %s (additional %s).", padS, story, "+" + Math.round(ARMOR_PERCENT_BONUS + SMOD_ARMOR_BONUS) + "%", "+" + Math.round(SMOD_ARMOR_BONUS) + "%");
-            tooltip.addPara("• Maximum armor damage reduction cap increased by %s (from 85%% to %s).", padS, story, "+" + Math.round(SMOD_MAX_ARMOR_REDUCTION * 100f) + "%", Math.round((0.85f + SMOD_MAX_ARMOR_REDUCTION) * 100f) + "%");
-            tooltip.addPara("• Negates top speed (%s) and shield damage taken (%s) penalties.", padS, story, "" + Math.round(Math.abs(TOP_SPEED_PENALTY)) + "%", "+" + Math.round((SHIELD_DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
-        } else {
-            tooltip.addSectionHeading("S-Mod Bonus", story, magbg, Alignment.MID, pad);
-            tooltip.addPara("• Grants an additional %s armor rating (total %s) and raises max armor damage reduction cap by %s.", padS, story, "+" + Math.round(SMOD_ARMOR_BONUS) + "%", "+" + Math.round(ARMOR_PERCENT_BONUS + SMOD_ARMOR_BONUS) + "%", "+" + Math.round(SMOD_MAX_ARMOR_REDUCTION * 100f) + "%");
-            tooltip.addPara("• Completely %s top speed (%s) and shield damage taken (%s) penalties.", padS, story, "negates", "" + Math.round(Math.abs(TOP_SPEED_PENALTY)) + "%", "+" + Math.round((SHIELD_DAMAGE_TAKEN_MULT - 1f) * 100f) + "%");
-        }
+        tooltip.addSectionHeading(isSMod ? "S-Mod Upgrade Active" : "S-Mod Bonus", story, magbg, Alignment.MID, pad);
+        tooltip.addPara("• Marginally increases armor rating bonus to %s and High-Explosive damage reduction to %s.",
+                padS, story, "+" + Math.round(SMOD_ARMOR_PERCENT_BONUS) + "%", "-" + Math.round((1f - SMOD_HE_DAMAGE_MULT) * 100f) + "%");
+        tooltip.addPara("• Mitigates top speed penalty to %s, maneuverability penalty to %s, and flux dissipation penalty to %s.",
+                padS, story,
+                "" + Math.round(SMOD_TOP_SPEED_PENALTY) + "%",
+                "" + Math.round(SMOD_MANEUVER_PENALTY) + "%",
+                "-" + Math.round((1f - SMOD_DISSIPATION_MULT) * 100f) + "%");
 
         tooltip.addPara("Proprietary Magellan Hullmod: Can only be installed on Magellan Protectorate hulls. Mutually exclusive with other Magellan doctrine hullmods.", Misc.getGrayColor(), pad);
 
@@ -161,12 +174,10 @@ public class magellan_Defense extends BaseHullMod {
     @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) return "" + Math.round(ARMOR_PERCENT_BONUS) + "%";
-        if (index == 1) return "" + Math.round(HULL_PERCENT_BONUS) + "%";
-        if (index == 2) return "" + Math.round((1f - EMP_DAMAGE_MULT) * 100f) + "%";
-        if (index == 3) return "" + Math.round((1f - HE_DAMAGE_MULT) * 100f) + "%";
-        if (index == 4) return "" + Math.round((1f - FRAG_DAMAGE_MULT) * 100f) + "%";
-        if (index == 5) return "" + Math.round(Math.abs(TOP_SPEED_PENALTY)) + "%";
-        if (index == 6) return "" + Math.round((SHIELD_DAMAGE_TAKEN_MULT - 1f) * 100f) + "%";
+        if (index == 1) return "" + Math.round((1f - HE_DAMAGE_MULT) * 100f) + "%";
+        if (index == 2) return "" + Math.round(Math.abs(TOP_SPEED_PENALTY)) + "%";
+        if (index == 3) return "" + Math.round(Math.abs(MANEUVER_PENALTY)) + "%";
+        if (index == 4) return "" + Math.round((1f - DISSIPATION_MULT) * 100f) + "%";
         return null;
     }
 
@@ -177,8 +188,11 @@ public class magellan_Defense extends BaseHullMod {
 
     @Override
     public String getSModDescriptionParam(int index, ShipAPI.HullSize hullSize) {
-        if (index == 0) return "+" + Math.round(SMOD_ARMOR_BONUS) + "%";
-        if (index == 1) return "+" + Math.round(SMOD_MAX_ARMOR_REDUCTION * 100f) + "%";
+        if (index == 0) return "+" + Math.round(SMOD_ARMOR_PERCENT_BONUS) + "%";
+        if (index == 1) return "-" + Math.round((1f - SMOD_HE_DAMAGE_MULT) * 100f) + "%";
+        if (index == 2) return "-" + Math.round(Math.abs(SMOD_TOP_SPEED_PENALTY)) + "%";
+        if (index == 3) return "-" + Math.round(Math.abs(SMOD_MANEUVER_PENALTY)) + "%";
+        if (index == 4) return "-" + Math.round((1f - SMOD_DISSIPATION_MULT) * 100f) + "%";
         return null;
     }
 
@@ -216,4 +230,3 @@ public class magellan_Defense extends BaseHullMod {
         return false;
     }
 }
-

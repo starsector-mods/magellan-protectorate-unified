@@ -19,14 +19,20 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
     public static final String MODIFIER_ID = "magellan_logistics_network_mod";
     public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
-    public static final float MAX_FLEET_DISCOUNT = 0.15f; // Max 15% fleet-wide maintenance/fuel reduction
+    // 2 Bonuses (local storage + fleet-wide supply/fuel discount, with marginal S-Mod increase)
+    public static final float MAX_FLEET_DISCOUNT = 0.10f; // Max 10% fleet-wide maintenance/fuel reduction
     public static final float LOCAL_CARGO_BONUS = 10.0f;  // +10% cargo for the equipped ship
     public static final float LOCAL_FUEL_BONUS = 10.0f;   // +10% fuel capacity for the equipped ship
-    public static final float SMOD_LOCAL_CARGO_BONUS = 20.0f;
-    public static final float SMOD_LOCAL_FUEL_BONUS = 20.0f;
+    public static final float SMOD_LOCAL_CARGO_BONUS = 14.0f;
+    public static final float SMOD_LOCAL_FUEL_BONUS = 14.0f;
 
-    public static final float MAX_CR_PENALTY = -0.05f;    // -5% Max CR
-    public static final float SENSOR_PROFILE_PENALTY = 25.0f; // +25% sensor profile
+    // 3 Maluses (partially mitigated by S-Mod)
+    public static final float MAX_CR_PENALTY = -0.08f;         // -8% Max CR
+    public static final float SMOD_MAX_CR_PENALTY = -0.05f;    // -5% Max CR
+    public static final float SENSOR_PROFILE_PENALTY = 30.0f;  // +30% sensor profile
+    public static final float SMOD_SENSOR_PROFILE_PENALTY = 20.0f; // +20% sensor profile
+    public static final float MIN_CREW_PENALTY = 15.0f;        // +15% minimum crew required
+    public static final float SMOD_MIN_CREW_PENALTY = 10.0f;   // +10% minimum crew required
 
     private static final Map<ShipAPI.HullSize, Float> contribution = new EnumMap<>(ShipAPI.HullSize.class);
     private static final java.util.Set<String> COMPATIBLE_HULLMODS;
@@ -36,8 +42,8 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
         contribution.put(ShipAPI.HullSize.FIGHTER, 0.0f);
         contribution.put(ShipAPI.HullSize.FRIGATE, 0.005f);     // 0.5%
         contribution.put(ShipAPI.HullSize.DESTROYER, 0.010f);   // 1.0%
-        contribution.put(ShipAPI.HullSize.CRUISER, 0.020f);     // 2.0%
-        contribution.put(ShipAPI.HullSize.CAPITAL_SHIP, 0.030f);// 3.0%
+        contribution.put(ShipAPI.HullSize.CRUISER, 0.015f);     // 1.5%
+        contribution.put(ShipAPI.HullSize.CAPITAL_SHIP, 0.025f);// 2.5%
 
         java.util.Set<String> set = new java.util.HashSet<>();
         set.add("magellan_engineering");
@@ -64,8 +70,6 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
         return val != null ? val : 0f;
     }
 
-    public static final float REPAIR_TIME_MULT = 0.85f;  // -15% weapon/engine repair time in combat
-
     @Override
     public boolean isSMod(MutableShipStatsAPI stats) {
         if (super.isSMod(stats)) return true;
@@ -84,18 +88,24 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
         boolean isSMod = isSMod(stats);
         float cargo = isSMod ? SMOD_LOCAL_CARGO_BONUS : LOCAL_CARGO_BONUS;
         float fuel = isSMod ? SMOD_LOCAL_FUEL_BONUS : LOCAL_FUEL_BONUS;
+        float crPen = isSMod ? SMOD_MAX_CR_PENALTY : MAX_CR_PENALTY;
+        float sensorPen = isSMod ? SMOD_SENSOR_PROFILE_PENALTY : SENSOR_PROFILE_PENALTY;
+        float crewPen = isSMod ? SMOD_MIN_CREW_PENALTY : MIN_CREW_PENALTY;
 
-        stats.getCargoMod().modifyPercent(id, cargo);
-        stats.getFuelMod().modifyPercent(id, fuel);
-        stats.getCombatWeaponRepairTimeMult().modifyMult(id, REPAIR_TIME_MULT);
-        stats.getCombatEngineRepairTimeMult().modifyMult(id, REPAIR_TIME_MULT);
-
-        if (isSMod) {
-            stats.getMaxCombatReadiness().unmodify(id);
-            stats.getSensorProfile().unmodify(id);
-        } else {
-            stats.getMaxCombatReadiness().modifyFlat(id, MAX_CR_PENALTY);
-            stats.getSensorProfile().modifyPercent(id, SENSOR_PROFILE_PENALTY);
+        if (stats.getCargoMod() != null) {
+            stats.getCargoMod().modifyPercent(id, cargo);
+        }
+        if (stats.getFuelMod() != null) {
+            stats.getFuelMod().modifyPercent(id, fuel);
+        }
+        if (stats.getMaxCombatReadiness() != null) {
+            stats.getMaxCombatReadiness().modifyFlat(id, crPen);
+        }
+        if (stats.getSensorProfile() != null) {
+            stats.getSensorProfile().modifyPercent(id, sensorPen);
+        }
+        if (stats.getMinCrewMod() != null) {
+            stats.getMinCrewMod().modifyPercent(id, crewPen);
         }
     }
 
@@ -152,38 +162,35 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
             isSMod = isSMod(ship.getMutableStats());
         }
 
-        tooltip.addPara("Equips the ship with dedicated logistical telemetry and automated distribution relays, providing both localized and fleet-wide efficiency bonuses:", pad);
+        tooltip.addPara("Equips the ship with dedicated logistical telemetry and automated distribution relays, providing localized storage and fleet-wide efficiency at the cost of combat readiness:", pad);
 
         float cargoBonus = isSMod ? SMOD_LOCAL_CARGO_BONUS : LOCAL_CARGO_BONUS;
-        float fuelBonus = isSMod ? SMOD_LOCAL_FUEL_BONUS : LOCAL_FUEL_BONUS;
+        float crPen = isSMod ? SMOD_MAX_CR_PENALTY : MAX_CR_PENALTY;
+        float sensorPen = isSMod ? SMOD_SENSOR_PROFILE_PENALTY : SENSOR_PROFILE_PENALTY;
+        float crewPen = isSMod ? SMOD_MIN_CREW_PENALTY : MIN_CREW_PENALTY;
 
-        tooltip.addPara("• Local Hull: Increases cargo capacity and fuel storage by %s, and reduces in-combat weapon and engine repair times by %s.",
-            padS, pos, "+" + Math.round(cargoBonus) + "%", "-" + Math.round((1f - REPAIR_TIME_MULT) * 100f) + "%");
+        tooltip.addPara("• Local Hull: Increases cargo capacity and fuel storage by %s.",
+                padS, pos, "+" + Math.round(cargoBonus) + "%");
         tooltip.addPara("• Fleet Network: Each equipped ship grants a fleet-wide reduction to %s and %s (stacks up to %s):",
-            padS, Misc.getTextColor(), h,
-            "monthly supply maintenance", "hyperspace fuel consumption", String.format("%.0f%%", MAX_FLEET_DISCOUNT * 100f));
+                padS, Misc.getTextColor(), h,
+                "monthly supply maintenance", "hyperspace fuel consumption", String.format("%.0f%%", MAX_FLEET_DISCOUNT * 100f));
 
         tooltip.addPara("    - Frigate: %s fleet reduction", padS, h, "+0.5%");
         tooltip.addPara("    - Destroyer: %s fleet reduction", padS, h, "+1.0%");
-        tooltip.addPara("    - Cruiser: %s fleet reduction", padS, h, "+2.0%");
-        tooltip.addPara("    - Capital Ship: %s fleet reduction", padS, h, "+3.0%");
+        tooltip.addPara("    - Cruiser: %s fleet reduction", padS, h, "+1.5%");
+        tooltip.addPara("    - Capital Ship: %s fleet reduction", padS, h, "+2.5%");
 
-        if (isSMod) {
-            tooltip.addPara("• Maximum combat readiness and sensor profile penalties are %s by S-Mod integration.", padS, story, "completely negated");
-        } else {
-            tooltip.addPara("• Reduces maximum combat readiness by %s due to non-combat cargo space allocation.", padS, bad, "" + Math.round(Math.abs(MAX_CR_PENALTY) * 100f) + "%");
-            tooltip.addPara("• Increases sensor profile by %s due to external cargo pods and beacon emissions.", padS, bad, "+" + Math.round(SENSOR_PROFILE_PENALTY) + "%");
-        }
+        tooltip.addPara("• Reduces maximum combat readiness by %s due to non-combat space allocation.", padS, bad, "-" + Math.round(Math.abs(crPen) * 100f) + "%");
+        tooltip.addPara("• Increases sensor profile by %s due to continuous telemetry beacon emissions.", padS, bad, "+" + Math.round(sensorPen) + "%");
+        tooltip.addPara("• Increases minimum crew required by %s for dedicated logistics relay operators.", padS, bad, "+" + Math.round(crewPen) + "%");
 
-        if (isSMod) {
-            tooltip.addSectionHeading("S-Mod Upgrade Active", story, magbg, Alignment.MID, pad);
-            tooltip.addPara("• Local cargo and fuel capacity bonuses doubled to %s.", padS, story, "+" + Math.round(SMOD_LOCAL_CARGO_BONUS) + "%");
-            tooltip.addPara("• Negates the %s max CR penalty and %s sensor profile increase.", padS, story, "" + Math.round(Math.abs(MAX_CR_PENALTY) * 100f) + "%", "+" + Math.round(SENSOR_PROFILE_PENALTY) + "%");
-        } else {
-            tooltip.addSectionHeading("S-Mod Bonus", story, magbg, Alignment.MID, pad);
-            tooltip.addPara("• Doubles local cargo and fuel capacity bonuses to %s.", padS, story, "+" + Math.round(SMOD_LOCAL_CARGO_BONUS) + "%");
-            tooltip.addPara("• Completely %s maximum combat readiness and sensor profile penalties.", padS, story, "negates");
-        }
+        tooltip.addSectionHeading(isSMod ? "S-Mod Upgrade Active" : "S-Mod Bonus", story, magbg, Alignment.MID, pad);
+        tooltip.addPara("• Marginally increases local cargo and fuel capacity bonus to %s.", padS, story, "+" + Math.round(SMOD_LOCAL_CARGO_BONUS) + "%");
+        tooltip.addPara("• Mitigates max CR penalty to %s, sensor profile penalty to %s, and minimum crew penalty to %s.",
+                padS, story,
+                "-" + Math.round(Math.abs(SMOD_MAX_CR_PENALTY) * 100f) + "%",
+                "+" + Math.round(SMOD_SENSOR_PROFILE_PENALTY) + "%",
+                "+" + Math.round(SMOD_MIN_CREW_PENALTY) + "%");
 
         tooltip.addPara("Proprietary Magellan Hullmod: Can only be installed on Magellan Protectorate hulls.", Misc.getGrayColor(), pad);
 
@@ -240,10 +247,10 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
     @Override
     public String getDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) return "" + Math.round(LOCAL_CARGO_BONUS) + "%";
-        if (index == 1) return "" + Math.round((1f - REPAIR_TIME_MULT) * 100f) + "%";
-        if (index == 2) return String.format("%.0f%%", MAX_FLEET_DISCOUNT * 100f);
-        if (index == 3) return "" + Math.round(Math.abs(MAX_CR_PENALTY) * 100f) + "%";
-        if (index == 4) return "" + Math.round(SENSOR_PROFILE_PENALTY) + "%";
+        if (index == 1) return String.format("%.0f%%", MAX_FLEET_DISCOUNT * 100f);
+        if (index == 2) return "" + Math.round(Math.abs(MAX_CR_PENALTY) * 100f) + "%";
+        if (index == 3) return "" + Math.round(SENSOR_PROFILE_PENALTY) + "%";
+        if (index == 4) return "" + Math.round(MIN_CREW_PENALTY) + "%";
         return null;
     }
 
@@ -255,6 +262,9 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
     @Override
     public String getSModDescriptionParam(int index, ShipAPI.HullSize hullSize) {
         if (index == 0) return "+" + Math.round(SMOD_LOCAL_CARGO_BONUS) + "%";
+        if (index == 1) return "-" + Math.round(Math.abs(SMOD_MAX_CR_PENALTY) * 100f) + "%";
+        if (index == 2) return "+" + Math.round(SMOD_SENSOR_PROFILE_PENALTY) + "%";
+        if (index == 3) return "+" + Math.round(SMOD_MIN_CREW_PENALTY) + "%";
         return null;
     }
 }

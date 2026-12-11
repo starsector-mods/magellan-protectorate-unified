@@ -90,9 +90,9 @@ public class magellan_LogisticsNetworkScriptTest {
         // Advance past interval (interval is 0.5s - 1.0s)
         script.advance(1.5f);
 
-        // 2.0% discount for Cruiser -> mult = 1 - 0.020 = 0.980
-        verify(suppStat).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
-        verify(fuelStat).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
+        // 1.5% discount for Cruiser -> mult = 1 - 0.015 = 0.985
+        verify(suppStat).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
+        verify(fuelStat).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
     }
 
     @Test
@@ -163,7 +163,7 @@ public class magellan_LogisticsNetworkScriptTest {
         script.advance(1.5f);
         script.advance(1.5f);
 
-        verify(suppStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
-        verify(fuelStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
+        verify(suppStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
+        verify(fuelStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
     }
 }

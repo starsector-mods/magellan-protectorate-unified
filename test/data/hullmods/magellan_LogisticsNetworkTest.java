@@ -61,8 +61,8 @@ public class magellan_LogisticsNetworkTest {
     public void testContributionValues() {
         assertEquals(0.005f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.FRIGATE), 0.0001f);
         assertEquals(0.010f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.DESTROYER), 0.0001f);
-        assertEquals(0.020f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.CRUISER), 0.0001f);
-        assertEquals(0.030f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.CAPITAL_SHIP), 0.0001f);
+        assertEquals(0.015f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.CRUISER), 0.0001f);
+        assertEquals(0.025f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.CAPITAL_SHIP), 0.0001f);
         assertEquals(0.0f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.FIGHTER), 0.0001f);
         assertEquals(0.0f, magellan_LogisticsNetwork.getContributionFor(ShipAPI.HullSize.DEFAULT), 0.0001f);
         assertEquals(0.0f, magellan_LogisticsNetwork.getContributionFor(null), 0.0001f);
@@ -75,47 +75,50 @@ public class magellan_LogisticsNetworkTest {
         ShipVariantAPI variant = mock(ShipVariantAPI.class);
         StatBonus cargoMod = mock(StatBonus.class);
         StatBonus fuelMod = mock(StatBonus.class);
-        MutableStat weaponRepair = mock(MutableStat.class);
-        MutableStat engineRepair = mock(MutableStat.class);
         MutableStat maxCR = mock(MutableStat.class);
         MutableStat sensorProfile = mock(MutableStat.class);
+        StatBonus minCrew = mock(StatBonus.class);
 
         when(stats.getVariant()).thenReturn(variant);
         LinkedHashSet<String> smods = new LinkedHashSet<>();
         when(variant.getSMods()).thenReturn(smods);
         when(stats.getCargoMod()).thenReturn(cargoMod);
         when(stats.getFuelMod()).thenReturn(fuelMod);
-        when(stats.getCombatWeaponRepairTimeMult()).thenReturn(weaponRepair);
-        when(stats.getCombatEngineRepairTimeMult()).thenReturn(engineRepair);
         when(stats.getMaxCombatReadiness()).thenReturn(maxCR);
         when(stats.getSensorProfile()).thenReturn(sensorProfile);
+        when(stats.getMinCrewMod()).thenReturn(minCrew);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "test_id");
 
         verify(cargoMod).modifyPercent("test_id", 10.0f);
         verify(fuelMod).modifyPercent("test_id", 10.0f);
-        verify(weaponRepair).modifyMult("test_id", 0.85f);
-        verify(engineRepair).modifyMult("test_id", 0.85f);
-        verify(maxCR).modifyFlat("test_id", -0.05f);
-        verify(sensorProfile).modifyPercent("test_id", 25.0f);
+        verify(maxCR).modifyFlat("test_id", -0.08f);
+        verify(sensorProfile).modifyPercent("test_id", 30.0f);
+        verify(minCrew).modifyPercent("test_id", 15.0f);
 
-        // Test S-Mod
+        // Test S-Mod: marginal bonus increase (+14% storage) + partial malus mitigation (-5% CR, +20% profile, +10% crew)
         smods.add(magellan_LogisticsNetwork.HULLMOD_ID);
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "test_id");
-        verify(cargoMod).modifyPercent("test_id", 20.0f);
-        verify(fuelMod).modifyPercent("test_id", 20.0f);
-        verify(maxCR).unmodify("test_id");
-        verify(sensorProfile).unmodify("test_id");
+        verify(cargoMod).modifyPercent("test_id", 14.0f);
+        verify(fuelMod).modifyPercent("test_id", 14.0f);
+        verify(maxCR).modifyFlat("test_id", -0.05f);
+        verify(sensorProfile).modifyPercent("test_id", 20.0f);
+        verify(minCrew).modifyPercent("test_id", 10.0f);
+        verify(maxCR, never()).unmodify(anyString());
+        verify(sensorProfile, never()).unmodify(anyString());
 
         assertTrue(mod.hasSModEffect());
-        assertEquals("+20%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("+14%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("-5%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("+20%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("+10%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.CRUISER));
 
         // Test hover / in-game description params
         assertEquals("10%", mod.getDescriptionParam(0, ShipAPI.HullSize.CRUISER));
-        assertEquals("15%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
-        assertEquals("15%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
-        assertEquals("5%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
-        assertEquals("25%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
+        assertEquals("10%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("8%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("30%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
+        assertEquals("15%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
     }
 
     @Test
