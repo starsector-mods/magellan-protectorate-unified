@@ -373,7 +373,7 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 	}
 	
 	public String getRouteSourceId() {
-		return getMarket().getId() + "_" + "military";
+		return getMarket().getId() + "_" + getId();
 	}
 	
 	public boolean shouldCancelRouteAfterDelayCheck(RouteData route) {
@@ -392,7 +392,7 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 			if (route != null && route.getCustom() instanceof PatrolFleetData) {
 				PatrolFleetData custom = (PatrolFleetData) route.getCustom();
 				if (custom.spawnFP > 0) {
-					float fraction  = fleet.getFleetPoints() / custom.spawnFP;
+					float fraction  = (float) fleet.getFleetPoints() / (float) custom.spawnFP;
 					returningPatrolValue += fraction;
 				}
 			}

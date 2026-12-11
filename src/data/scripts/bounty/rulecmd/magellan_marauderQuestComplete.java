@@ -22,43 +22,64 @@ public class magellan_marauderQuestComplete extends BaseCommandPlugin {
     String personCreatedKey = "magellan_wasPersonCreated";
     public static String MAGELLAN_KIDERRA = "magellan_kiderra";
 
-    @Override
-    public boolean execute(String s, InteractionDialogAPI interactionDialogAPI, List<Misc.Token> list, Map<String, MemoryAPI> map) {
-
-        // first, add in new BCR ships that will appear in Magellan fleets after this quest is finished
-        if (Global.getSettings() != null && Global.getSettings().getHullSpec("magellan_carrier_blackcollar") != null) {
-            Global.getSettings().getHullSpec("magellan_carrier_blackcollar").addTag("magellan_blackcollar");
-        }
-
-        FactionAPI mpFaction = Global.getSector() != null ? Global.getSector().getFaction("magellan_protectorate") : null;
-        if (mpFaction != null) {
-            if (mpFaction.getKnownShips() != null) {
-                mpFaction.getKnownShips().add("magellan_carrier_blackcollar");
-            }
-            mpFaction.addPriorityShip("magellan_carrier_blackcollar");
-        }
-
-        /*
-         * the following is strictly for variants of already existing ships that shouldn't be present before this quest is finished
-         * in this case, a pair of new variants for the two BCR ships with flight decks
-         */
+    public static void applyPersistentUnlocks(boolean unlocked) {
         if (Global.getSettings() != null) {
-            Global.getSettings().addDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite2", 1);
-            Global.getSettings().addDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite3", 1);
-
-            Global.getSettings().addDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite2", 1);
-            Global.getSettings().addDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite3", 1);
+            com.fs.starfarer.api.combat.ShipHullSpecAPI spec = Global.getSettings().getHullSpec("magellan_carrier_blackcollar");
+            if (spec != null) {
+                if (unlocked) {
+                    spec.addTag("magellan_blackcollar");
+                } else if (spec.getTags() != null) {
+                    spec.getTags().remove("magellan_blackcollar");
+                }
+            }
+            if (unlocked) {
+                Global.getSettings().addDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite2", 1);
+                Global.getSettings().addDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite3", 1);
+                Global.getSettings().addDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite2", 1);
+                Global.getSettings().addDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite3", 1);
+            } else {
+                Global.getSettings().removeDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite2");
+                Global.getSettings().removeDefaultEntryForRole("combatMedium", "magellan_patroldestroyer_blackcollar_elite3");
+                Global.getSettings().removeDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite2");
+                Global.getSettings().removeDefaultEntryForRole("combatCapital", "magellan_battlecruiser_blackcollar_elite3");
+            }
         }
 
-        // add in the new hullmods to the pool for fleet and player use
-        if (mpFaction != null) {
-            mpFaction.addKnownHullMod("magellan_corvetteConversion");
-            mpFaction.addKnownHullMod("magellan_bomberConversion");
-            mpFaction.clearShipRoleCache();
+        if (unlocked && Global.getSector() != null) {
+            FactionAPI mpFaction = Global.getSector().getFaction("magellan_protectorate");
+            if (mpFaction != null) {
+                if (mpFaction.getKnownShips() != null) {
+                    mpFaction.getKnownShips().add("magellan_carrier_blackcollar");
+                }
+                mpFaction.addPriorityShip("magellan_carrier_blackcollar");
+                mpFaction.addKnownHullMod("magellan_corvetteConversion");
+                mpFaction.addKnownHullMod("magellan_bomberConversion");
+                mpFaction.clearShipRoleCache();
+            }
+
+            FactionAPI bcFaction = Global.getSector().getFaction("magellan_blackcollar");
+            if (bcFaction != null) {
+                if (bcFaction.getKnownShips() != null) {
+                    bcFaction.getKnownShips().add("magellan_carrier_blackcollar");
+                }
+                bcFaction.addPriorityShip("magellan_carrier_blackcollar");
+                bcFaction.addKnownHullMod("magellan_corvetteConversion");
+                bcFaction.addKnownHullMod("magellan_bomberConversion");
+                bcFaction.clearShipRoleCache();
+            }
         }
+
         if (Global.getSettings() != null) {
             Global.getSettings().resetCached();
         }
+    }
+
+    @Override
+    public boolean execute(String s, InteractionDialogAPI interactionDialogAPI, List<Misc.Token> list, Map<String, MemoryAPI> map) {
+
+        applyPersistentUnlocks(true);
+
+        FactionAPI mpFaction = Global.getSector() != null ? Global.getSector().getFaction("magellan_protectorate") : null;
 
         // un-hiding the hullmods so they can actually be found and/or bought
 

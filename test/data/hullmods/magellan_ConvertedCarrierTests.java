@@ -203,7 +203,6 @@ public class magellan_ConvertedCarrierTests {
         verify(monthMod).modifyMult("magellan_converted_leveller", 1.75f);
         verify(numBays).modifyFlat("magellan_converted_leveller", 6.0f);
         verify(cargoMod).modifyFlat("magellan_converted_leveller", -500.0f);
-        assertFalse(hullMods.contains("vice_adaptive_drone_bay"));
     }
 
     @Test
@@ -248,8 +247,10 @@ public class magellan_ConvertedCarrierTests {
 
         // Test after ship creation removal
         when(variant.hasHullMod("magellan_convertedbay")).thenReturn(true);
+        when(variant.hasHullMod("vice_adaptive_drone_bay")).thenReturn(true);
         mod.applyEffectsAfterShipCreation(ship, "test");
         verify(variant).removeMod("magellan_convertedbay");
+        verify(variant).removeMod("vice_adaptive_drone_bay");
     }
 
     // ==========================================
@@ -286,7 +287,6 @@ public class magellan_ConvertedCarrierTests {
         verify(monthMod).modifyMult("magellan_converted_herd", 1.50f);
         verify(numBays).modifyFlat("magellan_converted_herd", 2.0f);
         verify(cargoMod).modifyFlat("magellan_converted_herd", -500.0f);
-        assertFalse(hullMods.contains("vice_adaptive_drone_bay"));
     }
 
     @Test
@@ -343,8 +343,10 @@ public class magellan_ConvertedCarrierTests {
 
         // Removal test
         when(variant.hasHullMod("converted_hangar")).thenReturn(true);
+        when(variant.hasHullMod("vice_adaptive_drone_bay")).thenReturn(true);
         mod.applyEffectsAfterShipCreation(ship, "test");
         verify(variant).removeMod("converted_hangar");
+        verify(variant).removeMod("vice_adaptive_drone_bay");
     }
 
     // ==========================================
@@ -354,19 +356,19 @@ public class magellan_ConvertedCarrierTests {
     @Test
     public void testMaizanBay_RemovesConflictingMods() {
         MaizanBay mod = new MaizanBay();
-        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+        ShipAPI ship = mock(ShipAPI.class);
         ShipVariantAPI variant = mock(ShipVariantAPI.class);
-        Set<String> hullMods = new HashSet<>();
-        hullMods.add("converted_hangar");
-        hullMods.add("roider_fighterClamps");
-        hullMods.add("vice_adaptive_drone_bay");
 
-        when(stats.getVariant()).thenReturn(variant);
-        when(variant.getHullMods()).thenReturn(hullMods);
+        when(ship.getVariant()).thenReturn(variant);
+        when(variant.hasHullMod("converted_hangar")).thenReturn(true);
+        when(variant.hasHullMod("roider_fighterClamps")).thenReturn(true);
+        when(variant.hasHullMod("vice_adaptive_drone_bay")).thenReturn(true);
 
-        mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_maizan_shuttlebay");
+        mod.applyEffectsAfterShipCreation(ship, "magellan_maizan_shuttlebay");
 
-        assertTrue(hullMods.isEmpty());
+        verify(variant).removeMod("converted_hangar");
+        verify(variant).removeMod("roider_fighterClamps");
+        verify(variant).removeMod("vice_adaptive_drone_bay");
 
         // Null safety
         assertDoesNotThrow(() -> mod.applyEffectsBeforeShipCreation(null, null, "test"));

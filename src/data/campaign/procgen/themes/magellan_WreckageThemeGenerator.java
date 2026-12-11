@@ -295,7 +295,11 @@ extends BaseThemeGenerator {
             float dist;
             JumpPointAPI.JumpDestination dest;
             JumpPointAPI point = entity;
-            if (point.getDestinations().isEmpty() || (dest = (JumpPointAPI.JumpDestination)point.getDestinations().get(0)).getDestination().getContainingLocation() != system || (dist = Misc.getDistance((Vector2f)anchor.getLocation(), (Vector2f)point.getLocation())) < 600.0f + point.getRadius() || dist >= closestRange) continue;
+            if (point.getDestinations() == null || point.getDestinations().isEmpty()) continue;
+            dest = (JumpPointAPI.JumpDestination)point.getDestinations().get(0);
+            if (dest == null || dest.getDestination() == null || dest.getDestination().getContainingLocation() != system) continue;
+            dist = Misc.getDistance((Vector2f)anchor.getLocation(), (Vector2f)point.getLocation());
+            if (dist < 600.0f + point.getRadius() || dist >= closestRange) continue;
             closestPoint = point;
             closestRange = dist;
         }
@@ -414,6 +418,9 @@ extends BaseThemeGenerator {
             BaseThemeGenerator.EntityLocation loc = (BaseThemeGenerator.EntityLocation)locs.pick();
             if (loc == null) continue;
             BaseThemeGenerator.AddedEntity added = magellan_WreckageThemeGenerator.addEntity((Random)this.random, (LocationAPI)data.system, (BaseThemeGenerator.EntityLocation)loc, (String)type, (String)"magellan_derelict");
+            if (added != null) {
+                data.generated.add(added);
+            }
             if (loc.orbit == null || !(loc.orbit.getFocus() instanceof PlanetAPI) || (planet = (PlanetAPI)loc.orbit.getFocus()).isStar()) continue;
             data.alreadyUsed.add(planet);
         }
@@ -461,7 +468,10 @@ extends BaseThemeGenerator {
             String type = (String)stationTypes.pick();
             BaseThemeGenerator.EntityLocation loc = magellan_WreckageThemeGenerator.pickUncommonLocation((Random)this.random, (StarSystemAPI)data.system, (float)100.0f, (Set)null);
             if (loc != null) {
-                magellan_WreckageThemeGenerator.addEntity((Random)this.random, (LocationAPI)data.system, (BaseThemeGenerator.EntityLocation)loc, (String)type, (String)"magellan_derelict");
+                BaseThemeGenerator.AddedEntity added = magellan_WreckageThemeGenerator.addEntity((Random)this.random, (LocationAPI)data.system, (BaseThemeGenerator.EntityLocation)loc, (String)type, (String)"magellan_derelict");
+                if (added != null) {
+                    data.generated.add(added);
+                }
             }
         }
     }

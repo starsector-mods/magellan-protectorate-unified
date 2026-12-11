@@ -50,7 +50,7 @@ public class magellan_rosebriar_insurgency_briefingTest {
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
-            when(memoryMock.get("magellan_leveller_logistics_score")).thenReturn(120);
+            when(memoryMock.get("$magellan_leveller_logistics_score")).thenReturn(120);
 
             magellan_rosebriar_insurgency_briefing cmd = new magellan_rosebriar_insurgency_briefing();
             boolean result = cmd.execute("magellan_rosebriar_insurgency_briefing", dialogMock, Collections.emptyList(), Collections.emptyMap());

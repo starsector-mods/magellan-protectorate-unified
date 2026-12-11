@@ -151,11 +151,17 @@ public class magellan_LevellerCellConditionTest {
 
     @Test
     public void testSuppressionByMilitaryBaseAndHighStability() {
-        // No military, low stability -> not suppressed
+        // Disrupted military base (hasIndustry=true, hasFunctionalIndustry=false) -> NOT suppressed
+        when(marketMock.hasIndustry(Industries.MILITARYBASE)).thenReturn(true);
         when(marketMock.hasFunctionalIndustry(Industries.MILITARYBASE)).thenReturn(false);
         when(marketMock.hasFunctionalIndustry(Industries.HIGHCOMMAND)).thenReturn(false);
         when(marketMock.getStabilityValue()).thenReturn(5.0f);
         assertFalse(cellCondition.isSuppressedByMarket());
+
+        // Functional Magellan Fleet HQ -> suppressed
+        when(marketMock.hasFunctionalIndustry("magellan_fleethq")).thenReturn(true);
+        assertTrue(cellCondition.isSuppressedByMarket());
+        when(marketMock.hasFunctionalIndustry("magellan_fleethq")).thenReturn(false);
 
         // High command -> suppressed
         when(marketMock.hasFunctionalIndustry(Industries.HIGHCOMMAND)).thenReturn(true);

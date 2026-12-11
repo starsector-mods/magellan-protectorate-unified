@@ -31,6 +31,12 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
         float opacity;
     }
 
+    private static boolean isMagicLibEnabled() {
+        return Global.getSettings() != null
+                && Global.getSettings().getModManager() != null
+                && Global.getSettings().getModManager().isModEnabled("MagicLib");
+    }
+
     public static void loadCSV() {
         if (loaded) return;
         loaded = true;
@@ -44,7 +50,13 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
                 TrailData data = new TrailData();
                 data.sizeIn = (float) row.optDouble("sizeIn", 10.0);
                 data.sizeOut = (float) row.optDouble("sizeOut", 10.0);
-                data.duration = (float) row.optDouble("duration", 0.5);
+                double fadeIn = row.optDouble("fadeIn", 0.0);
+                double dur = row.optDouble("duration", 0.0);
+                double fadeOut = row.optDouble("fadeOut", 0.0);
+                if (Double.isNaN(fadeIn)) fadeIn = 0.0;
+                if (Double.isNaN(dur)) dur = 0.0;
+                if (Double.isNaN(fadeOut)) fadeOut = 0.0;
+                data.duration = (float) Math.max(0.05, fadeIn + dur + fadeOut);
                 data.opacity = (float) row.optDouble("opacity", 1.0);
                 
                 String colorInStr = row.optString("colorIn", "[255,255,255]");
@@ -53,7 +65,8 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
                 try {
                     colorInStr = colorInStr.replace("[", "").replace("]", "");
                     String[] rgbIn = colorInStr.split(",");
-                    data.colorIn = new Color(Integer.parseInt(rgbIn[0].trim()), Integer.parseInt(rgbIn[1].trim()), Integer.parseInt(rgbIn[2].trim()), (int)(data.opacity * 255));
+                    int alpha = Math.max(0, Math.min(255, (int) (data.opacity * 255)));
+                    data.colorIn = new Color(Integer.parseInt(rgbIn[0].trim()), Integer.parseInt(rgbIn[1].trim()), Integer.parseInt(rgbIn[2].trim()), alpha);
                     
                     colorOutStr = colorOutStr.replace("[", "").replace("]", "");
                     String[] rgbOut = colorOutStr.split(",");
@@ -78,6 +91,13 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
     @Override
     public void init(CombatEngineAPI engine) {
         this.engine = engine;
+        this.trailTimer = 0f;
+        if (engine != null && engine.getCustomData() != null) {
+            engine.getCustomData().put("MagellanTrailPlugin_Active", true);
+        }
+        if (isMagicLibEnabled()) {
+            return;
+        }
         loadCSV();
     }
     
@@ -86,7 +106,7 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
     // Combat engine plugin advance
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
-        if (engine == null || engine.isPaused()) return;
+        if (engine == null || engine.isPaused() || isMagicLibEnabled() || TRAIL_REGISTRY.isEmpty()) return;
         
         trailTimer += amount;
         if (trailTimer >= 0.05f) {
@@ -116,7 +136,7 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
     // Weapon effect plugin advance
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine == null || engine.isPaused()) return;
+        if (engine == null || engine.isPaused() || isMagicLibEnabled()) return;
         
         if (!engine.getCustomData().containsKey("MagellanTrailPlugin_Active")) {
             engine.getCustomData().put("MagellanTrailPlugin_Active", true);

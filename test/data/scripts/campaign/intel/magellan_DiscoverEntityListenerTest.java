@@ -66,14 +66,14 @@ public class magellan_DiscoverEntityListenerTest {
     @Test
     public void reportEntityDiscovered_AlreadyAddedBeacon_DoesNotDuplicateIntel() {
         when(entityMock.hasTag(magellan_Tags.MG_EXILE_BEACON)).thenReturn(true);
-        when(memoryMock.getBoolean("magellan_beaconIntelAdded")).thenReturn(true);
+        when(memoryMock.getBoolean("$magellan_beaconIntelAdded")).thenReturn(true);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
 
             listener.reportEntityDiscovered(entityMock);
 
-            verify(memoryMock, never()).set(eq("magellan_beaconIntelAdded"), any());
+            verify(memoryMock, never()).set(eq("$magellan_beaconIntelAdded"), any());
             verify(intelManagerMock, never()).addIntel(any(IntelInfoPlugin.class));
         }
     }

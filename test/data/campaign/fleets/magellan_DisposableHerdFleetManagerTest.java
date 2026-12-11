@@ -106,9 +106,10 @@ public class magellan_DisposableHerdFleetManagerTest {
             assertNotNull(manager.getActiveFleets());
             assertEquals(0, manager.getActiveFleetCount());
 
-            // Test readResolve
-            manager.readResolve();
-            assertSame(manager, memoryStore.get(magellan_DisposableHerdFleetManager.KEY));
+            // Test readResolve initializes fields without calling Global.getSector()
+            memoryStore.clear();
+            assertSame(manager, manager.readResolve());
+            assertNull(memoryStore.get(magellan_DisposableHerdFleetManager.KEY));
         }
     }
 
@@ -270,8 +271,13 @@ public class magellan_DisposableHerdFleetManagerTest {
             assertTrue(gained > 0);
             assertEquals(50 + gained, magellan_DisposableHerdFleetManager.getTotalSpoils());
 
-            // Transferred to submarket cargo
-            verify(submarketCargoMock).addAll(fleetCargoMock);
+            // Transferred salvaged commodities only (never addAll which would dump crew/fuel)
+            verify(submarketCargoMock, never()).addAll(any());
+            verify(submarketCargoMock).addCommodity(Commodities.METALS, 300f);
+            verify(submarketCargoMock).addCommodity(Commodities.HEAVY_MACHINERY, 50f);
+            verify(submarketCargoMock).addCommodity(Commodities.RARE_METALS, 40f);
+            verify(submarketCargoMock).addCommodity(Commodities.VOLATILES, 30f);
+            verify(submarketCargoMock).addCommodity(Commodities.SUPPLIES, 80f);
 
             // Added to market commodity stockpiles
             verify(metalsCommodity).addToStockpile(300f);
@@ -282,6 +288,31 @@ public class magellan_DisposableHerdFleetManagerTest {
 
             // Fleet cargo cleared
             verify(fleetCargoMock).clear();
+        }
+    }
+
+    @Test
+    public void testStage4_DepositSpoils_NeverFallsBackToPlayerStorage() {
+        CampaignFleetAPI fleetMock = mock(CampaignFleetAPI.class);
+        CargoAPI fleetCargoMock = mock(CargoAPI.class);
+        MarketAPI acridMarketMock = mock(MarketAPI.class);
+        SubmarketAPI storageSubmarketMock = mock(SubmarketAPI.class);
+        CargoAPI storageCargoMock = mock(CargoAPI.class);
+
+        when(fleetMock.getCargo()).thenReturn(fleetCargoMock);
+        when(fleetCargoMock.getCommodityQuantity(Commodities.METALS)).thenReturn(200f);
+        when(acridMarketMock.getSubmarket(Submarkets.SUBMARKET_OPEN)).thenReturn(null);
+        when(acridMarketMock.getSubmarket(Submarkets.SUBMARKET_STORAGE)).thenReturn(storageSubmarketMock);
+        when(storageSubmarketMock.getCargo()).thenReturn(storageCargoMock);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            int gained = magellan_DisposableHerdFleetManager.depositSpoils(fleetMock, acridMarketMock);
+            assertTrue(gained > 0);
+            verify(storageCargoMock, never()).addAll(any());
+            verify(storageCargoMock, never()).addCommodity(anyString(), anyFloat());
         }
     }
 
@@ -410,7 +441,13 @@ public class magellan_DisposableHerdFleetManagerTest {
             ai.setElapsedForaging(0f);
             assertEquals(magellan_DisposableHerdFleetManager.STAGE_DEPLOYMENT_FORAGING, ai.getStage());
 
-            // 1. Advance 15 days -> Still foraging
+            // 0. While still in transit (not in targetSystem), foraging timer must NOT tick
+            ai.advance(15f);
+            assertEquals(0f, ai.getElapsedForaging(), 0.01f);
+            assertEquals(magellan_DisposableHerdFleetManager.STAGE_DEPLOYMENT_FORAGING, ai.getStage());
+
+            // 1. Arrive in targetSystem and advance 15 days -> Still foraging
+            when(fleetMock.getContainingLocation()).thenReturn(targetSystem);
             ai.advance(15f);
             assertEquals(15f, ai.getElapsedForaging(), 0.01f);
             assertEquals(magellan_DisposableHerdFleetManager.STAGE_DEPLOYMENT_FORAGING, ai.getStage());
@@ -420,7 +457,8 @@ public class magellan_DisposableHerdFleetManagerTest {
             assertEquals(magellan_DisposableHerdFleetManager.STAGE_RETURN_MIGRATION, ai.getStage());
             assertTrue(ai.isReturningHome());
 
-            // 3. In return migration stage, when near home entity -> triggers deposit and despawn
+            // 3. In return migration stage, once back in homeLoc near home entity -> triggers deposit and despawn
+            when(fleetMock.getContainingLocation()).thenReturn(homeLoc);
             ai.advance(1f);
             assertEquals(magellan_DisposableHerdFleetManager.STAGE_DEPOSIT_DESPAWN, ai.getStage());
             assertTrue(ai.isDone());

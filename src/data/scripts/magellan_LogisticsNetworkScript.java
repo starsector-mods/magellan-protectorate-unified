@@ -61,9 +61,17 @@ public class magellan_LogisticsNetworkScript implements EveryFrameScript {
             float mult = 1f - discount;
             for (FleetMemberAPI ship : members) {
                 if (ship.getStats() != null) {
-                    if (discountChanged || !buffedShipIds.contains(ship.getId())) {
-                        ship.getStats().getSuppliesPerMonth().modifyMult(magellan_LogisticsNetwork.MODIFIER_ID, mult, "Magellan Logistics Network");
-                        ship.getStats().getFuelUseMod().modifyMult(magellan_LogisticsNetwork.MODIFIER_ID, mult, "Magellan Logistics Network");
+                    boolean missingSuppliesMod = ship.getStats().getSuppliesPerMonth() != null
+                            && ship.getStats().getSuppliesPerMonth().getMultStatMod(magellan_LogisticsNetwork.MODIFIER_ID) == null;
+                    boolean missingFuelMod = ship.getStats().getFuelUseMod() != null
+                            && ship.getStats().getFuelUseMod().getMultBonus(magellan_LogisticsNetwork.MODIFIER_ID) == null;
+                    if (discountChanged || !buffedShipIds.contains(ship.getId()) || missingSuppliesMod || missingFuelMod) {
+                        if (ship.getStats().getSuppliesPerMonth() != null) {
+                            ship.getStats().getSuppliesPerMonth().modifyMult(magellan_LogisticsNetwork.MODIFIER_ID, mult, "Magellan Logistics Network");
+                        }
+                        if (ship.getStats().getFuelUseMod() != null) {
+                            ship.getStats().getFuelUseMod().modifyMult(magellan_LogisticsNetwork.MODIFIER_ID, mult, "Magellan Logistics Network");
+                        }
                     }
                 }
             }
@@ -75,8 +83,12 @@ public class magellan_LogisticsNetworkScript implements EveryFrameScript {
         } else if (!buffedShipIds.isEmpty() || lastAppliedDiscount > 0f) {
             for (FleetMemberAPI ship : members) {
                 if (ship.getStats() != null) {
-                    ship.getStats().getSuppliesPerMonth().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
-                    ship.getStats().getFuelUseMod().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                    if (ship.getStats().getSuppliesPerMonth() != null) {
+                        ship.getStats().getSuppliesPerMonth().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                    }
+                    if (ship.getStats().getFuelUseMod() != null) {
+                        ship.getStats().getFuelUseMod().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                    }
                 }
             }
             buffedShipIds.clear();

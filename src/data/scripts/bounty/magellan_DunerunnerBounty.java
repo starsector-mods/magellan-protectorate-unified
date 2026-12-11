@@ -38,8 +38,9 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
                 || Global.getSector().getPlayerPerson().getStats() == null
                 || Global.getSector().getPlayerPerson().getStats().getLevel() < 5) return false;
         if (Global.getSector().getMemoryWithoutUpdate() == null) return false;
-        if (Global.getSector().getMemoryWithoutUpdate().getBoolean("magellan_dunerunner_done") ||
-            Global.getSector().getMemoryWithoutUpdate().getBoolean("$magellan_dunerunner_done")) return false;
+        if (magellan_BountyUtils.isAnyMemoryFlagTrue(
+                "magellan_dunerunner_done", "$magellan_dunerunner_done",
+                "$dunerunner", "$dunerunner_succeeded")) return false;
         if (Global.getSector().getIntelManager() != null && Global.getSector().getIntelManager().hasIntelOfClass(magellan_DunerunnerBounty.class)) return false;
         return !isAccepted && !isDone;
     }
@@ -51,10 +52,14 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
     }
 
     protected boolean dialogFinished = false;
+    protected boolean playerEngaged = false;
 
     @Override
     public void init(InteractionDialogAPI dialog, Map<String, MemoryAPI> memoryMap) {
         dialogFinished = false;
+        if (dialog != null && dialog.getOptionPanel() != null) {
+            dialog.getOptionPanel().clearOptions();
+        }
         if (dialog != null && dialog.getInteractionTarget() != null) {
             this.eventMarket = dialog.getInteractionTarget().getMarket();
         }
@@ -64,19 +69,7 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         dialog.getTextPanel().addPara("\"The crew was contracted to escort an expedition into deep-fringe ruins. Instead, they murdered their corporate survey team, looted the primary cache, and vanished into the black. AIM has authorized 75,000 credits for the total destruction of this flotilla.\"");
         dialog.getTextPanel().addPara("They tap the dataslate, displaying intercepted telemetry. \"Signal analysis confirms they're still hauling their stolen prize—including an ancient Corrupted Nanoforge. Obliterate their flagship, and AIM will look the other way while you salvage the forge.\"");
         
-        // Pick a target system
-        List<StarSystemAPI> systems = Global.getSector() != null ? Global.getSector().getStarSystems() : null;
-        if (systems != null) {
-            for (StarSystemAPI system : systems) {
-                if (system != null && !system.hasPulsar() && !system.getPlanets().isEmpty() && system.hasTag("theme_ruins")) {
-                    hideout = system.getCenter();
-                    break;
-                }
-            }
-            if (hideout == null && !systems.isEmpty() && systems.get(0) != null) {
-                hideout = systems.get(0).getCenter();
-            }
-        }
+        hideout = magellan_BountyUtils.pickSafeHideout();
 
         dialog.getOptionPanel().addOption("\"Send me their vector.\" (Accept - 75,000 credits + salvaged Nanoforge)", "ACCEPT");
         dialog.getOptionPanel().addOption("\"I don't get involved in merc guild feuds.\" (Decline)", "DECLINE");
@@ -88,12 +81,15 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
                 ? Global.getSector().getCampaignUI().getCurrentInteractionDialog() : null;
         if (dialog == null) return;
         if ("ACCEPT".equals(optionData)) {
-            isAccepted = true;
-            spawnFleet();
-            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
-                Global.getSector().getIntelManager().addIntel(this);
+            if (spawnFleet()) {
+                isAccepted = true;
+                if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                    Global.getSector().getIntelManager().addIntel(this);
+                }
+                dialog.getTextPanel().addPara("The agent's scarred features relax into a faint, grim smirk. \"Coordinates transferred. Their flagship is the Corvo—a modified patrol destroyer packed with scavenged ballistics. Expect desperate, ruthless brawlers.\" They pocket the slate and rise. \"Leave no survivors, Captain. AIM expects clean work.\"");
+            } else {
+                dialog.getTextPanel().addPara("The operative frowns as the dataslate blinks red. \"Signal lost—their transponder went cold before I could lock the vector. Contract's off for now, Captain.\"");
             }
-            dialog.getTextPanel().addPara("The agent's scarred features relax into a faint, grim smirk. \"Coordinates transferred. Their flagship is the Corvo—a modified patrol destroyer packed with scavenged ballistics. Expect desperate, ruthless brawlers.\" They pocket the slate and rise. \"Leave no survivors, Captain. AIM expects clean work.\"");
             dialog.getOptionPanel().clearOptions();
             dialog.getOptionPanel().addOption("Leave", "LEAVE");
         } else {
@@ -110,8 +106,10 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
 
     // --- INTEL METHODS ---
     
-    private void spawnFleet() {
-        if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
+    protected boolean spawnFleet() {
+        if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return false;
+        org.lwjgl.util.vector.Vector2f spawnPos = magellan_BountyUtils.computeSafeSpawnLocation(hideout);
+        if (spawnPos == null) return false;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
             hideout.getLocationInHyperspace(), 
@@ -123,27 +121,32 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         );
         params.forceAllowPhaseShipsEtc = true;
         targetFleet = FleetFactoryV3.createFleet(params);
-        if (targetFleet == null || targetFleet.getFleetData() == null) return;
+        if (targetFleet == null || targetFleet.getFleetData() == null) return false;
         targetFleet.setName("Dishonored Dunerunners");
         targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
-        Misc.makeLowRepImpact(targetFleet, "magellan_dunerunner_bounty");
+        Misc.makeLowRepImpact(targetFleet, "magellan_bounty");
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_attack");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
             targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("Corvo");
             targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
         }
         
+        SectorEntityToken orbitAnchor = magellan_BountyUtils.getSafeOrbitAnchor(hideout, spawnPos);
+        hideout = orbitAnchor;
         hideout.getContainingLocation().addEntity(targetFleet);
-        targetFleet.setLocation(hideout.getLocation().x + 200f, hideout.getLocation().y + 200f);
-        targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, hideout, 1000f);
+        targetFleet.setLocation(spawnPos.x, spawnPos.y);
+        targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, orbitAnchor, 1000f);
         
+        playerEngaged = false;
         targetFleet.addEventListener(this);
+        return true;
     }
 
     @Override
     public void reportFleetDespawnedToListener(CampaignFleetAPI fleet, FleetDespawnReason reason, Object param) {
         if (isDone) return;
-        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE) {
+        boolean playerResponsible = magellan_BountyUtils.isPlayerResponsibleForDespawn(fleet, param, playerEngaged);
+        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE && playerResponsible) {
             isDone = true;
             if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
                 Global.getSector().getMemoryWithoutUpdate().set("$magellan_dunerunner_done", true);
@@ -179,7 +182,11 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
     }
 
     @Override
-    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {}
+    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {
+        if (battle != null && battle.isPlayerInvolved() && !battle.onPlayerSide(fleet)) {
+            playerEngaged = true;
+        }
+    }
 
     @Override
     public String getName() {
@@ -203,7 +210,7 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounties");
+        return Global.getSettings().getSpriteName("intel", "system_bounty");
     }
 
     @Override
@@ -215,6 +222,9 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
      */
     @Override public String getBarEventId() { return "magellan_dunerunner_bounty"; }
     @Override public void wasShownAtMarket(MarketAPI market) {}
-    @Override public boolean shouldRemoveEvent() { return isAccepted || isDone; }
+    @Override public boolean shouldRemoveEvent() {
+        return isAccepted || isDone || magellan_BountyUtils.isAnyMemoryFlagTrue(
+                "$magellan_dunerunner_done", "magellan_dunerunner_done", "$dunerunner", "$dunerunner_succeeded");
+    }
     @Override public boolean endWithContinue() { return false; }
 }

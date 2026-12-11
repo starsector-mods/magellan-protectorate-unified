@@ -164,7 +164,7 @@ public class magellan_MothershipCoreTest {
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
 
-        verify(rrDecMod).modifyMult("magellan_mothershipcore", 0.0f);
+        verify(rrDecMod).modifyMult("magellan_mothershipcore", 0.5f);
         verify(recoveryMod).modifyFlat("magellan_mothershipcore", 1000.0f);
         verify(engineHealth).modifyPercent("magellan_mothershipcore", 100.0f);
         verify(malfunctionChance).modifyMult("magellan_mothershipcore", 0.5f);
@@ -221,6 +221,8 @@ public class magellan_MothershipCoreTest {
 
         // Valid ship with shield
         ShieldAPI shield = mock(ShieldAPI.class);
+        when(ship.isAlive()).thenReturn(true);
+        when(ship.isHulk()).thenReturn(false);
         when(ship.getShield()).thenReturn(shield);
         when(shield.getRingColor()).thenReturn(Color.BLUE);
         when(shield.getInnerColor()).thenReturn(Color.CYAN);

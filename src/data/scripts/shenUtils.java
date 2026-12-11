@@ -52,7 +52,7 @@ public class shenUtils {
             maxThrust += engine.getContribution();
         }
 
-        return maxThrust <= 0f ? 0f : onlineThrust / maxThrust;
+        return maxThrust <= 0f ? 0f : 1f - (onlineThrust / maxThrust);
     }
     public static void showHealText(ShipAPI anchor, Vector2f at, float repairAmount) {
     }
@@ -346,7 +346,7 @@ public class shenUtils {
 
         float estFacingChange = target.getAngularVelocity() * estTimeTilHit;
 
-        Vector2f projVelocity = proj.getVelocity();
+        Vector2f projVelocity = new Vector2f(proj.getVelocity());
 
         target.setFacing(target.getFacing() + estFacingChange);
         Vector2f.add(target.getLocation(), estTargetPosChange, target.getLocation());

@@ -33,7 +33,7 @@ implements BeamEffectPlugin {
 
     public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
         boolean first;
-        if (this.done) {
+        if (this.done || engine == null || engine.isPaused() || beam == null || beam.getWeapon() == null) {
             return;
         }
         CombatEntityAPI target = beam.getDamageTarget();
@@ -52,8 +52,7 @@ implements BeamEffectPlugin {
                 boolean bl2 = hitShield = target.getShield() != null && target.getShield().isOn() && target.getShield().isWithinArc(beam.getTo());
                 if (target instanceof ShipAPI && !hitShield) {
                     int i;
-                    DamagingProjectileAPI e = engine.spawnDamagingExplosion(this.createExplosionSpec(300.0f, 15.0f, "magellan_mine_explosion_sm"), beam.getSource(), point);
-                    e.addDamagedAlready(target);
+                    engine.spawnDamagingExplosion(this.createExplosionSpec(300.0f, 15.0f, "magellan_mine_explosion_sm"), beam.getSource(), point);
                     for (i = 1; i <= particleCount; ++i) {
                         float angleCore = MathUtils.getRandomNumberInRange((float)(facing - 25.0f), (float)(facing + 25.0f));
                         float velCore = MathUtils.getRandomNumberInRange((float)-7.2f, (float)-144.0f);
@@ -69,8 +68,7 @@ implements BeamEffectPlugin {
                     }
                 } else {
                     int i;
-                    DamagingProjectileAPI e = engine.spawnDamagingExplosion(this.createExplosionSpec(100.0f, 10.0f, "magellan_mine_explosion_vsm"), beam.getSource(), point);
-                    e.addDamagedAlready(target);
+                    engine.spawnDamagingExplosion(this.createExplosionSpec(100.0f, 10.0f, "magellan_mine_explosion_vsm"), beam.getSource(), point);
                     for (i = 1; i <= 3; ++i) {
                         float angleCore = MathUtils.getRandomNumberInRange((float)(facing - 25.0f), (float)(facing + 25.0f));
                         float velCore = MathUtils.getRandomNumberInRange((float)-7.2f, (float)-144.0f);

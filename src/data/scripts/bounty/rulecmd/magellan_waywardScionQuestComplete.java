@@ -13,16 +13,19 @@ import java.util.Map;
 
 public class magellan_waywardScionQuestComplete extends BaseCommandPlugin {
 
-    /**
-     * all this does is give knowledge of the leveller corvette to the Leveller faction
-     */
-    public boolean execute(String s, InteractionDialogAPI interactionDialogAPI, List<Misc.Token> list, Map<String, MemoryAPI> map) {
-
-        if (Global.getSettings() != null && Global.getSettings().getFighterWingSpec("magellan_corvette_strikecraft_leveller_wing") != null) {
-            Global.getSettings().getFighterWingSpec("magellan_corvette_strikecraft_leveller_wing").addTag("magellan_levellercore_bp");
+    public static void applyPersistentUnlocks(boolean unlocked) {
+        if (Global.getSettings() != null) {
+            com.fs.starfarer.api.loading.FighterWingSpecAPI spec = Global.getSettings().getFighterWingSpec("magellan_corvette_strikecraft_leveller_wing");
+            if (spec != null) {
+                if (unlocked) {
+                    spec.addTag("magellan_levellercore_bp");
+                } else if (spec.getTags() != null) {
+                    spec.getTags().remove("magellan_levellercore_bp");
+                }
+            }
         }
 
-        if (Global.getSector() != null && Global.getSector().getFaction("magellan_leveller") != null) {
+        if (unlocked && Global.getSector() != null && Global.getSector().getFaction("magellan_leveller") != null) {
             com.fs.starfarer.api.campaign.FactionAPI levFaction = Global.getSector().getFaction("magellan_leveller");
             if (levFaction.getKnownFighters() != null) {
                 levFaction.getKnownFighters().add("magellan_corvette_strikecraft_leveller_wing");
@@ -31,6 +34,16 @@ public class magellan_waywardScionQuestComplete extends BaseCommandPlugin {
             levFaction.clearShipRoleCache();
         }
 
+        if (Global.getSettings() != null) {
+            Global.getSettings().resetCached();
+        }
+    }
+
+    /**
+     * all this does is give knowledge of the leveller corvette to the Leveller faction
+     */
+    public boolean execute(String s, InteractionDialogAPI interactionDialogAPI, List<Misc.Token> list, Map<String, MemoryAPI> map) {
+        applyPersistentUnlocks(true);
         return true;
     }
 }

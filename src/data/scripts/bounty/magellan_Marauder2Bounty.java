@@ -9,6 +9,7 @@ import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
+import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -38,10 +39,11 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
                 || Global.getSector().getPlayerPerson().getStats() == null
                 || Global.getSector().getPlayerPerson().getStats().getLevel() < 5) return false;
         if (Global.getSector().getMemoryWithoutUpdate() == null) return false;
-        if (!Global.getSector().getMemoryWithoutUpdate().getBoolean("magellan_marauder1_done") &&
-            !Global.getSector().getMemoryWithoutUpdate().getBoolean("$magellan_marauder1_done")) return false;
-        if (Global.getSector().getMemoryWithoutUpdate().getBoolean("magellan_marauder2_done") ||
-            Global.getSector().getMemoryWithoutUpdate().getBoolean("$magellan_marauder2_done")) return false;
+        if (!magellan_BountyUtils.isAnyMemoryFlagTrue(
+                "magellan_marauder1_done", "$magellan_marauder1_done", "$marauder_1_succeeded")) return false;
+        if (magellan_BountyUtils.isAnyMemoryFlagTrue(
+                "magellan_marauder2_done", "$magellan_marauder2_done",
+                "$marauder_2", "$marauder_2_succeeded")) return false;
         if (Global.getSector().getIntelManager() != null && Global.getSector().getIntelManager().hasIntelOfClass(magellan_Marauder2Bounty.class)) return false;
         return !isAccepted && !isDone;
     }
@@ -53,10 +55,14 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
     }
 
     protected boolean dialogFinished = false;
+    protected boolean playerEngaged = false;
 
     @Override
     public void init(InteractionDialogAPI dialog, Map<String, MemoryAPI> memoryMap) {
         dialogFinished = false;
+        if (dialog != null && dialog.getOptionPanel() != null) {
+            dialog.getOptionPanel().clearOptions();
+        }
         if (dialog != null && dialog.getInteractionTarget() != null) {
             this.eventMarket = dialog.getInteractionTarget().getMarket();
         }
@@ -65,18 +71,7 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
         dialog.getTextPanel().addPara("He taps a fresh tactical slate. Red battle-lines illuminate the dark booth. \"The Kaplan has resurfaced under escort from heavy cruiser-weight hulls and carrier tenders. They've been striking Tichel Mercantile freight lanes and orbital staging yards, using the chaos to field-test a lethal new Ace Heavy Fighter wing.\"");
         dialog.getTextPanel().addPara("\"Admiralty is in a panic, but faction politics prevent an overt fleet mobilization. They have cleared me to raise the bounty to " + Misc.getWithDGS(REWARD) + " credits, backed with salvaged flak batteries and munitions. We need you to strike their main battle-line, scatter their cruiser screen, and drive the Kaplan back into the dark before they consolidate their hold over the shipping lanes.\"");
         
-        List<StarSystemAPI> systems = Global.getSector() != null ? Global.getSector().getStarSystems() : null;
-        if (systems != null) {
-            for (StarSystemAPI system : systems) {
-                if (system != null && !system.hasPulsar() && !system.getPlanets().isEmpty() && system.hasTag("theme_ruins")) {
-                    hideout = system.getCenter();
-                    break;
-                }
-            }
-            if (hideout == null && !systems.isEmpty() && systems.get(0) != null) {
-                hideout = systems.get(0).getCenter();
-            }
-        }
+        hideout = magellan_BountyUtils.pickSafeHideout();
 
         dialog.getOptionPanel().addOption("\"Send me the coordinates.\" (Accept - " + Misc.getWithDGS(REWARD) + " credits)", "ACCEPT");
         dialog.getOptionPanel().addOption("\"Find someone else.\" (Decline)", "DECLINE");
@@ -88,12 +83,15 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
                 ? Global.getSector().getCampaignUI().getCurrentInteractionDialog() : null;
         if (dialog == null) return;
         if ("ACCEPT".equals(optionData)) {
-            isAccepted = true;
-            spawnFleet();
-            if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
-                Global.getSector().getIntelManager().addIntel(this);
+            if (spawnFleet()) {
+                isAccepted = true;
+                if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
+                    Global.getSector().getIntelManager().addIntel(this);
+                }
+                dialog.getTextPanel().addPara("\"You're a true professional, Captain. That kind of dependability is scarce in this sector.\" Kiderra uploads the encrypted burn vectors to your ship's log. \"This battlefleet is heavily armored and led by veteran deck officers—do not underestimate their line cruisers.\" He pauses, his tone dropping even lower. \"And keep your sensors sharp. A rogue group this well-equipped didn't get here by stealing ration packs. Someone in the higher echelons is feeding them doctrine.\"");
+            } else {
+                dialog.getTextPanel().addPara("Kiderra curses under his breath as the encrypted vector fails to resolve. \"They've jumped again—we've lost the trace. We'll have to re-acquire them later, Captain.\"");
             }
-            dialog.getTextPanel().addPara("\"You're a true professional, Captain. That kind of dependability is scarce in this sector.\" Kiderra uploads the encrypted burn vectors to your ship's log. \"This battlefleet is heavily armored and led by veteran deck officers—do not underestimate their line cruisers.\" He pauses, his tone dropping even lower. \"And keep your sensors sharp. A rogue group this well-equipped didn't get here by stealing ration packs. Someone in the higher echelons is feeding them doctrine.\"");
             dialog.getOptionPanel().clearOptions();
             dialog.getOptionPanel().addOption("Leave", "LEAVE");
         } else {
@@ -108,8 +106,10 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
     @Override
     public boolean isAlwaysShow() { return false; }
     
-    private void spawnFleet() {
-        if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return;
+    protected boolean spawnFleet() {
+        if (hideout == null || hideout.getLocation() == null || hideout.getContainingLocation() == null) return false;
+        org.lwjgl.util.vector.Vector2f spawnPos = magellan_BountyUtils.computeSafeSpawnLocation(hideout);
+        if (spawnPos == null) return false;
         FleetParamsV3 params = new FleetParamsV3(
             null, 
             hideout.getLocationInHyperspace(), 
@@ -122,8 +122,10 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
         params.forceAllowPhaseShipsEtc = true;
         params.officerNumberBonus = 3;
         targetFleet = FleetFactoryV3.createFleet(params);
-        if (targetFleet == null || targetFleet.getFleetData() == null) return;
+        if (targetFleet == null || targetFleet.getFleetData() == null) return false;
         targetFleet.setName("Marauder Splinter");
+        targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+        Misc.makeLowRepImpact(targetFleet, "magellan_bounty");
         targetFleet.getFleetData().addFleetMember("magellan_carrier_marauder_custom");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
             targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("Kaplan");
@@ -143,17 +145,22 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
         targetFleet.getFleetData().addFleetMember("magellan_supportfrigate_pirate_std");
         targetFleet.getFleetData().addFleetMember("magellan_supportfrigate_pirate_std");
         
+        SectorEntityToken orbitAnchor = magellan_BountyUtils.getSafeOrbitAnchor(hideout, spawnPos);
+        hideout = orbitAnchor;
         hideout.getContainingLocation().addEntity(targetFleet);
-        targetFleet.setLocation(hideout.getLocation().x + 200f, hideout.getLocation().y + 200f);
-        targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, hideout, 1000f);
+        targetFleet.setLocation(spawnPos.x, spawnPos.y);
+        targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, orbitAnchor, 1000f);
         
+        playerEngaged = false;
         targetFleet.addEventListener(this);
+        return true;
     }
 
     @Override
     public void reportFleetDespawnedToListener(CampaignFleetAPI fleet, FleetDespawnReason reason, Object param) {
         if (isDone) return;
-        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE) {
+        boolean playerResponsible = magellan_BountyUtils.isPlayerResponsibleForDespawn(fleet, param, playerEngaged);
+        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE && playerResponsible) {
             isDone = true;
             if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
                 Global.getSector().getMemoryWithoutUpdate().set("$magellan_marauder2_done", true);
@@ -189,7 +196,11 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
     }
 
     @Override
-    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {}
+    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {
+        if (battle != null && battle.isPlayerInvolved() && !battle.onPlayerSide(fleet)) {
+            playerEngaged = true;
+        }
+    }
 
     @Override
     public String getName() {
@@ -213,7 +224,7 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounties");
+        return Global.getSettings().getSpriteName("intel", "system_bounty");
     }
 
     @Override
@@ -222,6 +233,9 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
     }
     @Override public String getBarEventId() { return "magellan_marauder2_bounty"; }
     @Override public void wasShownAtMarket(MarketAPI market) {}
-    @Override public boolean shouldRemoveEvent() { return isAccepted || isDone; }
+    @Override public boolean shouldRemoveEvent() {
+        return isAccepted || isDone || magellan_BountyUtils.isAnyMemoryFlagTrue(
+                "$magellan_marauder2_done", "magellan_marauder2_done", "$marauder_2", "$marauder_2_succeeded");
+    }
     @Override public boolean endWithContinue() { return false; }
 }

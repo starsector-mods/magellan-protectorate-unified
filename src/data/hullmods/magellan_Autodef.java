@@ -37,7 +37,7 @@ extends BaseHullMod {
         stats.getWeaponHealthBonus().modifyPercent(id, 100.0f);
         stats.getEngineHealthBonus().modifyPercent(id, 100.0f);
         stats.getZeroFluxSpeedBoost().modifyMult(id, 2.0f);
-        stats.getZeroFluxMinimumFluxLevel().modifyMult(id, 0.02f);
+        stats.getZeroFluxMinimumFluxLevel().modifyFlat(id, 0.02f);
         stats.getFighterWingRange().modifyMult(id, 0.5f);
         stats.getDynamic().getStat("dmod_effect_mult").modifyMult(id, DMOD_EFFECT_MULT);
         stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 0.5f);

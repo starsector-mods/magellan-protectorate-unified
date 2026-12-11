@@ -16,36 +16,46 @@ import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import org.lwjgl.util.vector.Vector2f;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements FleetEventListener {
     
     protected CampaignFleetAPI targetFleet;
+    protected List<CampaignFleetAPI> escortFleets = new ArrayList<>();
     protected SectorEntityToken hideout;
     protected boolean isDone = false;
+    protected boolean playerEngaged = false;
     protected SectorEntityToken debrisField;
     protected SectorEntityToken derelict;
     protected int REWARD = 150000;
 
     public magellan_HerdStampedeBounty() {
-        List<StarSystemAPI> systems = Global.getSector() != null ? Global.getSector().getStarSystems() : null;
-        if (systems != null) {
-            for (StarSystemAPI system : systems) {
-                if (system != null && !system.hasPulsar() && !system.getPlanets().isEmpty() && system.hasTag("theme_ruins")) {
-                    hideout = system.getCenter();
-                    break;
-                }
-            }
-            if (hideout == null && !systems.isEmpty() && systems.get(0) != null) {
-                hideout = systems.get(0).getCenter();
-            }
-        }
+        hideout = magellan_BountyUtils.pickSafeHideout();
     }
 
-    public void startEvent() {
-        if (hideout == null || hideout.getContainingLocation() == null || hideout.getLocation() == null) return;
+    public boolean startEvent() {
+        if (hideout == null || hideout.getContainingLocation() == null || hideout.getLocation() == null) return false;
         LocationAPI loc = hideout.getContainingLocation();
-        Vector2f spawnPos = new Vector2f(hideout.getLocation().x + 500f, hideout.getLocation().y + 500f);
+        Vector2f spawnPos = magellan_BountyUtils.computeSafeSpawnLocation(hideout);
+        if (spawnPos == null) return false;
+
+        // Spawn Main Fleet first to ensure spawn succeeds before adding entities/intel
+        Vector2f locInHyper = hideout.getLocationInHyperspace();
+        FleetParamsV3 paramsLarge = new FleetParamsV3(
+            null, 
+            locInHyper, 
+            "magellan_theherd", 
+            2.0f, 
+            "scavengerLarge", 
+            200f, 
+            0f, 0f, 0f, 0f, 0f, 0f
+        );
+        paramsLarge.forceAllowPhaseShipsEtc = true;
+        targetFleet = FleetFactoryV3.createFleet(paramsLarge);
+        if (targetFleet == null || targetFleet.getFleetData() == null) {
+            return false;
+        }
 
         // Spawn Derelict (using an orbital habitat for visual representation of a massive pristine derelict)
         derelict = loc.addCustomEntity(null, "Domain-era Derelict", "orbital_habitat", Factions.NEUTRAL);
@@ -64,36 +74,27 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             debrisField.setLocation(spawnPos.x, spawnPos.y);
         }
 
-        // Spawn Main Fleet
-        Vector2f locInHyper = hideout.getLocationInHyperspace();
-        FleetParamsV3 paramsLarge = new FleetParamsV3(
-            null, 
-            locInHyper, 
-            "magellan_theherd", 
-            2.0f, 
-            "scavengerLarge", 
-            200f, 
-            0f, 0f, 0f, 0f, 0f, 0f
-        );
-        paramsLarge.forceAllowPhaseShipsEtc = true;
-        targetFleet = FleetFactoryV3.createFleet(paramsLarge);
-        if (targetFleet != null && targetFleet.getFleetData() != null) {
-            targetFleet.setName("Herd Stampede Vanguard");
-            targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
-            Misc.makeLowRepImpact(targetFleet, "magellan_herdstampede_bounty");
-            targetFleet.getFleetData().addFleetMember("magellan_herdcarrier_std");
-            if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
-                targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
-            }
-            loc.addEntity(targetFleet);
-            targetFleet.setLocation(spawnPos.x, spawnPos.y);
-            if (derelict != null) {
-                targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, derelict, 1000f);
-            }
-            targetFleet.addEventListener(this);
+        targetFleet.setName("Herd Stampede Vanguard");
+        targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+        Misc.makeLowRepImpact(targetFleet, "magellan_bounty");
+        targetFleet.getFleetData().addFleetMember("magellan_herdcarrier_std");
+        if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
+            targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
         }
+        loc.addEntity(targetFleet);
+        targetFleet.setLocation(spawnPos.x, spawnPos.y);
+        SectorEntityToken orbitAnchor = derelict != null ? derelict : magellan_BountyUtils.getSafeOrbitAnchor(hideout, spawnPos);
+        hideout = orbitAnchor;
+        if (orbitAnchor != null) {
+            targetFleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, orbitAnchor, 1000f);
+        }
+        playerEngaged = false;
+        targetFleet.addEventListener(this);
 
         // Spawn Escorts
+        if (escortFleets == null) {
+            escortFleets = new ArrayList<>();
+        }
         for (int i = 0; i < 2; i++) {
             FleetParamsV3 paramsMed = new FleetParamsV3(
                 null, 
@@ -109,24 +110,40 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             if (escort != null) {
                 escort.setName("Herd Escort Flotilla");
                 escort.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
-                Misc.makeLowRepImpact(escort, "magellan_herdstampede_bounty");
+                Misc.makeLowRepImpact(escort, "magellan_bounty");
                 loc.addEntity(escort);
                 escort.setLocation(spawnPos.x, spawnPos.y);
-                if (targetFleet != null) {
-                    escort.addAssignment(FleetAssignment.ORBIT_PASSIVE, targetFleet, 1000f);
-                }
+                escort.addAssignment(FleetAssignment.ORBIT_PASSIVE, targetFleet, 1000f);
+                escortFleets.add(escort);
             }
         }
 
         if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
             Global.getSector().getIntelManager().addIntel(this);
         }
+        return true;
+    }
+
+    protected void cleanupEscorts() {
+        if (escortFleets == null) return;
+        for (CampaignFleetAPI escort : escortFleets) {
+            if (escort != null && escort.isAlive() && !escort.isDespawning()) {
+                if (escort.isInCurrentLocation() && escort.isVisibleToPlayerFleet()) {
+                    escort.clearAssignments();
+                    escort.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, escort, 3f, "retreating from the system");
+                } else {
+                    escort.despawn();
+                }
+            }
+        }
+        escortFleets.clear();
     }
 
     @Override
     public void reportFleetDespawnedToListener(CampaignFleetAPI fleet, FleetDespawnReason reason, Object param) {
         if (isDone) return;
-        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE) {
+        boolean playerResponsible = magellan_BountyUtils.isPlayerResponsibleForDespawn(fleet, param, playerEngaged);
+        if (reason == FleetDespawnReason.DESTROYED_BY_BATTLE && playerResponsible) {
             isDone = true;
             if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
                 Global.getSector().getMemoryWithoutUpdate().set("$magellan_herdstampede_done", true);
@@ -137,6 +154,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             if (Global.getSector() != null && Global.getSector().getCampaignUI() != null) {
                 Global.getSector().getCampaignUI().addMessage("The Herd Stampede Vanguard has been shattered. Earned " + Misc.getWithDGS(REWARD) + " credits.");
             }
+            cleanupEscorts();
             if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
                 Global.getSector().getIntelManager().removeIntel(this);
             }
@@ -145,6 +163,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             }
         } else {
             isDone = true;
+            cleanupEscorts();
             if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
                 Global.getSector().getIntelManager().removeIntel(this);
             }
@@ -160,7 +179,11 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
     }
 
     @Override
-    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {}
+    public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, BattleAPI battle) {
+        if (battle != null && battle.isPlayerInvolved() && !battle.onPlayerSide(fleet)) {
+            playerEngaged = true;
+        }
+    }
 
     @Override
     public String getName() {
@@ -184,7 +207,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("intel", "bounties");
+        return Global.getSettings().getSpriteName("intel", "system_bounty");
     }
 
     @Override

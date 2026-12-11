@@ -1,8 +1,8 @@
 {
     "goalVariant": true,
     "displayName": "Elite",
-    "fluxCapacitors": 8,
-    "fluxVents": 50,
+    "fluxCapacitors": 0,
+    "fluxVents": 47,
     "hullId": "magellan_battlecruiser_blackcollar",
     "hullMods": [
         "missleracks",

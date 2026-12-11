@@ -1,7 +1,8 @@
 {
     "plugins": {
         "MagellanBlockedHullmodDisplayScript": "data.hullmods.MagellanBlockedHullmodDisplayScript",
-        "magellan_LightInjector": "data.scripts.plugins.magellan_lightInjector"
+        "magellan_LightInjector": "data.scripts.plugins.magellan_lightInjector",
+        "MagellanTrailPlugin": "data.scripts.plugins.MagellanTrailPlugin"
     },
     "designTypeColors": {
         "Magellan": [
@@ -29,6 +30,12 @@
             255
         ],
         "Blackcollar Regiment": [
+            190,
+            190,
+            160,
+            255
+        ],
+        "Blackcollar Division": [
             190,
             190,
             160,
@@ -100,6 +107,12 @@
             0,
             255
         ],
+        "Unique Antique Magellan": [
+            255,
+            204,
+            0,
+            255
+        ],
         "Unique Leveller Magellan": [
             255,
             204,
@@ -130,6 +143,7 @@
             "magellan_distressbeacon_glow": "graphics/Magellan/stations/magellan_distressbeacon00glow.png"
         },
         "intel": {
+            "bounties": "graphics/icons/intel/bounties2.png",
             "magellan_exilebeacon_high": "graphics/Magellan/icons/intel/magellan_exilebeacon_high.png",
             "magellan_exilebeacon_medium": "graphics/Magellan/icons/intel/magellan_exilebeacon_medium.png",
             "magellan_exilebeacon_low": "graphics/Magellan/icons/intel/magellan_exilebeacon_low.png",
@@ -211,7 +225,6 @@
         "magellan_yellowtail_defense",
         "magellan_classicdesign",
         "magellan_classicdesign_b",
-        "magellan_engineering_civ",
         "magellan_noshield",
         "magellan_convertedbay",
         "magellan_classicshieldgen",

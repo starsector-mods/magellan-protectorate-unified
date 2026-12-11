@@ -5,6 +5,10 @@ import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.impl.campaign.procgen.NebulaEditor;
+import com.fs.starfarer.api.impl.campaign.terrain.BaseTiledTerrain;
+import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.world.AddMarketplace;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -17,7 +21,7 @@ public class TichelSystem {
         system.getLocation().set(-4000f, 31000f);
         system.setBackgroundTextureFilename("graphics/backgrounds/background4.jpg");
         
-        PlanetAPI star = system.initStar("tichel_star", "star_yellow", 600f, 0f, 0f, 400f);
+        PlanetAPI star = system.initStar("tichel_star", "star_yellow", 600f, -4000f, 31000f, 400f);
         system.setLightColor(new Color(255, 240, 200));
         
         // Add Terran Planet for the TMC Headquarters
@@ -51,8 +55,21 @@ public class TichelSystem {
         );
         
         system.autogenerateHyperspaceJumpPoints(true, true);
+        cleanup(system);
         
         system.addTag("theme_core");
         system.addTag("theme_core_populated");
+    }
+
+    private void cleanup(StarSystemAPI system) {
+        if (Misc.getHyperspaceTerrain() == null || !(Misc.getHyperspaceTerrain().getPlugin() instanceof HyperspaceTerrainPlugin)) {
+            return;
+        }
+        HyperspaceTerrainPlugin plugin = (HyperspaceTerrainPlugin) Misc.getHyperspaceTerrain().getPlugin();
+        NebulaEditor editor = new NebulaEditor((BaseTiledTerrain) plugin);
+        float minRadius = plugin.getTileSize() * 2.0f;
+        float radius = system.getMaxRadiusInHyperspace();
+        editor.clearArc(system.getLocation().x, system.getLocation().y, 0.0f, radius + minRadius * 0.5f, 0.0f, 360.0f);
+        editor.clearArc(system.getLocation().x, system.getLocation().y, 0.0f, radius + minRadius, 0.0f, 360.0f, 0.25f);
     }
 }

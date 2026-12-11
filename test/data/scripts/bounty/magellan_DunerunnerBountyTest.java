@@ -73,7 +73,7 @@ public class magellan_DunerunnerBountyTest {
 
     @Test
     public void shouldShowAtMarket_WhenDone_ReturnsFalse() {
-        when(memoryMock.getBoolean("magellan_dunerunner_done")).thenReturn(true);
+        when(memoryMock.getBoolean("$magellan_dunerunner_done")).thenReturn(true);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
@@ -105,7 +105,10 @@ public class magellan_DunerunnerBountyTest {
         com.fs.starfarer.api.campaign.CampaignUIAPI uiMock = mock(com.fs.starfarer.api.campaign.CampaignUIAPI.class);
         com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
         com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
 
+        when(battleMock.isPlayerInvolved()).thenReturn(true);
+        when(battleMock.onPlayerSide(targetFleetMock)).thenReturn(false);
         when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
         when(playerFleetMock.getCargo()).thenReturn(cargoMock);
         when(cargoMock.getCredits()).thenReturn(creditsMock);
@@ -114,9 +117,34 @@ public class magellan_DunerunnerBountyTest {
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
 
-            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, null);
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
+            verify(memoryMock).set("$magellan_dunerunner_done", true);
             verify(cargoMock).addSpecial(any(com.fs.starfarer.api.campaign.SpecialItemData.class), eq(1.0f));
+            verify(intelMock).removeIntel(bounty);
+        }
+    }
+
+    @Test
+    public void reportFleetDespawned_NonPlayerBattle_DoesNotReward() {
+        com.fs.starfarer.api.campaign.CampaignFleetAPI playerFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.CargoAPI cargoMock = mock(com.fs.starfarer.api.campaign.CargoAPI.class);
+        com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
+        com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
+
+        when(battleMock.isPlayerInvolved()).thenReturn(false);
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
+        when(playerFleetMock.getCargo()).thenReturn(cargoMock);
+        when(sectorMock.getIntelManager()).thenReturn(intelMock);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
+
+            verify(memoryMock, never()).set(eq("$magellan_dunerunner_done"), eq(true));
+            verify(cargoMock, never()).addSpecial(any(), anyFloat());
             verify(intelMock).removeIntel(bounty);
         }
     }
@@ -163,6 +191,7 @@ public class magellan_DunerunnerBountyTest {
             verify(tooltipMock, atLeastOnce()).addPara(anyString(), anyFloat());
 
             org.junit.jupiter.api.Assertions.assertEquals("test_sprite", bounty.getIcon());
+            verify(settingsMock).getSpriteName("intel", "system_bounty");
             org.junit.jupiter.api.Assertions.assertEquals(hideoutMock, bounty.getMapLocation(null));
         }
     }

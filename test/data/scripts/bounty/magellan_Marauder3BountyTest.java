@@ -109,25 +109,36 @@ public class magellan_Marauder3BountyTest {
         com.fs.starfarer.api.campaign.CampaignUIAPI uiMock = mock(com.fs.starfarer.api.campaign.CampaignUIAPI.class);
         com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
         com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
         
         // Needed for rulecmd calls and rewards
         com.fs.starfarer.api.SettingsAPI settingsMock = mock(com.fs.starfarer.api.SettingsAPI.class);
         com.fs.starfarer.api.combat.ShipHullSpecAPI hullSpecMock = mock(com.fs.starfarer.api.combat.ShipHullSpecAPI.class);
-        com.fs.starfarer.api.campaign.FactionAPI factionMock = mock(com.fs.starfarer.api.campaign.FactionAPI.class);
+        com.fs.starfarer.api.campaign.FactionAPI protectorateMock = mock(com.fs.starfarer.api.campaign.FactionAPI.class);
+        com.fs.starfarer.api.campaign.FactionAPI blackcollarMock = mock(com.fs.starfarer.api.campaign.FactionAPI.class);
         com.fs.starfarer.api.FactoryAPI factoryMock = mock(com.fs.starfarer.api.FactoryAPI.class);
         com.fs.starfarer.api.characters.PersonAPI personMock = mock(com.fs.starfarer.api.characters.PersonAPI.class);
         com.fs.starfarer.api.characters.RelationshipAPI relationshipMock = mock(com.fs.starfarer.api.characters.RelationshipAPI.class);
         org.apache.log4j.Logger loggerMock = mock(org.apache.log4j.Logger.class);
         com.fs.starfarer.api.fleet.FleetMemberAPI kaplanMock = mock(com.fs.starfarer.api.fleet.FleetMemberAPI.class);
 
+        when(battleMock.isPlayerInvolved()).thenReturn(true);
+        when(battleMock.onPlayerSide(targetFleetMock)).thenReturn(false);
         when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
         when(playerFleetMock.getCargo()).thenReturn(cargoMock);
         when(playerFleetMock.getFleetData()).thenReturn(fleetDataMock);
+        when(fleetDataMock.getMembersListCopy()).thenReturn(java.util.Collections.emptyList());
         when(cargoMock.getCredits()).thenReturn(creditsMock);
         when(sectorMock.getCampaignUI()).thenReturn(uiMock);
         when(sectorMock.getIntelManager()).thenReturn(intelMock);
         when(settingsMock.getHullSpec(anyString())).thenReturn(hullSpecMock);
-        when(sectorMock.getFaction(anyString())).thenReturn(factionMock);
+        when(settingsMock.getSpriteName("characters", "tai_corlan")).thenReturn("tai_corlan_portrait");
+        java.util.Set<String> protectorateKnownShips = new java.util.HashSet<>();
+        java.util.Set<String> blackcollarKnownShips = new java.util.HashSet<>();
+        when(protectorateMock.getKnownShips()).thenReturn(protectorateKnownShips);
+        when(blackcollarMock.getKnownShips()).thenReturn(blackcollarKnownShips);
+        when(sectorMock.getFaction("magellan_protectorate")).thenReturn(protectorateMock);
+        when(sectorMock.getFaction("magellan_blackcollar")).thenReturn(blackcollarMock);
         when(factoryMock.createPerson()).thenReturn(personMock);
         when(factoryMock.createFleetMember(any(com.fs.starfarer.api.fleet.FleetMemberType.class), anyString())).thenReturn(kaplanMock);
         when(personMock.getStats()).thenReturn(mock(com.fs.starfarer.api.characters.MutableCharacterStatsAPI.class));
@@ -141,12 +152,36 @@ public class magellan_Marauder3BountyTest {
             globalMock.when(Global::getFactory).thenReturn(factoryMock);
             globalMock.when(() -> Global.getLogger(any(Class.class))).thenReturn(loggerMock);
 
-            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, null);
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
             verify(memoryMock).set("$magellan_marauder3_done", true);
             verify(cargoMock).addCrew(1500);
             verify(fleetDataMock).addFleetMember(kaplanMock);
+            verify(personMock).setFaction(com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER);
+            verify(personMock).setPortraitSprite("tai_corlan_portrait");
             verify(fleetDataMock).addOfficer(personMock);
+            assertTrue(protectorateKnownShips.contains("magellan_carrier_blackcollar"));
+            assertTrue(blackcollarKnownShips.contains("magellan_carrier_blackcollar"));
+            verify(protectorateMock).addPriorityShip("magellan_carrier_blackcollar");
+            verify(blackcollarMock).addPriorityShip("magellan_carrier_blackcollar");
+        }
+    }
+
+    @Test
+    public void reportFleetDespawned_NonPlayerBattle_DoesNotSetDoneFlag() {
+        com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
+        com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
+        when(battleMock.isPlayerInvolved()).thenReturn(false);
+        when(sectorMock.getIntelManager()).thenReturn(intelMock);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
+
+            verify(memoryMock, never()).set(eq("$magellan_marauder3_done"), eq(true));
+            verify(intelMock).removeIntel(bounty);
         }
     }
 
@@ -193,6 +228,7 @@ public class magellan_Marauder3BountyTest {
             verify(tooltipMock, atLeastOnce()).addPara(anyString(), anyFloat());
 
             org.junit.jupiter.api.Assertions.assertEquals("test_sprite", bounty.getIcon());
+            verify(settingsMock).getSpriteName("intel", "system_bounty");
             org.junit.jupiter.api.Assertions.assertEquals(hideoutMock, bounty.getMapLocation(null));
         }
     }

@@ -100,6 +100,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
     protected List<CampaignFleetAPI> activeFleets = new ArrayList<>();
     protected Random random = new Random();
     protected float logisticsDecayAccum = 0f;
+    protected transient boolean pendingRepopulate = false;
 
     public static magellan_LevellerInsurgencyManager getInstance() {
         if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) {
@@ -134,10 +135,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
         if (this.random == null) {
             this.random = new Random();
         }
-        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
-            Global.getSector().getMemoryWithoutUpdate().set(KEY, this);
-        }
-        repopulateActiveFleetsFromSector();
+        this.pendingRepopulate = true;
         return this;
     }
 
@@ -203,10 +201,10 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
         SectorEntityToken station = getRosebriarStation();
         if (station == null) return false;
         MarketAPI market = station.getMarket();
-        if (market != null) {
-            if (market.hasCondition(Conditions.DECIVILIZED) || market.hasCondition("decivilized")) return false;
-            if (!market.isInEconomy()) return false;
-        }
+        if (market == null) return false;
+        if (!magellan_Factions.MG_LEVELLERS.equals(market.getFactionId())) return false;
+        if (market.hasCondition(Conditions.DECIVILIZED) || market.hasCondition("decivilized")) return false;
+        if (!market.isInEconomy()) return false;
         return true;
     }
 
@@ -528,12 +526,15 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
 
         Industry military = null;
         for (Industry ind : industries) {
-            if (ind == null) continue;
+            if (ind == null || !ind.canBeDisrupted()) continue;
             String indId = ind.getId();
             if (Industries.MILITARYBASE.equals(indId)
                     || Industries.HIGHCOMMAND.equals(indId)
                     || Industries.PATROLHQ.equals(indId)
-                    || Industries.HEAVYINDUSTRY.equals(indId)) {
+                    || Industries.HEAVYINDUSTRY.equals(indId)
+                    || "magellan_fleethq".equals(indId)
+                    || "magellan_startigerhq".equals(indId)
+                    || "magellan_tichelhq".equals(indId)) {
                 military = ind;
                 break;
             }
@@ -552,7 +553,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
 
         Industry chosen = null;
         for (Industry ind : industries) {
-            if (ind == null) continue;
+            if (ind == null || !ind.canBeDisrupted()) continue;
             String indId = ind.getId();
             if (Industries.SPACEPORT.equals(indId)
                     || Industries.MEGAPORT.equals(indId)
@@ -560,6 +561,9 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
                     || Industries.MILITARYBASE.equals(indId)
                     || Industries.HIGHCOMMAND.equals(indId)
                     || Industries.PATROLHQ.equals(indId)
+                    || "magellan_fleethq".equals(indId)
+                    || "magellan_startigerhq".equals(indId)
+                    || "magellan_tichelhq".equals(indId)
                     || Industries.MINING.equals(indId)
                     || Industries.REFINING.equals(indId)
                     || Industries.FUELPROD.equals(indId)) {
@@ -568,7 +572,12 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
             }
         }
         if (chosen == null) {
-            chosen = industries.get(0);
+            for (Industry ind : industries) {
+                if (ind != null && ind.canBeDisrupted()) {
+                    chosen = ind;
+                    break;
+                }
+            }
         }
         if (chosen != null) {
             float duration = 15f + (float) Math.random() * 15f;
@@ -662,6 +671,15 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
     @Override
     public void advance(float amount) {
         if (Global.getSector() == null || Global.getSector().isPaused()) return;
+
+        if (Global.getSector().getMemoryWithoutUpdate() != null
+                && Global.getSector().getMemoryWithoutUpdate().get(KEY) != this) {
+            Global.getSector().getMemoryWithoutUpdate().set(KEY, this);
+        }
+        if (pendingRepopulate) {
+            pendingRepopulate = false;
+            repopulateActiveFleetsFromSector();
+        }
 
         cleanActiveFleets();
 

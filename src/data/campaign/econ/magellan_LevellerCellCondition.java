@@ -109,8 +109,9 @@ public class magellan_LevellerCellCondition extends BaseMarketConditionPlugin {
         if (market == null) return false;
         boolean hasMilitary = market.hasFunctionalIndustry(Industries.MILITARYBASE) ||
                              market.hasFunctionalIndustry(Industries.HIGHCOMMAND) ||
-                             market.hasIndustry(Industries.MILITARYBASE) ||
-                             market.hasIndustry(Industries.HIGHCOMMAND);
+                             market.hasFunctionalIndustry("magellan_fleethq") ||
+                             market.hasFunctionalIndustry("magellan_startigerhq") ||
+                             market.hasFunctionalIndustry("magellan_tichelhq");
         boolean highStability = market.getStabilityValue() >= SUPPRESSION_STABILITY_THRESHOLD;
         return hasMilitary || highStability;
     }

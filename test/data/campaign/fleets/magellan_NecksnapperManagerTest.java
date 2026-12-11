@@ -1,15 +1,24 @@
 package data.campaign.fleets;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.BattleAPI;
+import com.fs.starfarer.api.campaign.CampaignClockAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.FactionAPI;
+import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.util.Misc;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -100,5 +109,96 @@ public class magellan_NecksnapperManagerTest {
 
         when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(true);
         assertTrue(magellan_NecksnapperManager.isUnderCooldown());
+    }
+
+    @Test
+    public void testReportBattleFinished_UsesDestroyedFPAndSubfactions() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI playerFleet = mock(CampaignFleetAPI.class);
+        CampaignFleetAPI enemyFleet = mock(CampaignFleetAPI.class);
+        FactionAPI blackcollarFaction = mock(FactionAPI.class);
+        FleetDataAPI enemyData = mock(FleetDataAPI.class);
+        FleetMemberAPI lostCruiser = mock(FleetMemberAPI.class);
+        FleetMemberAPI survivingFrigate = mock(FleetMemberAPI.class);
+        BattleAPI battle = mock(BattleAPI.class);
+
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleet);
+        when(battle.isPlayerInvolved()).thenReturn(true);
+        when(battle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(battle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(enemyFleet));
+
+        when(enemyFleet.getFaction()).thenReturn(blackcollarFaction);
+        when(blackcollarFaction.getId()).thenReturn("magellan_blackcollar");
+        when(enemyFleet.getFleetData()).thenReturn(enemyData);
+        when(enemyFleet.getFleetPoints()).thenReturn(999); // Surviving FP must NOT be used
+        when(lostCruiser.getFleetPointCost()).thenReturn(20);
+        when(survivingFrigate.getFleetPointCost()).thenReturn(5);
+        when(enemyData.getSnapshot()).thenReturn(new ArrayList<>(Arrays.asList(lostCruiser, survivingFrigate)));
+        when(enemyData.getMembersListCopy()).thenReturn(Collections.singletonList(survivingFrigate));
+
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(0f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+
+        manager.reportBattleFinished(playerFleet, battle);
+
+        // 20 destroyed FP * 1.0 involvement * 0.5 = 10f threat
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(10f));
+        verify(memoryMock).set(eq("$magellan_necksnapper_discovered"), eq(true));
+    }
+
+    @Test
+    public void testReportBattleFinished_IgnoresNonPlayerBattleAndCooldown() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI winner = mock(CampaignFleetAPI.class);
+        BattleAPI nonPlayerBattle = mock(BattleAPI.class);
+        when(nonPlayerBattle.isPlayerInvolved()).thenReturn(false);
+
+        clearInvocations(memoryMock);
+        manager.reportBattleFinished(winner, nonPlayerBattle);
+        verify(memoryMock, never()).set(eq(magellan_NecksnapperManager.KEY), anyFloat());
+
+        // During ceasefire cooldown, threat accrual is ignored
+        BattleAPI playerBattle = mock(BattleAPI.class);
+        CampaignFleetAPI enemyFleet = mock(CampaignFleetAPI.class);
+        FactionAPI startigersFaction = mock(FactionAPI.class);
+        FleetDataAPI enemyData = mock(FleetDataAPI.class);
+        FleetMemberAPI lostShip = mock(FleetMemberAPI.class);
+
+        when(playerBattle.isPlayerInvolved()).thenReturn(true);
+        when(playerBattle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(playerBattle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(enemyFleet));
+        when(enemyFleet.getFaction()).thenReturn(startigersFaction);
+        when(startigersFaction.getId()).thenReturn("magellan_startigers");
+        when(enemyFleet.getFleetData()).thenReturn(enemyData);
+        when(lostShip.getFleetPointCost()).thenReturn(40);
+        when(enemyData.getSnapshot()).thenReturn(new ArrayList<>(Collections.singletonList(lostShip)));
+        when(enemyData.getMembersListCopy()).thenReturn(Collections.emptyList());
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(true);
+
+        manager.reportBattleFinished(winner, playerBattle);
+        verify(memoryMock, never()).set(eq(magellan_NecksnapperManager.KEY), anyFloat());
+    }
+
+    @Test
+    public void testReadResolve_DoesNotCallSectorAndCooldownExpiryDoesNotWipeThreat() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+        clearInvocations(sectorMock, memoryMock);
+
+        assertSame(manager, manager.readResolve());
+        verifyNoInteractions(sectorMock);
+
+        CampaignClockAPI clockMock = mock(CampaignClockAPI.class);
+        when(sectorMock.getClock()).thenReturn(clockMock);
+        when(sectorMock.isPaused()).thenReturn(false);
+        when(clockMock.convertToDays(anyFloat())).thenReturn(2f);
+        when(memoryMock.get(magellan_NecksnapperManager.MANAGER_KEY)).thenReturn(manager);
+        when(memoryMock.getFloat(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(1f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(true);
+
+        manager.advance(2f);
+        verify(memoryMock).unset(magellan_NecksnapperManager.COOLDOWN_KEY);
+        verify(memoryMock, never()).set(eq(magellan_NecksnapperManager.KEY), eq(0f));
     }
 }

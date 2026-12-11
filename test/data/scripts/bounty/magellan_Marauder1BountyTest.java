@@ -130,7 +130,10 @@ public class magellan_Marauder1BountyTest {
         com.fs.starfarer.api.campaign.CampaignUIAPI uiMock = mock(com.fs.starfarer.api.campaign.CampaignUIAPI.class);
         com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
         com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
 
+        when(battleMock.isPlayerInvolved()).thenReturn(true);
+        when(battleMock.onPlayerSide(targetFleetMock)).thenReturn(false);
         when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
         when(playerFleetMock.getCargo()).thenReturn(cargoMock);
         when(cargoMock.getCredits()).thenReturn(creditsMock);
@@ -141,13 +144,31 @@ public class magellan_Marauder1BountyTest {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
 
-            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, null);
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
             verify(memoryMock).set("$magellan_marauder1_done", true);
             verify(creditsMock).add(100000f);
             verify(cargoMock).addWeapons("magellan_fuelrod_gun", 2);
             verify(intelMock).removeIntel(bounty);
             verify(targetFleetMock).removeEventListener(bounty);
+        }
+    }
+
+    @Test
+    public void reportFleetDespawned_NonPlayerBattle_DoesNotCompleteQuest() {
+        com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
+        com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
+        when(battleMock.isPlayerInvolved()).thenReturn(false);
+        when(sectorMock.getIntelManager()).thenReturn(intelMock);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
+
+            verify(memoryMock, never()).set(anyString(), anyBoolean());
+            verify(intelMock).removeIntel(bounty);
         }
     }
 
@@ -230,6 +251,7 @@ public class magellan_Marauder1BountyTest {
             verify(tooltipMock, atLeastOnce()).addPara(anyString(), anyFloat());
 
             org.junit.jupiter.api.Assertions.assertEquals("test_sprite", bounty.getIcon());
+            verify(settingsMock).getSpriteName("intel", "system_bounty");
             org.junit.jupiter.api.Assertions.assertEquals(hideoutMock, bounty.getMapLocation(null));
         }
     }

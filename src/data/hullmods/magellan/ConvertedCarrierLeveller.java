@@ -67,12 +67,6 @@ public class ConvertedCarrierLeveller extends BaseHullMod {
         if (stats.getCargoMod() != null) {
             stats.getCargoMod().modifyFlat(id, -cargoPen);
         }
-
-        if (stats.getVariant() != null) {
-            for (String blocked : BLOCKED_HULLMODS) {
-                stats.getVariant().getHullMods().remove(blocked);
-            }
-        }
     }
 
     @Override

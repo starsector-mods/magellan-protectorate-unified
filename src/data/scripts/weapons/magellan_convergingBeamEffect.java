@@ -20,7 +20,7 @@ implements EveryFrameWeaponEffectPlugin {
         Vector2f offsetToSet;
         float angleToSet;
         int i;
-        if (engine.isPaused() || weapon == null) {
+        if (engine == null || engine.isPaused() || weapon == null || weapon.getSpec() == null) {
             return;
         }
         weapon.ensureClonedSpec();
@@ -48,28 +48,25 @@ implements EveryFrameWeaponEffectPlugin {
         }
         for (i = 0; i < weapon.getSpec().getHardpointAngleOffsets().size() - startMod; ++i) {
             angleToSet = (float)Math.sin((double)this.counter + (double)(i * 2) * Math.PI / (double)(weapon.getSpec().getHardpointAngleOffsets().size() - startMod));
-            if (physicalOffset) {
+            if (physicalOffset && i < weapon.getSpec().getHardpointFireOffsets().size()) {
                 offsetToSet = (Vector2f)weapon.getSpec().getHardpointFireOffsets().get(i);
-                offsetToSet.y = angleToSet * 4.0f;
-                weapon.getSpec().getHardpointFireOffsets().set(i, offsetToSet);
+                weapon.getSpec().getHardpointFireOffsets().set(i, new Vector2f(offsetToSet.x, angleToSet * 4.0f));
             }
             weapon.getSpec().getHardpointAngleOffsets().set(i, Float.valueOf(angleToSet *= angleMin * weapon.getChargeLevel() + angleMax * (1.0f - weapon.getChargeLevel())));
         }
         for (i = 0; i < weapon.getSpec().getHiddenAngleOffsets().size() - startMod; ++i) {
             angleToSet = (float)Math.sin((double)this.counter + (double)(i * 2) * Math.PI / (double)(weapon.getSpec().getHiddenAngleOffsets().size() - startMod));
-            if (physicalOffset) {
+            if (physicalOffset && i < weapon.getSpec().getHiddenFireOffsets().size()) {
                 offsetToSet = (Vector2f)weapon.getSpec().getHiddenFireOffsets().get(i);
-                offsetToSet.y = angleToSet * 4.0f;
-                weapon.getSpec().getHiddenFireOffsets().set(i, offsetToSet);
+                weapon.getSpec().getHiddenFireOffsets().set(i, new Vector2f(offsetToSet.x, angleToSet * 4.0f));
             }
             weapon.getSpec().getHiddenAngleOffsets().set(i, Float.valueOf(angleToSet *= angleMin * weapon.getChargeLevel() + angleMax * (1.0f - weapon.getChargeLevel())));
         }
         for (i = 0; i < weapon.getSpec().getTurretAngleOffsets().size() - startMod; ++i) {
             angleToSet = (float)Math.sin((double)this.counter + (double)(i * 2) * Math.PI / (double)(weapon.getSpec().getTurretAngleOffsets().size() - startMod));
-            if (physicalOffset) {
+            if (physicalOffset && i < weapon.getSpec().getTurretFireOffsets().size()) {
                 offsetToSet = (Vector2f)weapon.getSpec().getTurretFireOffsets().get(i);
-                offsetToSet.y = angleToSet * 4.0f;
-                weapon.getSpec().getTurretFireOffsets().set(i, offsetToSet);
+                weapon.getSpec().getTurretFireOffsets().set(i, new Vector2f(offsetToSet.x, angleToSet * 4.0f));
             }
             weapon.getSpec().getTurretAngleOffsets().set(i, Float.valueOf(angleToSet *= angleMin * weapon.getChargeLevel() + angleMax * (1.0f - weapon.getChargeLevel())));
         }

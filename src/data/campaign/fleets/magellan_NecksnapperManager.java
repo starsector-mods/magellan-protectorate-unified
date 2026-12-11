@@ -14,6 +14,7 @@ import org.lwjgl.util.vector.Vector2f;
 public class magellan_NecksnapperManager extends BaseCampaignEventListener implements EveryFrameScript {
 
     public static final String KEY = "$magellan_threat_level";
+    public static final String MANAGER_KEY = "$magellan_necksnapper_manager";
     public static final String HUNTER_FLEET_KEY = "$magellan_necksnapper_hunter_fleet";
     public static final String COOLDOWN_KEY = "$magellan_necksnapper_cooldown";
     public static final float PASSIVE_DECAY_PER_DAY = 0.5f;
@@ -21,20 +22,13 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
     private float updateTimer = 0f;
 
     public magellan_NecksnapperManager() {
-        super(true); // Registers as event listener if we use the default constructor
+        super(true); // Registers as persistent CampaignEventListener
+        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
+            Global.getSector().getMemoryWithoutUpdate().set(MANAGER_KEY, this);
+        }
     }
 
     protected Object readResolve() {
-        // Re-initialize transient fields after deserialization
-        if (Global.getSector() != null) {
-            if (Global.getSector().getListenerManager() != null) {
-                if (!Global.getSector().getListenerManager().hasListener(this)) {
-                    Global.getSector().getListenerManager().addListener(this);
-                }
-            } else {
-                Global.getSector().addListener(this);
-            }
-        }
         return this;
     }
 
@@ -51,6 +45,9 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
     @Override
     public void advance(float amount) {
         if (Global.getSector() == null || Global.getSector().getClock() == null || Global.getSector().getMemoryWithoutUpdate() == null || Global.getSector().isPaused()) return;
+        if (Global.getSector().getMemoryWithoutUpdate().get(MANAGER_KEY) != this) {
+            Global.getSector().getMemoryWithoutUpdate().set(MANAGER_KEY, this);
+        }
         float days = Global.getSector().getClock().convertToDays(amount);
         
         // Cooldown tick
@@ -59,7 +56,6 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
             cooldown -= days;
             if (cooldown <= 0) {
                 Global.getSector().getMemoryWithoutUpdate().unset(COOLDOWN_KEY);
-                Global.getSector().getMemoryWithoutUpdate().set(KEY, 0f); // reset threat
             } else {
                 Global.getSector().getMemoryWithoutUpdate().set(COOLDOWN_KEY, cooldown);
             }
@@ -258,49 +254,81 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         Global.getSector().getMemoryWithoutUpdate().set(HUNTER_FLEET_KEY, hunter);
     }
     
+    private static boolean isMagellanThreatFaction(String factionId) {
+        return "magellan_protectorate".equals(factionId)
+                || "magellan_yellowtail".equals(factionId)
+                || "magellan_blackcollar".equals(factionId)
+                || "magellan_startigers".equals(factionId);
+    }
+
     @Override
     public void reportBattleFinished(CampaignFleetAPI primaryWinner, BattleAPI battle) {
-        if (!battle.isPlayerInvolved()) return;
+        if (battle == null || !battle.isPlayerInvolved()) return;
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return;
         
         CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
-        boolean playerWon = primaryWinner == playerFleet || battle.getPlayerSide().contains(primaryWinner);
+        boolean playerWon = primaryWinner == playerFleet
+                || (battle.getPlayerSide() != null && battle.getPlayerSide().contains(primaryWinner));
+        float involvement = battle.getPlayerInvolvementFraction();
+        boolean underCooldown = isUnderCooldown();
         
         float threatIncrease = 0f;
         boolean hunterDefeated = false;
         int defeatedStage = 1;
         
-        for (CampaignFleetAPI fleet : battle.getNonPlayerSideSnapshot()) {
-            if (fleet == null) continue;
-            if (fleet.getMemoryWithoutUpdate().is("$magellan_necksnapper_fleet", true)) {
-                if (!fleet.isAlive() || fleet.isEmpty()) {
-                    hunterDefeated = true;
-                    defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
-                    if (defeatedStage <= 0) {
-                        float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
-                        defeatedStage = (currentT >= 300) ? 3 : ((currentT >= 200) ? 2 : 1);
+        if (battle.getNonPlayerSideSnapshot() != null) {
+            for (CampaignFleetAPI fleet : battle.getNonPlayerSideSnapshot()) {
+                if (fleet == null) continue;
+                boolean isHunter = fleet.getMemoryWithoutUpdate() != null
+                        && fleet.getMemoryWithoutUpdate().is("$magellan_necksnapper_fleet", true);
+                if (isHunter) {
+                    boolean eliminated = !fleet.isAlive()
+                            || fleet.isEmpty()
+                            || (fleet.getFleetData() != null && fleet.getFleetData().getMembersListCopy().isEmpty());
+                    if (eliminated) {
+                        hunterDefeated = true;
+                        defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
+                        if (defeatedStage <= 0) {
+                            float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
+                            defeatedStage = (currentT >= 300) ? 3 : ((currentT >= 200) ? 2 : 1);
+                        }
                     }
-                }
-            } else {
-                if (fleet.getFaction() == null) continue;
-                String faction = fleet.getFaction().getId();
-                if ("magellan_yellowtail".equals(faction) || "magellan_protectorate".equals(faction)) {
-                    threatIncrease += fleet.getFleetPoints() * 0.5f;
+                } else if (!underCooldown && involvement > 0f) {
+                    if (fleet.getFaction() == null) continue;
+                    String faction = fleet.getFaction().getId();
+                    if (isMagellanThreatFaction(faction)) {
+                        float fpDestroyed = 0f;
+                        if (fleet.getFleetData() != null && fleet.getFleetData().getSnapshot() != null) {
+                            for (FleetMemberAPI loss : Misc.getSnapshotMembersLost(fleet)) {
+                                if (loss != null) {
+                                    fpDestroyed += loss.getFleetPointCost();
+                                }
+                            }
+                        }
+                        if (fpDestroyed > 0f) {
+                            threatIncrease += fpDestroyed * involvement * 0.5f;
+                        }
+                    }
                 }
             }
         }
         
         float threat = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
         
-        if (hunterDefeated && playerWon) {
+        if (hunterDefeated && playerWon && involvement > 0f) {
             grantEscalationRewards(playerFleet, defeatedStage);
+            Global.getSector().getMemoryWithoutUpdate().unset(HUNTER_FLEET_KEY);
             if (threat >= 300) {
                 Global.getSector().getMemoryWithoutUpdate().set(COOLDOWN_KEY, 180f);
-            } else {
+                Global.getSector().getMemoryWithoutUpdate().set(KEY, 0f);
+                threatIncrease = 0f;
+                underCooldown = true;
+            } else if (!underCooldown) {
                 threatIncrease += 100f;
             }
         }
         
-        if (threatIncrease > 0) {
+        if (!underCooldown && threatIncrease > 0f) {
             threat += threatIncrease;
             Global.getSector().getMemoryWithoutUpdate().set("$magellan_necksnapper_discovered", true);
             Global.getSector().getMemoryWithoutUpdate().set(KEY, threat);

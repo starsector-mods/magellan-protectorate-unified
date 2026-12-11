@@ -134,6 +134,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     private float tempGauge = 0f;
     private HullSize tempSize = HullSize.FRIGATE;
     private boolean unbugify = false;
+    private String lastModId = null;
     private final IntervalUtil interval = new IntervalUtil(TICK_TIME, TICK_TIME);
 
     /**
@@ -146,22 +147,32 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
     @Override
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
-        final ShipAPI ship = (ShipAPI) stats.getEntity();
-        if (ship == null) {
+        if (stats == null) {
+            return;
+        }
+        final ShipAPI ship = (stats.getEntity() instanceof ShipAPI) ? (ShipAPI) stats.getEntity() : null;
+        if (ship == null || !ship.isAlive() || ship.isHulk()) {
+            unapply(stats, id);
+            return;
+        }
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null) {
             return;
         }
 
-        boolean player = false;
-        player = ship == Global.getCombatEngine().getPlayerShip();
+        final String modId = id + "_" + ship.getId();
+        lastModId = modId;
 
-        Object data = Global.getCombatEngine().getCustomData().get(DATA_KEY_ID + ship.getId());
+        boolean player = ship == engine.getPlayerShip();
+
+        Object data = engine.getCustomData().get(DATA_KEY_ID + ship.getId());
         OverdriveData odData = null;
         if (data instanceof OverdriveData) {
             odData = (OverdriveData) data;
         }
         if ((odData == null) || (STATEKEY != odData.stateKey)) {
             odData = new OverdriveData(STATEKEY);
-            Global.getCombatEngine().getCustomData().put(DATA_KEY_ID + ship.getId(), odData);
+            engine.getCustomData().put(DATA_KEY_ID + ship.getId(), odData);
             odData.gauge = 1f;
             totalPeakTimeLoss = 0f;
         }
@@ -209,11 +220,11 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         ship.getSystem().setCooldown(Math.max(0f, shenUtils.lerp(COOLDOWN_MAX * (float) Math.sqrt(effectOverlevel), COOLDOWN_MIN, odData.gauge)));
 
         // static effects
-        stats.getBeamPDWeaponRangeBonus().modifyPercent(id, -PD_MINUS * effectLevel);
-        stats.getNonBeamPDWeaponRangeBonus().modifyPercent(id, -PD_MINUS * effectLevel);
+        stats.getBeamPDWeaponRangeBonus().modifyPercent(modId, -PD_MINUS * effectLevel);
+        stats.getNonBeamPDWeaponRangeBonus().modifyPercent(modId, -PD_MINUS * effectLevel);
 
-        stats.getEnergyWeaponDamageMult().modifyPercent(id,ENERGY_DMG_BONUS * effectLevel);
-        stats.getBallisticRoFMult().modifyPercent(id,BALLISTIC_ROF * effectLevel);
+        stats.getEnergyWeaponDamageMult().modifyPercent(modId, ENERGY_DMG_BONUS * effectLevel);
+        stats.getBallisticRoFMult().modifyPercent(modId, BALLISTIC_ROF * effectLevel);
 
         /*
          * dynamic effects
@@ -228,58 +239,58 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             RANGE_MULT = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
         }
 
-        stats.getBallisticWeaponRangeBonus().modifyPercent(id,RANGE_MULT);
-        stats.getEnergyWeaponRangeBonus().modifyPercent(id,RANGE_MULT);
+        stats.getBallisticWeaponRangeBonus().modifyPercent(modId, RANGE_MULT);
+        stats.getEnergyWeaponRangeBonus().modifyPercent(modId, RANGE_MULT);
 
         // projectile speed
-        stats.getBallisticProjectileSpeedMult().modifyPercent(id, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
-        stats.getEnergyProjectileSpeedMult().modifyPercent(id, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
+        stats.getBallisticProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
+        stats.getEnergyProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
 
         // weapon turn speed
-        stats.getWeaponTurnRateBonus().modifyFlat(id, TURN_BONUS * (redline * effectLevel));
-        stats.getBeamWeaponTurnRateBonus().modifyFlat(id, TURN_BONUS * (redline * effectLevel));
+        stats.getWeaponTurnRateBonus().modifyFlat(modId, TURN_BONUS * (redline * effectLevel));
+        stats.getBeamWeaponTurnRateBonus().modifyFlat(modId, TURN_BONUS * (redline * effectLevel));
 
         // time acceleration
         float shipTimeMult;
         if (isBoss(ship)) {
-            shipTimeMult = 1f + shenUtils.lerp(BOSS_PASSIVE_TIME_ACCELERATION,BOSS_ACTIVE_TIME_ACCELERATION,(redline * effectLevel)) * 0.01f;
+            shipTimeMult = 1f + shenUtils.lerp(BOSS_PASSIVE_TIME_ACCELERATION, BOSS_ACTIVE_TIME_ACCELERATION, (redline * effectLevel)) * 0.01f;
         } else {
-            shipTimeMult = 1f + shenUtils.lerp(PASSIVE_TIME_ACCELERATION,ACTIVE_TIME_ACCELERATION,(redline * effectLevel)) * 0.01f;
+            shipTimeMult = 1f + shenUtils.lerp(PASSIVE_TIME_ACCELERATION, ACTIVE_TIME_ACCELERATION, (redline * effectLevel)) * 0.01f;
         }
 
-        stats.getTimeMult().modifyMult(id, shipTimeMult);
+        stats.getTimeMult().modifyMult(modId, shipTimeMult);
         if (player) {
-            Global.getCombatEngine().getTimeMult().modifyMult(id, 1f / shipTimeMult);
+            engine.getTimeMult().modifyMult(modId, 1f / shipTimeMult);
         } else {
-            Global.getCombatEngine().getTimeMult().unmodify(id);
+            engine.getTimeMult().unmodify(modId);
         }
 
         // speed & maneuverability
         float shipSpeedMult;
         float shipManeuverMult;
         if (isBoss(ship)) {
-            shipSpeedMult = shenUtils.lerp(BOSS_SPEED_MALUS,BOSS_SPEED_BONUS,(redline * effectLevel));
-            shipManeuverMult = shenUtils.lerp(BOSS_MANEUVERABILITY_MALUS,BOSS_MANEUVERABILITY_BONUS,(redline * effectLevel));
+            shipSpeedMult = shenUtils.lerp(BOSS_SPEED_MALUS, BOSS_SPEED_BONUS, (redline * effectLevel));
+            shipManeuverMult = shenUtils.lerp(BOSS_MANEUVERABILITY_MALUS, BOSS_MANEUVERABILITY_BONUS, (redline * effectLevel));
         } else {
-            shipSpeedMult = shenUtils.lerp(SPEED_MALUS,SPEED_BONUS,(redline * effectLevel));
-            shipManeuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS,MANEUVERABILITY_BONUS,(redline * effectLevel));
+            shipSpeedMult = shenUtils.lerp(SPEED_MALUS, SPEED_BONUS, (redline * effectLevel));
+            shipManeuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS, MANEUVERABILITY_BONUS, (redline * effectLevel));
         }
 
-        stats.getMaxSpeed().modifyPercent(id, shipSpeedMult);
-        stats.getAcceleration().modifyPercent(id, shipManeuverMult);
-        stats.getDeceleration().modifyPercent(id, shipManeuverMult);
-        stats.getTurnAcceleration().modifyPercent(id, shipManeuverMult);
-        stats.getMaxTurnRate().modifyPercent(id, shipManeuverMult);
+        stats.getMaxSpeed().modifyPercent(modId, shipSpeedMult);
+        stats.getAcceleration().modifyPercent(modId, shipManeuverMult);
+        stats.getDeceleration().modifyPercent(modId, shipManeuverMult);
+        stats.getTurnAcceleration().modifyPercent(modId, shipManeuverMult);
+        stats.getMaxTurnRate().modifyPercent(modId, shipManeuverMult);
 
         // combat readiness
         if (isBoss(ship)) {
             totalPeakTimeLoss += (BOSS_CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
-            stats.getCRLossPerSecondPercent().modifyMult(id, shenUtils.lerp(1f, BOSS_CR_LOSS_MULT, effectOverlevel * effectLevel));
+            stats.getCRLossPerSecondPercent().modifyMult(modId, shenUtils.lerp(1f, BOSS_CR_LOSS_MULT, effectOverlevel * effectLevel));
         } else {
             totalPeakTimeLoss += (CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
-            stats.getCRLossPerSecondPercent().modifyMult(id, shenUtils.lerp(1f, CR_LOSS_MULT, effectOverlevel * effectLevel));
+            stats.getCRLossPerSecondPercent().modifyMult(modId, shenUtils.lerp(1f, CR_LOSS_MULT, effectOverlevel * effectLevel));
         }
-        stats.getPeakCRDuration().modifyFlat(id, -totalPeakTimeLoss / ship.getMutableStats().getPeakCRDuration().getMult());
+        stats.getPeakCRDuration().modifyFlat(modId, -totalPeakTimeLoss / ship.getMutableStats().getPeakCRDuration().getMult());
 
         /*
          * sounds
@@ -376,27 +387,27 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             }
 
             // resetting active effects
-            stats.getBeamPDWeaponRangeBonus().unmodify(id);
-            stats.getNonBeamPDWeaponRangeBonus().unmodify(id);
-            stats.getBallisticProjectileSpeedMult().unmodify(id);
-            stats.getEnergyProjectileSpeedMult().unmodify(id);
+            stats.getBeamPDWeaponRangeBonus().unmodify(modId);
+            stats.getNonBeamPDWeaponRangeBonus().unmodify(modId);
+            stats.getBallisticProjectileSpeedMult().unmodify(modId);
+            stats.getEnergyProjectileSpeedMult().unmodify(modId);
 
-            stats.getBallisticRoFMult().unmodify(id);
-            stats.getBallisticWeaponFluxCostMod().unmodify(id);
-            stats.getEnergyWeaponDamageMult().unmodify(id);
-            stats.getWeaponTurnRateBonus().unmodify(id);
-            stats.getBeamWeaponTurnRateBonus().unmodify(id);
+            stats.getBallisticRoFMult().unmodify(modId);
+            stats.getBallisticWeaponFluxCostMod().unmodify(modId);
+            stats.getEnergyWeaponDamageMult().unmodify(modId);
+            stats.getWeaponTurnRateBonus().unmodify(modId);
+            stats.getBeamWeaponTurnRateBonus().unmodify(modId);
 
-            stats.getMaxSpeed().unmodify(id);
-            stats.getAcceleration().unmodify(id);
-            stats.getDeceleration().unmodify(id);
-            stats.getTurnAcceleration().unmodify(id);
-            stats.getMaxTurnRate().unmodify(id);
+            stats.getMaxSpeed().unmodify(modId);
+            stats.getAcceleration().unmodify(modId);
+            stats.getDeceleration().unmodify(modId);
+            stats.getTurnAcceleration().unmodify(modId);
+            stats.getMaxTurnRate().unmodify(modId);
 
-            stats.getCRLossPerSecondPercent().unmodify(id);
+            stats.getCRLossPerSecondPercent().unmodify(modId);
             if (shutdown || odData.gauge < 0f) {
-                stats.getTimeMult().unmodify(id);
-                Global.getCombatEngine().getTimeMult().unmodify(id);
+                stats.getTimeMult().unmodify(modId);
+                engine.getTimeMult().unmodify(modId);
             }
 
             /* Ham-fisted attempt to get rid of that FUCKING glow */
@@ -561,6 +572,38 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     }
 
     @Override
+    public void unapply(MutableShipStatsAPI stats, String id) {
+        ShipAPI ship = (stats != null && stats.getEntity() instanceof ShipAPI) ? (ShipAPI) stats.getEntity() : null;
+        String modId = (ship != null) ? id + "_" + ship.getId() : (lastModId != null ? lastModId : id);
+
+        if (stats != null) {
+            stats.getBeamPDWeaponRangeBonus().unmodify(modId);
+            stats.getNonBeamPDWeaponRangeBonus().unmodify(modId);
+            stats.getEnergyWeaponDamageMult().unmodify(modId);
+            stats.getBallisticRoFMult().unmodify(modId);
+            stats.getBallisticWeaponFluxCostMod().unmodify(modId);
+            stats.getBallisticWeaponRangeBonus().unmodify(modId);
+            stats.getEnergyWeaponRangeBonus().unmodify(modId);
+            stats.getBallisticProjectileSpeedMult().unmodify(modId);
+            stats.getEnergyProjectileSpeedMult().unmodify(modId);
+            stats.getWeaponTurnRateBonus().unmodify(modId);
+            stats.getBeamWeaponTurnRateBonus().unmodify(modId);
+            stats.getTimeMult().unmodify(modId);
+            stats.getMaxSpeed().unmodify(modId);
+            stats.getAcceleration().unmodify(modId);
+            stats.getDeceleration().unmodify(modId);
+            stats.getTurnAcceleration().unmodify(modId);
+            stats.getMaxTurnRate().unmodify(modId);
+            stats.getCRLossPerSecondPercent().unmodify(modId);
+            stats.getPeakCRDuration().unmodify(modId);
+        }
+
+        if (Global.getCombatEngine() != null) {
+            Global.getCombatEngine().getTimeMult().unmodify(modId);
+        }
+    }
+
+    @Override
     public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
         if (shutdown) {
             return false;
@@ -605,7 +648,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         float redline = (effectOverlevel - 1f) * 0.5f;
         float effectOverlevelSquared = effectOverlevel * effectOverlevel;
         float maneuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS, MANEUVERABILITY_BONUS, (redline * effectLevel));
-        float combatReadinessMult = (shenUtils.lerp(1f, CR_LOSS_MULT, effectLevel * effectOverlevelSquared) - 1f) * 100f;
+        float combatReadinessMult = (shenUtils.lerp(1f, CR_LOSS_MULT, effectLevel * effectOverlevel) - 1f) * 100f;
         float passiveRangeMult = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
         float activeRangeMult = PASSIVE_RANGE_BONUS + (ACTIVE_RANGE_BONUS * effectLevel);
 
@@ -712,7 +755,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     }
 
     public static float getGauge(ShipAPI ship) {
-        if ((ship == null) || (ship.getSystem() == null)) {
+        if ((ship == null) || (ship.getSystem() == null) || (Global.getCombatEngine() == null)) {
             return 0f;
         }
 

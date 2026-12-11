@@ -11,14 +11,20 @@ import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
+import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.Industries;
 import com.fs.starfarer.api.impl.campaign.procgen.NebulaEditor;
+import com.fs.starfarer.api.impl.campaign.shared.SharedData;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.util.Misc;
+import data.scripts.bounty.magellan_BountyUtils;
 import data.scripts.bounty.magellan_DunerunnerBarEventCreator;
 import data.scripts.bounty.magellan_WaywardScionBarEventCreator;
+import data.scripts.bounty.rulecmd.magellan_marauderQuestComplete;
+import data.scripts.bounty.rulecmd.magellan_waywardScionQuestComplete;
 import com.fs.starfarer.api.impl.campaign.intel.bar.events.BarEventManager;
 
 import data.campaign.fleets.magellan_DisposableLevellerFleetManager;
@@ -48,7 +54,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				else if (p.getId().equals("magellan_planet_jeshad")) jeshad = p;
 				else if (p.getId().equals("magellan_planet_pariya")) pariya = p;
 			}
-			if (annore != null && annore.getMarket() != null) {
+			if (annore != null && isLiveColonizedMarket(annore.getMarket())) {
 				if (!annore.getMarket().hasIndustry("magellan_startigerhq")) {
 					annore.getMarket().addIndustry("magellan_startigerhq");
 				}
@@ -57,7 +63,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				}
 				annore.setInteractionImage("illustrations", "magellan_ocean");
 			}
-			if (jeshad != null && jeshad.getMarket() != null) {
+			if (jeshad != null && isLiveColonizedMarket(jeshad.getMarket())) {
 				if (jeshad.getMarket().hasIndustry(Industries.HIGHCOMMAND)) {
 					jeshad.getMarket().removeIndustry(Industries.HIGHCOMMAND, null, false);
 				}
@@ -69,17 +75,19 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				}
 				jeshad.setInteractionImage("illustrations", "magellan_desert");				
 			}
-			if (pariya != null && pariya.getMarket() != null) {
+			if (pariya != null && isLiveColonizedMarket(pariya.getMarket())) {
 				if (!pariya.getMarket().hasIndustry("magellan_tichelhq")) {
 					pariya.getMarket().addIndustry("magellan_tichelhq");
 				}
-				if (pariya.getMarket().hasCondition(Conditions.POPULATION_3)) {
-					pariya.getMarket().removeCondition(Conditions.POPULATION_3);
+				if (pariya.getMarket().getSize() < 4) {
+					if (pariya.getMarket().hasCondition(Conditions.POPULATION_3)) {
+						pariya.getMarket().removeCondition(Conditions.POPULATION_3);
+					}
+					if (!pariya.getMarket().hasCondition(Conditions.POPULATION_4)) {
+						pariya.getMarket().addCondition(Conditions.POPULATION_4);
+					}
+					pariya.getMarket().setSize(4);
 				}
-				if (!pariya.getMarket().hasCondition(Conditions.POPULATION_4)) {
-					pariya.getMarket().addCondition(Conditions.POPULATION_4);
-				}
-				pariya.getMarket().setSize(4);
 				if (!pariya.getMarket().hasSubmarket("magellan_yellowtail_market")) {
 					pariya.getMarket().addSubmarket("magellan_yellowtail_market");
 				}
@@ -142,8 +150,47 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 			if (m.isHidden()) continue;
 			if (m.hasTag("magellan_indiemarket") && ("Ghammol Station").equals(m.getName())) ghammol_market = m;
 		}
-		if (ghammol_market != null && !ghammol_market.hasSubmarket("magellan_leveller_market")) {
+		if (isLiveColonizedMarket(ghammol_market) && !ghammol_market.hasSubmarket("magellan_leveller_market")) {
 			ghammol_market.addSubmarket("magellan_leveller_market");
+		}
+	}
+
+	private static boolean isLiveColonizedMarket(MarketAPI market) {
+		if (market == null) return false;
+		if (market.isPlanetConditionMarketOnly()) return false;
+		if (market.hasCondition(Conditions.DECIVILIZED) || market.hasCondition("decivilized")) return false;
+		return true;
+	}
+
+	private static void ensureProtectoratePersonBounties() {
+		if (SharedData.getData() != null && SharedData.getData().getPersonBountyEventData() != null
+				&& !SharedData.getData().getPersonBountyEventData().isParticipating("magellan_protectorate")) {
+			SharedData.getData().getPersonBountyEventData().addParticipatingFaction("magellan_protectorate");
+		}
+	}
+
+	private static void syncPersistentQuestUnlocks(SectorAPI sector) {
+		if (sector == null || sector.getMemoryWithoutUpdate() == null) return;
+		boolean marauderUnlocked = magellan_BountyUtils.isAnyMemoryFlagTrue(
+				"$magellan_marauder3_done", "magellan_marauder3_done",
+				"$marauder_3_succeeded",
+				"$magellan_wasPersonCreated", "magellan_wasPersonCreated");
+		magellan_marauderQuestComplete.applyPersistentUnlocks(marauderUnlocked);
+
+		boolean waywardScionUnlocked = magellan_BountyUtils.isAnyMemoryFlagTrue(
+				"$magellan_waywardscion_done", "magellan_waywardscion_done",
+				"$magellan_waywardScion_done", "magellan_waywardScion_done",
+				"$waywardscion_succeeded");
+		magellan_waywardScionQuestComplete.applyPersistentUnlocks(waywardScionUnlocked);
+	}
+
+	private static <T extends EveryFrameScript> void ensureScriptMemoryKey(SectorAPI sector, Class<T> clazz, String key) {
+		if (sector == null || sector.getMemoryWithoutUpdate() == null || sector.getScripts() == null) return;
+		for (EveryFrameScript script : sector.getScripts()) {
+			if (clazz.isInstance(script)) {
+				sector.getMemoryWithoutUpdate().set(key, script);
+				return;
+			}
 		}
 	}
 	
@@ -182,6 +229,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (isCorvusMode()) {
 			(new MagellanGen()).generate(sector);
 		} else {
+			ensureProtectoratePersonBounties();
 			MagellanGen.initFactionRelationships(sector);
 		}
 		//if lunalib do...
@@ -217,6 +265,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		SectorAPI sector = Global.getSector();
 		if (sector == null) return;
 		sector.addTransientScript(new MagellanBlockedHullmodDisplayScript());
+		ensureProtectoratePersonBounties();
 		(new MagellanGen()).procgenColonyWrecks(sector);
 		setupLevellerFleetManager();
 		setupLevellerInsurgencyManager();
@@ -225,6 +274,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		setupLogisticsNetwork();
 		addMagellanExileBeaconListener();
 		registerBarEvents();
+		syncPersistentQuestUnlocks(sector);
 	
 		MagellanReplinkerListener.syncRepToMagellan();
 		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(MagellanReplinkerListener.class)) {
@@ -250,14 +300,25 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 	private void registerBarEvents() {
 		BarEventManager barManager = BarEventManager.getInstance();
 		if (barManager == null) return;
-		if (!barManager.hasEventCreator(magellan_DunerunnerBarEventCreator.class)) {
-			barManager.addEventCreator(new magellan_DunerunnerBarEventCreator());
-		}
-		if (!barManager.hasEventCreator(magellan_WaywardScionBarEventCreator.class)) {
-			barManager.addEventCreator(new magellan_WaywardScionBarEventCreator());
-		}
-		if (!barManager.hasEventCreator(data.scripts.bounty.magellan_MarauderBarEventCreator.class)) {
-			barManager.addEventCreator(new data.scripts.bounty.magellan_MarauderBarEventCreator());
+		boolean magicLibEnabled = Global.getSettings() != null
+				&& Global.getSettings().getModManager() != null
+				&& Global.getSettings().getModManager().isModEnabled("MagicLib");
+		if (!magicLibEnabled) {
+			if (!barManager.hasEventCreator(magellan_DunerunnerBarEventCreator.class)) {
+				barManager.addEventCreator(new magellan_DunerunnerBarEventCreator());
+			}
+			if (!barManager.hasEventCreator(magellan_WaywardScionBarEventCreator.class)) {
+				barManager.addEventCreator(new magellan_WaywardScionBarEventCreator());
+			}
+			if (!barManager.hasEventCreator(data.scripts.bounty.magellan_MarauderBarEventCreator.class)) {
+				barManager.addEventCreator(new data.scripts.bounty.magellan_MarauderBarEventCreator());
+			}
+		} else if (barManager.getCreators() != null) {
+			// Avoid duplicating bounties already served by MagicLib's magicBounty_data.json
+			barManager.getCreators().removeIf(c ->
+					c instanceof magellan_DunerunnerBarEventCreator
+					|| c instanceof magellan_WaywardScionBarEventCreator
+					|| c instanceof data.scripts.bounty.magellan_MarauderBarEventCreator);
 		}
 		if (!barManager.hasEventCreator(data.scripts.bounty.magellan_HerdStampedeBarEventCreator.class)) {
 			barManager.addEventCreator(new data.scripts.bounty.magellan_HerdStampedeBarEventCreator());
@@ -280,9 +341,18 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
         if (sector == null) return;
 		if (!sector.hasScript(magellan_LevellerInsurgencyManager.class)) {
 			sector.addScript(new magellan_LevellerInsurgencyManager());
+		} else {
+			ensureScriptMemoryKey(sector, magellan_LevellerInsurgencyManager.class, magellan_LevellerInsurgencyManager.KEY);
 		}
-		if (sector.getIntelManager() != null && !sector.getIntelManager().hasIntelOfClass(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.class)) {
-			sector.getIntelManager().addIntel(new data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel());
+		if (sector.getIntelManager() != null) {
+			if (sector.getIntelManager().hasIntelOfClass(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.class)) {
+				IntelInfoPlugin existing = sector.getIntelManager().getFirstIntel(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.class);
+				if (existing != null && sector.getMemoryWithoutUpdate() != null) {
+					sector.getMemoryWithoutUpdate().set(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.INTEL_KEY, existing);
+				}
+			} else if (magellan_LevellerInsurgencyManager.getRosebriarStation() != null) {
+				sector.getIntelManager().addIntel(new data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel());
+			}
 		}
 	}
 	
@@ -291,6 +361,8 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (sector == null) return; 
 		if (!sector.hasScript(magellan_DisposableHerdFleetManager.class)) {
 			sector.addScript(new magellan_DisposableHerdFleetManager()); 
+		} else {
+			ensureScriptMemoryKey(sector, magellan_DisposableHerdFleetManager.class, magellan_DisposableHerdFleetManager.KEY);
 		}
 	}
 	public void setupNecksnapperManager() {
@@ -298,9 +370,18 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (sector == null) return;
 		if (!sector.hasScript(magellan_NecksnapperManager.class)) {
 			sector.addScript(new magellan_NecksnapperManager());
+		} else {
+			ensureScriptMemoryKey(sector, magellan_NecksnapperManager.class, magellan_NecksnapperManager.MANAGER_KEY);
 		}
-		if (sector.getIntelManager() != null && !sector.getIntelManager().hasIntelOfClass(magellan_NecksnapperIntel.class)) {
-			sector.getIntelManager().addIntel(new magellan_NecksnapperIntel());
+		if (sector.getIntelManager() != null) {
+			if (sector.getIntelManager().hasIntelOfClass(magellan_NecksnapperIntel.class)) {
+				IntelInfoPlugin existing = sector.getIntelManager().getFirstIntel(magellan_NecksnapperIntel.class);
+				if (existing != null && sector.getMemoryWithoutUpdate() != null) {
+					sector.getMemoryWithoutUpdate().set(magellan_NecksnapperIntel.INTEL_KEY, existing);
+				}
+			} else {
+				sector.getIntelManager().addIntel(new magellan_NecksnapperIntel());
+			}
 		}
 	}
 

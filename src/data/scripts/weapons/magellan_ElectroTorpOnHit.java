@@ -59,10 +59,10 @@ implements OnHitEffectPlugin {
             int arcs = MathUtils.getRandomNumberInRange(min_arcs, max_arcs);
             for (int i = 0; i < arcs; ++i) {
                 engine.spawnEmpArc(projectile.getSource(), point, target, target, DamageType.ENERGY, dam, emp, 100000.0f, "tachyon_lance_emp_impact", 25.0f, EXPLOSION_DIM, ARC_CORE);
-                engine.addSmoothParticle(point, v_comp, explosion_size * 2.0f, 1.0f, 0.3f, explosion_dur / 2.0f, EXPLOSION_BRIGHT);
-                engine.spawnExplosion(point, v_comp, EXPLOSION_DIM, explosion_size, explosion_dur);
-                Global.getSoundPlayer().playSound(hit_sfx, 1.0f, 1.0f, loc_target, v_comp);
             }
+            engine.addSmoothParticle(point, v_comp, explosion_size * 2.0f, 1.0f, 0.3f, explosion_dur / 2.0f, EXPLOSION_BRIGHT);
+            engine.spawnExplosion(point, v_comp, EXPLOSION_DIM, explosion_size, explosion_dur);
+            Global.getSoundPlayer().playSound(hit_sfx, 1.0f, 1.0f, loc_target, v_comp);
         }
     }
 }

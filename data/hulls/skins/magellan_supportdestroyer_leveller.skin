@@ -8,6 +8,7 @@
 	"tech":"Leveller Movement",
     "fleetPoints":11,
     "ordnancePoints":105,
+    "fighterBays":1,
     "baseValueMult":1,
     "removeHints":[],
 	"spriteName":"graphics/Magellan/ships/levellers/magellan_supportdestroyer_leveller.png",

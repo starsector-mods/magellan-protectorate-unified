@@ -51,7 +51,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
 
     @Override
     public void advance(float amount, Vector2f missileDangerDir, Vector2f collisionDangerDir, ShipAPI target) {
-        if (engine == null) {
+        if (engine == null || ship == null || system == null || flags == null) {
             return;
         }
 
@@ -80,7 +80,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
 
             float gauge = magellan_anomalousOverdriveStats.getGauge(ship);
             // 1f to 2f (standard/targeting) or 3f (elite)
-            float overLevel = 1f;
+            float overLevel = magellan_anomalousOverdriveStats.getOverlevel(ship);
             boolean overloadDanger = false;
             final float gaugeTimeLeft = gauge * 15.0f;
             if (gaugeTimeLeft < 0.75f) {

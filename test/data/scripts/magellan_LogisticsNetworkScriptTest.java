@@ -132,4 +132,38 @@ public class magellan_LogisticsNetworkScriptTest {
         verify(suppStat).unmodifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID));
         verify(fuelStat).unmodifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID));
     }
+
+    @Test
+    public void testAdvance_ReappliesModifierAfterStatResetWithUnchangedDiscount() {
+        magellan_LogisticsNetworkScript script = new magellan_LogisticsNetworkScript();
+
+        FleetMemberAPI member = mock(FleetMemberAPI.class);
+        ShipVariantAPI variant = mock(ShipVariantAPI.class);
+        ShipHullSpecAPI hullSpec = mock(ShipHullSpecAPI.class);
+        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+        MutableStat suppStat = mock(MutableStat.class);
+        StatBonus fuelStat = mock(StatBonus.class);
+
+        when(member.getId()).thenReturn("ship_1");
+        when(member.isMothballed()).thenReturn(false);
+        when(member.getVariant()).thenReturn(variant);
+        when(variant.hasHullMod(magellan_LogisticsNetwork.HULLMOD_ID)).thenReturn(true);
+        when(member.getHullSpec()).thenReturn(hullSpec);
+        when(hullSpec.getHullSize()).thenReturn(ShipAPI.HullSize.CRUISER);
+        when(member.getStats()).thenReturn(stats);
+        when(stats.getSuppliesPerMonth()).thenReturn(suppStat);
+        when(stats.getFuelUseMod()).thenReturn(fuelStat);
+        // Simulate stat reset after load/refit: getMultStatMod returns null even though ship is in buffedShipIds
+        when(suppStat.getMultStatMod(magellan_LogisticsNetwork.MODIFIER_ID)).thenReturn(null);
+
+        List<FleetMemberAPI> members = new ArrayList<>();
+        members.add(member);
+        when(fleetDataMock.getMembersListCopy()).thenReturn(members);
+
+        script.advance(1.5f);
+        script.advance(1.5f);
+
+        verify(suppStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
+        verify(fuelStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.98f), anyString());
+    }
 }

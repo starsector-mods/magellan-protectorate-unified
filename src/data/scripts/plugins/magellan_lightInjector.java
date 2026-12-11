@@ -41,6 +41,9 @@ extends BaseEveryFrameCombatPlugin {
         timer = 0f;
         
         LocalData localData = (LocalData)this.engine.getCustomData().get(DATA_KEY);
+        if (localData == null) {
+            return;
+        }
         Map<ShipAPI, StandardLight> lights = localData.lights;
         List ships = this.engine.getShips();
         int shipsSize = ships.size();
@@ -247,7 +250,14 @@ extends BaseEveryFrameCombatPlugin {
         while (iter.hasNext()) {
             Map.Entry<ShipAPI, StandardLight> entry = iter.next();
             ShipAPI ship2 = entry.getKey();
-            if ((ship2.getSystem() == null || ship2.getSystem().isActive()) && ship2.isAlive()) continue;
+            if (ship2 != null
+                    && this.engine.isEntityInPlay(ship2)
+                    && ship2.isAlive()
+                    && !ship2.isHulk()
+                    && ship2.getSystem() != null
+                    && ship2.getSystem().isActive()) {
+                continue;
+            }
             StandardLight light2 = entry.getValue();
             light2.unattach();
             light2.fadeOut(0.0f);
@@ -257,7 +267,10 @@ extends BaseEveryFrameCombatPlugin {
 
     public void init(CombatEngineAPI engine) {
         this.engine = engine;
-        engine.getCustomData().put(DATA_KEY, new LocalData());
+        this.timer = 0f;
+        if (engine != null) {
+            engine.getCustomData().put(DATA_KEY, new LocalData());
+        }
     }
 
     private static final class LocalData {

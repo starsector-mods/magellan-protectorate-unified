@@ -17,14 +17,23 @@ import java.util.List;
 public class magellan_ExileSector
 extends Scenario {
     public void afterEconomyLoad(SectorAPI sector) {
+        if (sector == null) return;
         FactionAPI derelict = sector.getFaction("magellan_derelict");
+        if (derelict == null) return;
         boolean corvus = SectorManager.getManager().isCorvusMode();
         HashSet<String> corvusSpawnPoints = new HashSet<String>();
         for (ExerelinCorvusLocations.SpawnPointEntry entry : ExerelinCorvusLocations.getFactionSpawnPointsCopy().values()) {
-            corvusSpawnPoints.add(entry.entityId);
+            if (entry != null && entry.entityId != null) {
+                corvusSpawnPoints.add(entry.entityId);
+            }
         }
         for (MarketAPI market : sector.getEconomy().getMarketsCopy()) {
-            if (!corvus && !market.getMemoryWithoutUpdate().getBoolean("$nex_randomMarket") || market.getMemoryWithoutUpdate().getBoolean("$nex_procgen_hq") || NexUtilsFaction.isPirateFaction((String)market.getFactionId()) || market.getFactionId().equals("independent") || corvus && corvusSpawnPoints.contains(market.getPrimaryEntity().getId())) continue;
+            if (market == null || market.isHidden() || market.getFactionId() == null) continue;
+            if (!corvus && !market.getMemoryWithoutUpdate().getBoolean("$nex_randomMarket")
+                    || market.getMemoryWithoutUpdate().getBoolean("$nex_procgen_hq")
+                    || NexUtilsFaction.isPirateFaction((String)market.getFactionId())
+                    || market.getFactionId().equals("independent")
+                    || corvus && market.getPrimaryEntity() != null && corvusSpawnPoints.contains(market.getPrimaryEntity().getId())) continue;
             SectorManager.transferMarket((MarketAPI)market, (FactionAPI)derelict, (FactionAPI)market.getFaction(), (boolean)false, (boolean)false, (List)null, (float)0.0f, (boolean)true);
             market.setAdmin((PersonAPI)null);
         }

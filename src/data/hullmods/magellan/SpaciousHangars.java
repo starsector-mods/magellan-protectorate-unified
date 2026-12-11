@@ -53,12 +53,6 @@ public class SpaciousHangars extends BaseHullMod {
         if (!stats.hasListenerOfClass(MazianFighterOPListener.class)) {
             stats.addListener(new MazianFighterOPListener());
         }
-
-        if (stats.getVariant() != null) {
-            for (String blocked : BLOCKED_HULLMODS) {
-                stats.getVariant().getHullMods().remove(blocked);
-            }
-        }
     }
 
     @Override
@@ -81,7 +75,10 @@ public class SpaciousHangars extends BaseHullMod {
     public static class MazianFighterOPListener implements FighterOPCostModifier {
         @Override
         public int getFighterOPCost(MutableShipStatsAPI stats, FighterWingSpecAPI fighter, int currCost) {
-            if (currCost >= OP_LIMIT) return currCost - OP_BONUS;
+            if (fighter == null) return currCost;
+            float specCost = fighter.getOpCost(null);
+            float baseCost = specCost > 0f ? specCost : currCost;
+            if (baseCost >= OP_LIMIT) return Math.max(0, currCost - OP_BONUS);
             return currCost;
         }
     }

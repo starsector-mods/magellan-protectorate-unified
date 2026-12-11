@@ -2,6 +2,7 @@ package data.hullmods;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.Alignment;
@@ -50,6 +51,9 @@ extends BaseHullMod {
     }
 
     public void advanceInCombat(ShipAPI ship, float amount) {
+        if (ship == null || !ship.isAlive() || ship.isHulk()) return;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.isPaused()) return;
         if (ship.getShield() != null) {
             float hardflux_track = ship.getHardFluxLevel();
             float outputColorLerp = 0.0f;

@@ -3,6 +3,7 @@ package data.hullmods;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
@@ -74,7 +75,7 @@ public class magellan_MothershipCore extends BaseHullMod {
 
         if (stats.getDynamic() != null) {
             if (stats.getDynamic().getStat("replacement_rate_decrease_mult") != null) {
-                stats.getDynamic().getStat("replacement_rate_decrease_mult").modifyMult(id, 0.0f);
+                stats.getDynamic().getStat("replacement_rate_decrease_mult").modifyMult(id, 0.5f);
             }
             if (stats.getDynamic().getMod("individual_ship_recovery_mod") != null) {
                 stats.getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(id, BASE_RECOVERY_MOD);
@@ -106,7 +107,9 @@ public class magellan_MothershipCore extends BaseHullMod {
 
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
-        if (ship == null || ship.getShield() == null) return;
+        if (ship == null || ship.getShield() == null || !ship.isAlive() || ship.isHulk()) return;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.isPaused()) return;
         Color baseRing = ship.getShield().getRingColor();
         Color baseInner = ship.getShield().getInnerColor();
         if (ship.getCustomData() != null) {

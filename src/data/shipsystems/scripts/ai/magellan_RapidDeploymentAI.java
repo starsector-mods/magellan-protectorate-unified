@@ -12,17 +12,23 @@ import org.lwjgl.util.vector.Vector2f;
 public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
     private ShipAPI ship;
     private ShipSystemAPI system;
+    private CombatEngineAPI engine;
     private IntervalUtil tracker = new IntervalUtil(0.5f, 1f);
 
     @Override
     public void init(ShipAPI ship, ShipSystemAPI system, ShipwideAIFlags flags, CombatEngineAPI engine) {
         this.ship = ship;
         this.system = system;
+        this.engine = engine;
     }
 
     @Override
     public void advance(float amount, Vector2f missileDangerDir, Vector2f collisionDangerDir, ShipAPI target) {
-        if (ship == null || system == null) return;
+        if (engine == null || engine.isPaused() || ship == null || !ship.isAlive() || ship.isHulk()
+                || system == null || system.isOutOfAmmo()
+                || (ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting())) {
+            return;
+        }
         if (system.isActive() || system.getCooldownRemaining() > 0) return;
 
         tracker.advance(amount);
@@ -33,7 +39,11 @@ public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
         int wipedWings = 0;
         int trackedWingCount = 0;
 
+        if (ship.getAllWings() == null) return;
         for (FighterWingAPI wing : ship.getAllWings()) {
+            if (wing == null || wing.getSpec() == null || wing.getWingMembers() == null) {
+                continue;
+            }
             // Ignore drone wings (like the Swarmfighters) for the threshold math
             if ("magellan_swarmfighter_wing".equals(wing.getWingId())) {
                 continue;

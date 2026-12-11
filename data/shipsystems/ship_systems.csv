@@ -27,4 +27,4 @@ Shatter Protocol,magellan_drone_strike_leveller,,,,500,,,,,,0,0.05,0.2,0,,,,,,,,
 Area Defense Charges,magellan_flakpods_ftr,,,,,,,,2,0.1,,,,5,,,,,,,,,,,,,graphics/icons/hullsys/canister_flak.png
 Phase Skimmer,magellan_displacer,,,,,,,,3,0.1,0.25,,0.25,0,,TRUE,,TRUE,,,,,,,,movement,graphics/icons/hullsys/displacer.png
 Drone Teleport,magellan_droneteleport,,,,200,,,,,,0.5,0,0.5,10,,,,,,,,,,,,,graphics/Magellan/icons/hullsys/magellan_fighter.png
-Rapid Deployment,magellan_rapid_deployment,,,,,,,,3,0.5,3,3,0.5,,,,,,,,,,,,,,graphics/icons/hullsys/recall_device.png
+Rapid Deployment,magellan_rapid_deployment,,,,,,,,3,0.05,3,3,0.5,10,,,,,,,,,,,,,graphics/icons/hullsys/recall_device.png

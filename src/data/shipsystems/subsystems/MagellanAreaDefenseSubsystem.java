@@ -111,21 +111,6 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
             );
 
             if (proj != null) {
-                if (proj instanceof MissileAPI) {
-                    MissileAPI missile = (MissileAPI) proj;
-                    // Speed variance for depth stagger
-                    float speedMult = 0.35f + 0.65f * (float) Math.random();
-                    missile.getVelocity().scale(speedMult);
-
-                    // High-speed tumbling angular velocity matching vanilla canister flak
-                    float angVel = (float) (Math.signum(Math.random() - 0.5f) * (0.5f + Math.random()) * 720f);
-                    missile.setAngularVelocity(angVel);
-
-                    // Staggered proximity fuse max flight times
-                    float flightTimeMult = 0.35f + 0.65f * (float) Math.random();
-                    missile.setMaxFlightTime(missile.getMaxFlightTime() * flightTimeMult);
-                }
-
                 engine.addSmokeParticle(loc, ship.getVelocity(), 22f, 0.75f, 0.5f, new Color(110, 110, 110, 150));
                 engine.addHitParticle(loc, ship.getVelocity(), 28f, 0.8f, 0.1f, new Color(255, 180, 80));
                 fired = true;
@@ -152,6 +137,7 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
 
         // Check for incoming missiles / torpedoes within 750 su
         for (MissileAPI missile : engine.getMissiles()) {
+            if (missile == null || missile.isFlare() || missile.isFizzling()) continue;
             if (missile.getOwner() != ship.getOwner()) {
                 float distSq = MathUtils.getDistanceSquared(shipLoc, missile.getLocation());
                 if (distSq < (750f * 750f)) {

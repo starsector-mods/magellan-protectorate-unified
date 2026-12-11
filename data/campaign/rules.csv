@@ -156,7 +156,7 @@ sal_magellanMotherShipDefendersOnlyItself,TriggerAutomatedDefenses,"$customType 
 $hasStation",SalvageDefenderInteraction,"As your $shipOrFleet moves in closer, your sensors detect several weapon emplacements powering up on a section of the mothership itself.",,
 #Crucible Base dialogue,,,,,,
 magellan_blackcollarBaseOpenDialog,PopulateOptions,"$tag:magellan_blackcollarBase
-!$player.magellan_blackcollarBaseStoryDone","SetStoryOption magellan_blackcollarBaseStory 1 generic_story_point ui_char_spent_story_point ""Presented Domain tactical algorithms""",,"0:magellan_blackcollarBaseVisit:Visit the Blackcollar tomb
+!$player.magellan_blackcollarBaseStoryDone","SetStoryOption magellan_blackcollarBaseStory 1 kpGiftFavor ui_char_spent_story_point ""Presented Domain tactical algorithms""",,"0:magellan_blackcollarBaseVisit:Visit the Blackcollar tomb
 1:magellan_blackcollarBaseStory:Present rare Domain-era tactical doctrine algorithms to the regiment",Landing Dialogue
 magellan_blackcollarBaseOpenDialog_Done,PopulateOptions,"$tag:magellan_blackcollarBase
 $player.magellan_blackcollarBaseStoryDone",,,0:magellan_blackcollarBaseVisit:Visit the Blackcollar tomb,Landing Dialogue
@@ -193,7 +193,7 @@ magellan_oldLevellerHabitatDonationAlreadyMade,DialogOptionSelected,"$option == 
 $entity.magellan_LevellerDonationMade score:150",,"The Leveller logistics quartermaster hails you over an encrypted comm-link, shaking their head against a backdrop of humming gantry cranes.
 ""Your solidarity is noted, Captain, but our engineering bays are still processing your last shipment across the Rose Nebula berths. If we stack any more munitions crates in plain view of the airlocks, Protectorate reconnaissance skiffs will pick up the thermal bloom. Let us cycle this materiel through the refit lines before you haul in another payload.""",0:magellan_oldLevellerHabitatLeave:Return to station,
 magellan_oldLevellerHabitatDonationMenu,DialogOptionSelected,"$option == magellan_oldLevellerHabitatMakeDonation
-!$player.magellan_oldLevellerHabitatStoryDone","SetStoryOption magellan_oldLevellerHabitatStory 1 generic_story_point ui_char_spent_story_point ""Shared classified patrol intel""","You pass through reinforced hydraulic bulkheads flanked by armed sentries into the subterranean engineering caverns of Rosebriar Station. The cavernous docking bays thunder with the roar of plasma torches and the heavy thud of hydraulic presses as insurgent mechanics refit turncoat warships for the struggle.
+!$player.magellan_oldLevellerHabitatStoryDone","SetStoryOption magellan_oldLevellerHabitatStory 1 kpGiftFavor ui_char_spent_story_point ""Shared classified patrol intel""","You pass through reinforced hydraulic bulkheads flanked by armed sentries into the subterranean engineering caverns of Rosebriar Station. The cavernous docking bays thunder with the roar of plasma torches and the heavy thud of hydraulic presses as insurgent mechanics refit turncoat warships for the struggle.
 A logistics quartermaster in grease-stained tactical coveralls wipes soot from their brow and looks up from a flickering holographic schematic.
 ""Welcome to the forge, Captain. Out here in the Rose Nebula, our crews are working around the clock to keep our flotillas battle-ready against the Protectorate's iron grip. If you've come to fuel the cause, we have an insatiable appetite for heavy machinery, munitions, and combat supplies. What can your fleet spare?""","0:magellan_oldLevellerHabitatDonateA:Field Repair Aid (50 Heavy Machinery)
 1:magellan_oldLevellerHabitatDonateB:Industrial Foundry Support (200 Heavy Machinery)
@@ -231,7 +231,7 @@ $player.heavy_machinery < 200","SetTextHighlightColors buttonShortcut
 SetTextHighlights 200","The quartermaster checks the depot manifests and shakes their head. ""Re-tooling our foundry lines requires a full shipment of 200 heavy machinery units. Your fleet does not possess the requisite industrial hardware.""",0:magellan_oldLevellerHabitatLeave:Return to station,
 magellan_oldLevellerHabitatGiveDonationB,DialogOptionSelected,$option == magellan_oldLevellerHabitatGiveDonationB,"AddText ""You transfer 200 units of heavy machinery to the Rosebriar industrial foundries.""
 AddRemoveCommodity heavy_machinery -200 true
-AdjustRep magellan_leveller SYSTEM_BOUNTY_REWARD
+AdjustRep magellan_leveller 5
 $entity.magellan_LevellerDonationMade = true 40
 $global.magellan_leveller_logistics_score += 100
 FireAll PopulateOptions",,,
@@ -246,7 +246,7 @@ SetTextHighlights 100 100","The quartermaster taps the slate in frustration. ""A
 magellan_oldLevellerHabitatGiveDonationC,DialogOptionSelected,$option == magellan_oldLevellerHabitatGiveDonationC,"AddText ""You deliver 100 hand weapons and 100 supplies to the Leveller insurgent armory.""
 AddRemoveCommodity hand_weapons -100 true
 AddRemoveCommodity supplies -100 true
-AdjustRep magellan_leveller MISSION_SUCCESS
+AdjustRep magellan_leveller 7
 $entity.magellan_LevellerDonationMade = true 40
 $global.magellan_leveller_logistics_score += 125
 FireAll PopulateOptions",,,
@@ -293,11 +293,12 @@ $faction.id == magellan_theherd",,"You've made a name for yourself by hunting do
 magellan_tai_3_conclusion_script,magellan_marauderQuestComplete,,magellan_marauderQuestComplete,,,
 magellan_waywardscion_conclusion_script,magellan_waywardScionQuestComplete,,magellan_waywardScionQuestComplete,,,
 magellan_blackcollarBaseStoryAction,DialogOptionSelected,$option == magellan_blackcollarBaseStory,"$player.magellan_blackcollarBaseStoryDone = true
-AdjustRep magellan_blackcollar SYSTEM_BOUNTY_REWARD
-AddText ""You interface your datapad with the tomb's central archive console, transmitting encrypted Domain-era tactical doctrine algorithms. The terminal cycles through complex fire-control routines and combined-arms matrices.\n\nA senior Blackcollar commander renders a crisp, iron salute. 'Pristine battle-algorithms. Clean, lethal, and uncorrupted. These tactical routines will harden our battle-lines and preserve Legion blood across the sector. You have earned the enduring honor of Crucible Base, Captain.'""
+AdjustRep magellan_blackcollar 10
+AddText ""You interface your datapad with the tomb's central archive console, transmitting encrypted Domain-era tactical doctrine algorithms. The terminal cycles through complex fire-control routines and combined-arms matrices.""
+AddText ""A senior Blackcollar commander renders a crisp, iron salute. 'Pristine battle-algorithms. Clean, lethal, and uncorrupted. These tactical routines will harden our battle-lines and preserve Legion blood across the sector. You have earned the enduring honor of Crucible Base, Captain.'""
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatStoryAction,DialogOptionSelected,$option == magellan_oldLevellerHabitatStory,"$player.magellan_oldLevellerHabitatStoryDone = true
-AdjustRep magellan_leveller MISSION_SUCCESS
+AdjustRep magellan_leveller 10
 $global.magellan_leveller_logistics_score += 150
 AddText ""You transmit the encrypted naval routing vectors and Admiralty patrol timetables into the quartermaster's slate. A slow, predatory grin spreads across their face. 'By the stars... these are the Skytiger destroyer sweep schedules through the jump-points. This intel will let our blockade runners slip right beneath their guns and keep hundreds of partisans alive. Rosebriar will never forget this debt, Captain.'""
 FireAll PopulateOptions",,,

@@ -1,7 +1,7 @@
 {
     "displayName": "Custom",
     "fluxCapacitors": 5,
-    "fluxVents": 10,
+    "fluxVents": 5,
     "goalVariant": true,
     "hullId": "magellan_hvyfighter_strikecraft_marauder",
     "hullMods": [

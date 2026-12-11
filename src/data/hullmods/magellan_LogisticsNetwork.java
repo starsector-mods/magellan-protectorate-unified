@@ -17,6 +17,7 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
 
     public static final String HULLMOD_ID = "magellan_logistics_network";
     public static final String MODIFIER_ID = "magellan_logistics_network_mod";
+    public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
     public static final float MAX_FLEET_DISCOUNT = 0.15f; // Max 15% fleet-wide maintenance/fuel reduction
     public static final float LOCAL_CARGO_BONUS = 10.0f;  // +10% cargo for the equipped ship
@@ -110,6 +111,9 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
     public boolean isApplicableToShip(ShipAPI ship) {
         if (ship == null || ship.getVariant() == null) return false;
         if (ship.isFighter()) return false;
+        if (shipHasOtherModInCategory(ship, HULLMOD_ID, EXCLUSIVE_CATEGORY)) {
+            return false;
+        }
         return hasCompatibleMagellanHull(ship) && super.isApplicableToShip(ship);
     }
 
@@ -118,6 +122,9 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
         if (ship == null || ship.getVariant() == null) return "Cannot be installed";
         if (ship.isFighter()) {
             return "Cannot be installed on fighters.";
+        }
+        if (shipHasOtherModInCategory(ship, HULLMOD_ID, EXCLUSIVE_CATEGORY)) {
+            return "Can only install one proprietary Magellan hullmod at a time";
         }
         if (!hasCompatibleMagellanHull(ship)) {
             return "Must be installed on a Magellan Protectorate vessel";

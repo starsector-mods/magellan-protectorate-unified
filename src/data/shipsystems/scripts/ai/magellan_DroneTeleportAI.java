@@ -31,7 +31,7 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
     @Override
     public void advance(float amount, Vector2f missileDangerDir, Vector2f collisionDangerDir, ShipAPI target) {
         if (ship == null || system == null || engine == null) return;
-        if (!ship.isAlive() || ship.isHulk()) return;
+        if (engine.isPaused() || !ship.isAlive() || ship.isHulk()) return;
         if (system.isActive() || system.getCooldownRemaining() > 0f) return;
         if (ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting()) return;
 

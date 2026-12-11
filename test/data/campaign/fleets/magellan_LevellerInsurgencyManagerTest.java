@@ -78,9 +78,15 @@ public class magellan_LevellerInsurgencyManagerTest {
             assertEquals(0, manager.getActiveFleetCount());
             assertNotNull(manager.getTracker());
 
-            // Test readResolve
-            manager.readResolve();
-            verify(memoryMock, atLeastOnce()).set(eq(magellan_LevellerInsurgencyManager.KEY), eq(manager));
+            // Test readResolve does NOT touch Global.getSector(), and advance() lazily re-registers KEY
+            clearInvocations(memoryMock);
+            assertSame(manager, manager.readResolve());
+            verify(memoryMock, never()).set(anyString(), any());
+
+            when(memoryMock.get(magellan_LevellerInsurgencyManager.KEY)).thenReturn(null);
+            when(sectorMock.getStarSystems()).thenReturn(Collections.emptyList());
+            manager.advance(0.1f);
+            verify(memoryMock).set(eq(magellan_LevellerInsurgencyManager.KEY), eq(manager));
         }
     }
 
@@ -91,6 +97,7 @@ public class magellan_LevellerInsurgencyManagerTest {
         StarSystemAPI roseSystemMock = mock(StarSystemAPI.class);
 
         when(rosebriarMock.getMarket()).thenReturn(rosebriarMarketMock);
+        when(rosebriarMarketMock.getFactionId()).thenReturn(magellan_Factions.MG_LEVELLERS);
         when(rosebriarMarketMock.hasCondition(Conditions.DECIVILIZED)).thenReturn(false);
         when(rosebriarMarketMock.isInEconomy()).thenReturn(true);
 
@@ -124,6 +131,11 @@ public class magellan_LevellerInsurgencyManagerTest {
             // 5. Station market not in economy -> not operational
             when(rosebriarMarketMock.hasCondition(Conditions.DECIVILIZED)).thenReturn(false);
             when(rosebriarMarketMock.isInEconomy()).thenReturn(false);
+            assertFalse(manager.isRosebriarOperational());
+
+            // 6. Station captured by another faction -> not operational
+            when(rosebriarMarketMock.isInEconomy()).thenReturn(true);
+            when(rosebriarMarketMock.getFactionId()).thenReturn(magellan_Factions.MG_PROTECTORATE);
             assertFalse(manager.isRosebriarOperational());
         }
     }
@@ -330,6 +342,7 @@ public class magellan_LevellerInsurgencyManagerTest {
         when(targetMarketMock.getName()).thenReturn("Jeshad");
         when(targetMarketMock.getIndustries()).thenReturn(Collections.singletonList(industryMock));
         when(industryMock.getId()).thenReturn(Industries.HEAVYINDUSTRY);
+        when(industryMock.canBeDisrupted()).thenReturn(true);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
@@ -370,6 +383,7 @@ public class magellan_LevellerInsurgencyManagerTest {
         SectorEntityToken rosebriarMock = mock(SectorEntityToken.class);
         MarketAPI rosebriarMarketMock = mock(MarketAPI.class);
         when(rosebriarMock.getMarket()).thenReturn(rosebriarMarketMock);
+        when(rosebriarMarketMock.getFactionId()).thenReturn(magellan_Factions.MG_LEVELLERS);
         when(rosebriarMarketMock.hasCondition(Conditions.DECIVILIZED)).thenReturn(false);
         when(rosebriarMarketMock.isInEconomy()).thenReturn(true);
         when(sectorMock.getEntityById(magellan_LevellerInsurgencyManager.ROSEBRIAR_STATION_ID)).thenReturn(rosebriarMock);
@@ -554,11 +568,34 @@ public class magellan_LevellerInsurgencyManagerTest {
         Industry indMock = mock(Industry.class);
 
         when(milMock.getId()).thenReturn(Industries.MILITARYBASE);
+        when(milMock.canBeDisrupted()).thenReturn(true);
         when(indMock.getId()).thenReturn(Industries.FARMING);
+        when(indMock.canBeDisrupted()).thenReturn(true);
         when(marketMock.getIndustries()).thenReturn(Arrays.asList(indMock, milMock));
 
         magellan_LevellerInsurgencyManager.triggerPartisanDisruption(marketMock);
         verify(milMock).setDisrupted(anyFloat());
         verify(indMock, never()).setDisrupted(anyFloat());
+
+        // Magellan custom HQs are also recognized as military targets
+        Industry magHqMock = mock(Industry.class);
+        when(magHqMock.getId()).thenReturn("magellan_fleethq");
+        when(magHqMock.canBeDisrupted()).thenReturn(true);
+        when(marketMock.getIndustries()).thenReturn(Arrays.asList(indMock, magHqMock));
+
+        magellan_LevellerInsurgencyManager.triggerPartisanDisruption(marketMock);
+        verify(magHqMock).setDisrupted(anyFloat());
+    }
+
+    @Test
+    public void testSupplyDisruption_NeverDisruptsUndisruptableIndustries() {
+        MarketAPI marketMock = mock(MarketAPI.class);
+        Industry popMock = mock(Industry.class);
+        when(popMock.getId()).thenReturn(Industries.POPULATION);
+        when(popMock.canBeDisrupted()).thenReturn(false);
+        when(marketMock.getIndustries()).thenReturn(Collections.singletonList(popMock));
+
+        magellan_LevellerInsurgencyManager.triggerSupplyDisruption(marketMock);
+        verify(popMock, never()).setDisrupted(anyFloat());
     }
 }

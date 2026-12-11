@@ -217,7 +217,7 @@ FleetEventListener {
             if (route != null && route.getCustom() instanceof MilitaryBase.PatrolFleetData) {
                 MilitaryBase.PatrolFleetData custom = (MilitaryBase.PatrolFleetData)route.getCustom();
                 if (custom.spawnFP > 0 && fleet != null) {
-                    float fraction = fleet.getFleetPoints() / custom.spawnFP;
+                    float fraction = (float) fleet.getFleetPoints() / (float) custom.spawnFP;
                     this.returningPatrolValue += fraction;
                 }
             }

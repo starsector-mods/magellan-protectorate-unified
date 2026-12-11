@@ -35,6 +35,11 @@ public class magellan_HerdStampedeBarEvent extends BaseBarEvent {
     @Override
     public void init(InteractionDialogAPI dialog, Map<String, MemoryAPI> memoryMap) {
         super.init(dialog, memoryMap);
+        this.done = false;
+        this.noContinue = false;
+        if (dialog != null && dialog.getOptionPanel() != null) {
+            dialog.getOptionPanel().clearOptions();
+        }
         dialog.getTextPanel().addPara("The spacer gulps down the liquor you ordered and wipes his mouth. \"Thanks, Captain. You look like someone who can handle themselves... or at least has the firepower to back it up.\"");
         dialog.getTextPanel().addPara("\"I was out doing a routine survey when I saw them. The Herd. But not just a few scavengers—a Grand Scavenger Migration. Three whole fleets moving as one, led by a massive carrier. They found a pristine Domain-era derelict in a massive debris field, and they're stripping it down to the bolts. Anyone gets close, they obliterate them. If you take them out, you could claim the derelict and whatever they've hoarded.\"");
         
@@ -44,18 +49,28 @@ public class magellan_HerdStampedeBarEvent extends BaseBarEvent {
 
     @Override
     public void optionSelected(String optionText, Object optionData) {
-        InteractionDialogAPI dialog = Global.getSector().getCampaignUI().getCurrentInteractionDialog();
+        InteractionDialogAPI dialog = (Global.getSector() != null && Global.getSector().getCampaignUI() != null)
+                ? Global.getSector().getCampaignUI().getCurrentInteractionDialog() : null;
+        if (dialog == null) return;
         if ("ACCEPT".equals(optionData)) {
-            isAccepted = true;
             magellan_HerdStampedeBounty intel = new magellan_HerdStampedeBounty();
-            intel.startEvent();
-            dialog.getTextPanel().addPara("The spacer quickly transfers the navigational data to your TriPad. \"Good luck, Captain. You're going to need it against a stampede like that.\"");
+            if (intel.startEvent()) {
+                isAccepted = true;
+                dialog.getTextPanel().addPara("The spacer quickly transfers the navigational data to your TriPad. \"Good luck, Captain. You're going to need it against a stampede like that.\"");
+            } else {
+                dialog.getTextPanel().addPara("The spacer scratches his head as the corrupted data fails to transfer. \"Blast it, the nav-chip's fried. Guess the migration's already moved on.\"");
+            }
             dialog.getOptionPanel().clearOptions();
             dialog.getOptionPanel().addOption("Leave", "LEAVE");
         } else if ("DECLINE".equals(optionData) || "LEAVE".equals(optionData)) {
             this.done = true;
             this.noContinue = true;
         }
+    }
+
+    @Override
+    public boolean shouldRemoveEvent() {
+        return isAccepted || isDone || magellan_BountyUtils.isAnyMemoryFlagTrue("$magellan_herdstampede_done");
     }
 
     @Override

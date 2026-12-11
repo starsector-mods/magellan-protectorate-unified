@@ -2,6 +2,7 @@ package data.hullmods;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.Alignment;
@@ -56,7 +57,9 @@ extends BaseHullMod {
     }
 
     public void advanceInCombat(ShipAPI ship, float amount) {
-        if (ship == null || ship.getMutableStats() == null) return;
+        if (ship == null || !ship.isAlive() || ship.isHulk() || ship.getMutableStats() == null) return;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.isPaused()) return;
         MutableShipStatsAPI stats = ship.getMutableStats();
         String id = "magellan_SpartacusReactor";
         float fluxlevel = ship.getFluxLevel();
@@ -92,7 +95,7 @@ extends BaseHullMod {
         Color levbg = magellan_hullmodUtils.getLevellerBGColor();
         tooltip.addSectionHeading(this.getString("SpartacusReactorTitle"), lev, levbg, Alignment.MID, 10.0f);
         tooltip.addPara("- " + this.getString("SpartacusReactorDesc1"), 10.0f, h, new String[]{"1", "3", "5 OP"});
-        tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{"reduced by 50%"});
+        tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{this.getString("Classic2HL")});
         if (ship == null || ship.getVariant() == null || !ship.getVariant().hasHullMod("magellan_levellermod")) {
             tooltip.addPara("- " + this.getString("LevellerRefitDesc2"), 2.0f, h, new String[]{"200su"});
         }

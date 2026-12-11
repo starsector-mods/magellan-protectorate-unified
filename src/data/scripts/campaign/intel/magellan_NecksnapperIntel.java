@@ -40,8 +40,23 @@ public class magellan_NecksnapperIntel extends BaseIntelPlugin {
     }
 
     public static magellan_NecksnapperIntel get() {
-        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return null;
-        return (magellan_NecksnapperIntel) Global.getSector().getMemoryWithoutUpdate().get(INTEL_KEY);
+        if (Global.getSector() == null) return null;
+        if (Global.getSector().getMemoryWithoutUpdate() != null) {
+            Object cached = Global.getSector().getMemoryWithoutUpdate().get(INTEL_KEY);
+            if (cached instanceof magellan_NecksnapperIntel) {
+                return (magellan_NecksnapperIntel) cached;
+            }
+        }
+        if (Global.getSector().getIntelManager() != null) {
+            IntelInfoPlugin found = Global.getSector().getIntelManager().getFirstIntel(magellan_NecksnapperIntel.class);
+            if (found instanceof magellan_NecksnapperIntel) {
+                if (Global.getSector().getMemoryWithoutUpdate() != null) {
+                    Global.getSector().getMemoryWithoutUpdate().set(INTEL_KEY, found);
+                }
+                return (magellan_NecksnapperIntel) found;
+            }
+        }
+        return null;
     }
 
     public static void ensureExists() {
@@ -62,9 +77,6 @@ public class magellan_NecksnapperIntel extends BaseIntelPlugin {
     }
 
     protected Object readResolve() {
-        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
-            Global.getSector().getMemoryWithoutUpdate().set(INTEL_KEY, this);
-        }
         return this;
     }
 
@@ -128,6 +140,7 @@ public class magellan_NecksnapperIntel extends BaseIntelPlugin {
         }
         sb.append(" ] ");
         int pct = (int) Math.round(((double) Math.max(0, current) / Math.max(1, max)) * 100.0);
+        pct = Math.max(0, Math.min(100, pct));
         sb.append(pct).append("%");
         return sb.toString();
     }

@@ -1,7 +1,7 @@
 {
     "displayName": "Attack",
-    "fluxCapacitors": 8,
-    "fluxVents": 10,
+    "fluxCapacitors": 5,
+    "fluxVents": 5,
     "goalVariant": true,
     "hullId": "magellan_corvette_strikecraft_leveller",
     "hullMods": [

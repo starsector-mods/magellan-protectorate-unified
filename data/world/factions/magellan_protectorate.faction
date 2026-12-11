@@ -285,11 +285,11 @@
 	"ranks":{
 		"ranks":{
 			"factionLeader":{"name":"High Protector"},
+			"magellan_lordregent":{"name":"Regent-Protector"},
 			"spaceCommander":{"name":"Commander"}
 		},
 		"posts":{
 			"factionLeader":{"name":"Protector"},
-			"magellan_lordregent":{"name":"Regent-Protector"},
 			"patrolCommander":{"name":"Patrol Commander"},
 			"fleetCommander":{"name":"Fleet Commander"},
 			"baseCommander":{"name":"Base Commander"}

@@ -116,18 +116,46 @@ public class magellan_LevellerInsurgencyIntelTest {
             intel.addTargetMarket(marketMock);
             assertTrue(intel.getTargetMarkets().contains(marketMock));
             assertTrue(intel.getActiveTargetColonies().contains(marketMock));
+            // Active sortie locations should NOT count subverted target colonies
+            assertFalse(intel.getActiveSortieLocations().contains(entityMock));
 
-            intel.addSortieLocation(entityMock);
-            assertTrue(intel.getSortieLocations().contains(entityMock));
-            assertTrue(intel.getActiveSortieLocations().contains(entityMock));
+            SectorEntityToken sortieEntityMock = mock(SectorEntityToken.class);
+            intel.addSortieLocation(sortieEntityMock);
+            assertTrue(intel.getSortieLocations().contains(sortieEntityMock));
+            assertTrue(intel.getActiveSortieLocations().contains(sortieEntityMock));
+            assertFalse(intel.getActiveSortieLocations().contains(entityMock));
 
-            assertEquals(entityMock, intel.getMapLocation(null));
+            assertEquals(sortieEntityMock, intel.getMapLocation(null));
 
             intel.removeTargetMarket(marketMock);
             assertFalse(intel.getTargetMarkets().contains(marketMock));
 
-            intel.removeSortieLocation(entityMock);
-            assertFalse(intel.getSortieLocations().contains(entityMock));
+            intel.removeSortieLocation(sortieEntityMock);
+            assertFalse(intel.getSortieLocations().contains(sortieEntityMock));
+        }
+    }
+
+    @Test
+    public void testProgressBarClampingAndLogisticsScoreKeyPrecedence() {
+        assertEquals("[ |||||||||| ] 100%", magellan_LevellerInsurgencyIntel.getProgressBar(450, 300, 10));
+        assertEquals("[ ---------- ] 0%", magellan_LevellerInsurgencyIntel.getProgressBar(-50, 300, 10));
+        assertEquals("[ |||||----- ] 50%", magellan_LevellerInsurgencyIntel.getProgressBar(150, 300, 10));
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            com.fs.starfarer.api.campaign.rules.MemoryAPI mem = sectorMock.getMemoryWithoutUpdate();
+            when(mem.get("$" + magellan_LevellerInsurgencyIntel.MEMORY_KEY_LOGISTICS_SCORE)).thenReturn(225);
+            when(mem.get(magellan_LevellerInsurgencyIntel.MEMORY_KEY_LOGISTICS_SCORE)).thenReturn(50);
+
+            assertEquals(225, magellan_LevellerInsurgencyIntel.getLogisticsScore());
+
+            // readResolve must not touch Global.getSector()
+            magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
+            clearInvocations(sectorMock);
+            assertSame(intel, intel.readResolve());
+            verifyNoInteractions(sectorMock);
         }
     }
 

@@ -79,7 +79,7 @@ public class magellan_WaywardScionBountyTest {
 
     @Test
     public void shouldShowAtMarket_WhenDone_ReturnsFalse() {
-        when(memoryMock.getBoolean("magellan_waywardScion_done")).thenReturn(true);
+        when(memoryMock.getBoolean("$magellan_waywardscion_done")).thenReturn(true);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
@@ -111,10 +111,13 @@ public class magellan_WaywardScionBountyTest {
         com.fs.starfarer.api.campaign.CampaignUIAPI uiMock = mock(com.fs.starfarer.api.campaign.CampaignUIAPI.class);
         com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
         com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
         com.fs.starfarer.api.SettingsAPI settingsMock = mock(com.fs.starfarer.api.SettingsAPI.class);
         com.fs.starfarer.api.loading.FighterWingSpecAPI wingSpecMock = mock(com.fs.starfarer.api.loading.FighterWingSpecAPI.class);
         com.fs.starfarer.api.campaign.FactionAPI factionMock = mock(com.fs.starfarer.api.campaign.FactionAPI.class);
 
+        when(battleMock.isPlayerInvolved()).thenReturn(true);
+        when(battleMock.onPlayerSide(targetFleetMock)).thenReturn(false);
         when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
         when(playerFleetMock.getCargo()).thenReturn(cargoMock);
         when(cargoMock.getCredits()).thenReturn(creditsMock);
@@ -124,17 +127,46 @@ public class magellan_WaywardScionBountyTest {
         when(settingsMock.getColor(anyString())).thenReturn(java.awt.Color.WHITE);
         when(settingsMock.getFloat(anyString())).thenReturn(1.0f);
         when(settingsMock.getString(anyString())).thenReturn("test");
+        when(settingsMock.getSpriteName("intel", "system_bounty")).thenReturn("bounty_icon");
         when(sectorMock.getFaction(anyString())).thenReturn(factionMock);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
 
-            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, null);
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
+            verify(memoryMock).set("$magellan_waywardscion_done", true);
             verify(creditsMock).add(200000f);
             verify(wingSpecMock).addTag(anyString());
             verify(factionMock, atLeastOnce()).addPriorityFighter(anyString());
+            org.junit.jupiter.api.Assertions.assertEquals("bounty_icon", bounty.getIcon());
+        }
+    }
+
+    @Test
+    public void reportFleetDespawned_NonPlayerBattle_DoesNotReward() {
+        com.fs.starfarer.api.campaign.CampaignFleetAPI playerFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.CargoAPI cargoMock = mock(com.fs.starfarer.api.campaign.CargoAPI.class);
+        com.fs.starfarer.api.util.MutableValue creditsMock = mock(com.fs.starfarer.api.util.MutableValue.class);
+        com.fs.starfarer.api.campaign.comm.IntelManagerAPI intelMock = mock(com.fs.starfarer.api.campaign.comm.IntelManagerAPI.class);
+        com.fs.starfarer.api.campaign.CampaignFleetAPI targetFleetMock = mock(com.fs.starfarer.api.campaign.CampaignFleetAPI.class);
+        com.fs.starfarer.api.campaign.BattleAPI battleMock = mock(com.fs.starfarer.api.campaign.BattleAPI.class);
+
+        when(battleMock.isPlayerInvolved()).thenReturn(false);
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleetMock);
+        when(playerFleetMock.getCargo()).thenReturn(cargoMock);
+        when(cargoMock.getCredits()).thenReturn(creditsMock);
+        when(sectorMock.getIntelManager()).thenReturn(intelMock);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+
+            bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
+
+            verify(memoryMock, never()).set(eq("$magellan_waywardscion_done"), eq(true));
+            verify(creditsMock, never()).add(anyFloat());
+            verify(intelMock).removeIntel(bounty);
         }
     }
 

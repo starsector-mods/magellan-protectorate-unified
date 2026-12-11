@@ -1,6 +1,8 @@
 package data.hullmods;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.ui.Alignment;
@@ -115,7 +117,9 @@ public class magellan_Movement extends BaseHullMod {
 
     @Override
     public void advanceInCombat(ShipAPI ship, float amount) {
-        if (ship == null || ship.getEngineController() == null || !ship.isAlive()) return;
+        if (ship == null || ship.getEngineController() == null || !ship.isAlive() || ship.isHulk()) return;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.isPaused()) return;
 
         float enginejitter = 0.15f + 0.05f * (float) Math.random();
         Color flameColor = new Color(180, 220, 255, 255);
@@ -158,7 +162,7 @@ public class magellan_Movement extends BaseHullMod {
 
         if (ship != null && ship.getHullSize() != null && baseSpeed.containsKey(ship.getHullSize())) {
             float spd = baseSpeed.get(ship.getHullSize()) + (isSMod ? SMOD_SPEED_BONUS : 0f);
-            text.addPara("• Increases combat top speed by %s for this %s.", padS, pos, "+" + Math.round(spd) + " su", ship.getHullSize().name().toLowerCase());
+            text.addPara("• Increases combat top speed by %s for this %s.", padS, pos, "+" + Math.round(spd) + " su", ship.getHullSize().name().toLowerCase().replace('_', ' '));
         } else {
             text.addPara("• Increases combat top speed by %s / %s / %s / %s (Frigate / Destroyer / Cruiser / Capital).", padS, pos, "+15 su", "+10 su", "+10 su", "+5 su");
         }

@@ -9,6 +9,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.SettingsAPI;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,11 @@ public class MagellanAreaDefenseSubsystemTest {
         SettingsAPI settings = mock(SettingsAPI.class);
         when(settings.getString(anyString())).thenReturn("mock_text");
         Global.setSettings(settings);
+    }
+
+    @AfterAll
+    public static void afterAll() {
+        Global.setSettings(null);
     }
 
     @BeforeEach

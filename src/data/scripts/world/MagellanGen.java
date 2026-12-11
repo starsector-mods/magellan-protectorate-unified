@@ -15,7 +15,10 @@ import java.util.List;
 public class MagellanGen
 implements SectorGeneratorPlugin {
     public void generate(SectorAPI sector) {
-        SharedData.getData().getPersonBountyEventData().addParticipatingFaction("magellan_protectorate");
+        if (SharedData.getData() != null && SharedData.getData().getPersonBountyEventData() != null
+                && !SharedData.getData().getPersonBountyEventData().isParticipating("magellan_protectorate")) {
+            SharedData.getData().getPersonBountyEventData().addParticipatingFaction("magellan_protectorate");
+        }
         MagellanGen.initFactionRelationships(sector);
         new KhamnConstellation().generate(sector);
         new TichelSystem().generate(sector);

@@ -178,6 +178,7 @@ public class magellan_duncanMod extends BaseHullMod {
             if (max <= 0.0f) return;
 
             float repairAmount = max * (MAX_REGENERATION_PER_SEC_PERCENT / 100.0f) * amount;
+            boolean repaired = false;
 
             // Iterate through all armor cells and repair damaged/destroyed cells
             for (int x = 0; x < grid.length; x++) {
@@ -186,8 +187,12 @@ public class magellan_duncanMod extends BaseHullMod {
                     if (grid[x][y] < max) {
                         float regen = Math.min(max, grid[x][y] + repairAmount);
                         armorGrid.setArmorValue(x, y, regen);
+                        repaired = true;
                     }
                 }
+            }
+            if (repaired) {
+                s.syncWithArmorGridState();
             }
         }
     }

@@ -121,8 +121,14 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
     }
 
     protected Object readResolve() {
-        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
-            Global.getSector().getMemoryWithoutUpdate().set(INTEL_KEY, this);
+        if (this.sortieLocations == null) {
+            this.sortieLocations = new ArrayList<>();
+        }
+        if (this.targetMarkets == null) {
+            this.targetMarkets = new ArrayList<>();
+        }
+        if (this.operations == null) {
+            this.operations = new ArrayList<>();
         }
         return this;
     }
@@ -131,9 +137,9 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) {
             return 0;
         }
-        Object val = Global.getSector().getMemoryWithoutUpdate().get(MEMORY_KEY_LOGISTICS_SCORE);
+        Object val = Global.getSector().getMemoryWithoutUpdate().get("$" + MEMORY_KEY_LOGISTICS_SCORE);
         if (val == null) {
-            val = Global.getSector().getMemoryWithoutUpdate().get("$" + MEMORY_KEY_LOGISTICS_SCORE);
+            val = Global.getSector().getMemoryWithoutUpdate().get(MEMORY_KEY_LOGISTICS_SCORE);
         }
         if (val instanceof Number) {
             return ((Number) val).intValue();
@@ -180,6 +186,7 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         }
         sb.append(" ] ");
         int pct = (int) Math.round(((double) Math.max(0, current) / Math.max(1, max)) * 100.0);
+        pct = Math.max(0, Math.min(100, pct));
         sb.append(pct).append("%");
         return sb.toString();
     }
@@ -286,12 +293,6 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
             }
         }
 
-        for (MarketAPI targetMarket : getActiveTargetColonies()) {
-            if (targetMarket != null && targetMarket.getPrimaryEntity() != null) {
-                locations.add(targetMarket.getPrimaryEntity());
-            }
-        }
-
         return new ArrayList<>(locations);
     }
 
@@ -300,6 +301,11 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         List<SectorEntityToken> locations = getActiveSortieLocations();
         if (!locations.isEmpty() && locations.get(0) != null) {
             return locations.get(0);
+        }
+        for (MarketAPI targetMarket : getActiveTargetColonies()) {
+            if (targetMarket != null && targetMarket.getPrimaryEntity() != null) {
+                return targetMarket.getPrimaryEntity();
+            }
         }
         SectorEntityToken rosebriar = getRosebriarStation();
         if (rosebriar != null) return rosebriar;

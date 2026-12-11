@@ -20,7 +20,7 @@ implements OnHitEffectPlugin {
     private static final Color BRIGHT_COLOR = new Color(255, 225, 125, 155);
     private static final Color SMOKE_COLOR = new Color(75, 75, 75, 155);
     private static final float NEBULA_RAMPUP = 0.15f;
-    private static final String SFX_LRG = "magellan_classic_mortar_hit";
+    private static final String SFX_LRG = "magellan_mine_explosion_sm";
     private static final String SFX_MED = "magellan_mine_explosion_sm";
     private static final String SFX_SM = "magellan_mine_explosion_sm";
 

@@ -115,10 +115,21 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         if (this.tracker == null) {
             this.tracker = new IntervalUtil(1f, 2f);
         }
-        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
-            Global.getSector().getMemoryWithoutUpdate().set(KEY, this);
-        }
         return this;
+    }
+
+    @Override
+    protected boolean isOkToDespawnAssumingNotPlayerVisible(CampaignFleetAPI fleet) {
+        if (fleet == null || !fleet.isAlive() || fleet.isEmpty() || fleet.isDespawning()) {
+            return true;
+        }
+        if (fleet.getMemoryWithoutUpdate() != null && fleet.getMemoryWithoutUpdate().is(FLAG_HERD_SCAVENGER, true)) {
+            int stage = fleet.getMemoryWithoutUpdate().getInt(FLAG_STAGE);
+            if (stage >= STAGE_DEPLOYMENT_FORAGING && stage < STAGE_DEPOSIT_DESPAWN) {
+                return false;
+            }
+        }
+        return super.isOkToDespawnAssumingNotPlayerVisible(fleet);
     }
 
     @Override
@@ -154,6 +165,9 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
     @Override
     public void advance(float amount) {
         if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return;
+        if (Global.getSector().getMemoryWithoutUpdate().get(KEY) != this) {
+            Global.getSector().getMemoryWithoutUpdate().set(KEY, this);
+        }
         super.advance(amount);
         
         if (tracker != null) {
@@ -511,33 +525,36 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         int spoilsScore = calculateSpoilsFromCargo(cargo);
 
         if (homeMarket != null) {
-            SubmarketAPI submarket = homeMarket.getSubmarket(Submarkets.SUBMARKET_OPEN);
-            if (submarket == null) submarket = homeMarket.getSubmarket(Submarkets.SUBMARKET_STORAGE);
-            if (submarket == null) submarket = homeMarket.getSubmarket("black_market");
-            if (submarket == null) submarket = homeMarket.getSubmarket("open_market");
-            if (submarket == null) submarket = homeMarket.getSubmarket("storage");
+            float metals = cargo.getCommodityQuantity(Commodities.METALS);
+            float machinery = cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY);
+            float rareMetals = cargo.getCommodityQuantity(Commodities.RARE_METALS);
+            float volatiles = cargo.getCommodityQuantity(Commodities.VOLATILES);
+            float supplies = cargo.getCommodityQuantity(Commodities.SUPPLIES);
+            float bpCount = cargo.getQuantity(CargoAPI.CargoItemType.SPECIAL, new SpecialItemData(BLUEPRINT_PACKAGE_ID, null));
 
+            SubmarketAPI submarket = homeMarket.getSubmarket(Submarkets.SUBMARKET_OPEN);
             if (submarket != null && submarket.getCargo() != null) {
-                submarket.getCargo().addAll(cargo);
+                CargoAPI subCargo = submarket.getCargo();
+                if (metals > 0f) subCargo.addCommodity(Commodities.METALS, metals);
+                if (machinery > 0f) subCargo.addCommodity(Commodities.HEAVY_MACHINERY, machinery);
+                if (rareMetals > 0f) subCargo.addCommodity(Commodities.RARE_METALS, rareMetals);
+                if (volatiles > 0f) subCargo.addCommodity(Commodities.VOLATILES, volatiles);
+                if (supplies > 0f) subCargo.addCommodity(Commodities.SUPPLIES, supplies);
+                if (bpCount > 0f) subCargo.addSpecial(new SpecialItemData(BLUEPRINT_PACKAGE_ID, null), bpCount);
             }
 
-            float metals = cargo.getCommodityQuantity(Commodities.METALS);
             if (metals > 0 && homeMarket.getCommodityData(Commodities.METALS) != null) {
                 homeMarket.getCommodityData(Commodities.METALS).addToStockpile(metals);
             }
-            float machinery = cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY);
             if (machinery > 0 && homeMarket.getCommodityData(Commodities.HEAVY_MACHINERY) != null) {
                 homeMarket.getCommodityData(Commodities.HEAVY_MACHINERY).addToStockpile(machinery);
             }
-            float rareMetals = cargo.getCommodityQuantity(Commodities.RARE_METALS);
             if (rareMetals > 0 && homeMarket.getCommodityData(Commodities.RARE_METALS) != null) {
                 homeMarket.getCommodityData(Commodities.RARE_METALS).addToStockpile(rareMetals);
             }
-            float volatiles = cargo.getCommodityQuantity(Commodities.VOLATILES);
             if (volatiles > 0 && homeMarket.getCommodityData(Commodities.VOLATILES) != null) {
                 homeMarket.getCommodityData(Commodities.VOLATILES).addToStockpile(volatiles);
             }
-            float supplies = cargo.getCommodityQuantity(Commodities.SUPPLIES);
             if (supplies > 0 && homeMarket.getCommodityData(Commodities.SUPPLIES) != null) {
                 homeMarket.getCommodityData(Commodities.SUPPLIES).addToStockpile(supplies);
             }
@@ -724,17 +741,22 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                 destination = Global.getSector().getEntityById(ACRID_PLANET_ID);
             }
 
-            if (fleet != null && destination != null) {
+            if (fleet != null) {
                 fleet.clearAssignments();
-                fleet.addAssignment(FleetAssignment.GO_TO_LOCATION, destination, 1000.0f, "returning through hyperspace to Dunerunner's Rest");
-                String homeName = homeMarket != null ? homeMarket.getName() : ACRID_MARKET_NAME;
-                fleet.addAssignment(FleetAssignment.DELIVER_RESOURCES, destination, 5.0f, "depositing salvage haul at " + homeName, new Script() {
-                    @Override
-                    public void run() {
-                        onArrivalAtHome();
-                    }
-                });
-                fleet.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, destination, 5.0f, "docking and standing down");
+                if (destination != null) {
+                    fleet.addAssignment(FleetAssignment.GO_TO_LOCATION, destination, 1000.0f, "returning through hyperspace to Dunerunner's Rest");
+                    String homeName = homeMarket != null ? homeMarket.getName() : ACRID_MARKET_NAME;
+                    fleet.addAssignment(FleetAssignment.DELIVER_RESOURCES, destination, 5.0f, "depositing salvage haul at " + homeName, new Script() {
+                        @Override
+                        public void run() {
+                            onArrivalAtHome();
+                        }
+                    });
+                    fleet.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, destination, 5.0f, "docking and standing down");
+                } else {
+                    fleet.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, fleet, 5.0f, "dispersing into the fringe");
+                    isDone = true;
+                }
             }
         }
 
@@ -768,13 +790,21 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
             }
 
             if (stage == STAGE_DEPLOYMENT_FORAGING) {
-                elapsedForaging += days;
-                if (elapsedForaging >= foragingDays) {
-                    onForagingCompleted();
+                LocationAPI expectedLoc = targetSystem != null
+                        ? targetSystem
+                        : (targetEntity != null ? targetEntity.getContainingLocation() : null);
+                if (expectedLoc == null || fleet.getContainingLocation() == expectedLoc) {
+                    elapsedForaging += days;
+                    if (elapsedForaging >= foragingDays) {
+                        onForagingCompleted();
+                    }
                 }
             } else if (stage == STAGE_RETURN_MIGRATION) {
                 SectorEntityToken destination = homeEntity != null ? homeEntity : (Global.getSector() != null ? Global.getSector().getEntityById(ACRID_PLANET_ID) : null);
-                if (destination != null && fleet.getContainingLocation() == destination.getContainingLocation()) {
+                if (destination == null) {
+                    isDone = true;
+                    fleet.despawn();
+                } else if (fleet.getContainingLocation() == destination.getContainingLocation()) {
                     float dist = Misc.getDistance(fleet.getLocation(), destination.getLocation());
                     if (dist <= 600.0f || fleet.getCurrentAssignment() == null || fleet.getCurrentAssignment().getAssignment() == FleetAssignment.DELIVER_RESOURCES || fleet.getCurrentAssignment().getAssignment() == FleetAssignment.GO_TO_LOCATION_AND_DESPAWN) {
                         onArrivalAtHome();

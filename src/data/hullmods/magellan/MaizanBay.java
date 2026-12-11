@@ -1,5 +1,6 @@
 package data.hullmods.magellan;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -21,11 +22,8 @@ public class MaizanBay extends BaseHullMod {
 
     @Override
     public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        if (stats == null || stats.getVariant() == null) return;
-
-        for (String mod : BLOCKED_HULLMODS) {
-            stats.getVariant().getHullMods().remove(mod);
-        }
+        // Conflicting hullmods are removed via variant.removeMod() in applyEffectsAfterShipCreation
+        // so MagellanBlockedHullmodDisplayScript can notify the player properly.
     }
 
     @Override
@@ -39,8 +37,18 @@ public class MaizanBay extends BaseHullMod {
             }
         }
 
-        if (ship.getHullSpec() != null) {
-            java.util.List<org.magiclib.subsystems.MagicSubsystem> existing = org.magiclib.subsystems.MagicSubsystemsManager.getSubsystemsForShipCopy(ship);
+        if (ship.getHullSpec() != null
+                && Global.getSettings() != null
+                && Global.getSettings().getModManager() != null
+                && Global.getSettings().getModManager().isModEnabled("MagicLib")) {
+            MagicLibSubsystemHelper.addAreaDefenseSubsystem(ship);
+        }
+    }
+
+    private static final class MagicLibSubsystemHelper {
+        private static void addAreaDefenseSubsystem(ShipAPI ship) {
+            java.util.List<org.magiclib.subsystems.MagicSubsystem> existing =
+                    org.magiclib.subsystems.MagicSubsystemsManager.getSubsystemsForShipCopy(ship);
             boolean alreadyHas = false;
             if (existing != null) {
                 for (org.magiclib.subsystems.MagicSubsystem sub : existing) {
@@ -51,7 +59,8 @@ public class MaizanBay extends BaseHullMod {
                 }
             }
             if (!alreadyHas) {
-                org.magiclib.subsystems.MagicSubsystemsManager.addSubsystemToShip(ship, new data.shipsystems.subsystems.MagellanAreaDefenseSubsystem(ship));
+                org.magiclib.subsystems.MagicSubsystemsManager.addSubsystemToShip(
+                        ship, new data.shipsystems.subsystems.MagellanAreaDefenseSubsystem(ship));
             }
         }
     }

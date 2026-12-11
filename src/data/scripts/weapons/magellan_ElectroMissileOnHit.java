@@ -31,9 +31,9 @@ implements OnHitEffectPlugin {
             Vector2f v_target = new Vector2f(target.getVelocity());
             for (int i = 0; i < arcs; ++i) {
                 engine.spawnEmpArc(projectile.getSource(), point, target, target, DamageType.ENERGY, dam, emp, 100000.0f, "tachyon_lance_emp_impact", 25.0f, new Color(50, 55, 155, 255), new Color(200, 220, 255, 255));
-                engine.spawnExplosion(point, v_target, EXPLOSION_COLOR, EXPLOSION_RADIUS, EXPLOSION_DURATION);
-                Global.getSoundPlayer().playSound(SFX, 1.0f, 1.0f, loc_target, v_target);
             }
+            engine.spawnExplosion(point, v_target, EXPLOSION_COLOR, EXPLOSION_RADIUS, EXPLOSION_DURATION);
+            Global.getSoundPlayer().playSound(SFX, 1.0f, 1.0f, loc_target, v_target);
         }
     }
 }

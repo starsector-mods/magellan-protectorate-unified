@@ -45,7 +45,7 @@ extends BaseShipSystemScript {
             return new ShipSystemStatsScript.StatusData(this.getString("targetdrone_str2") + " +" + (int)weaponRangeFlat + "su", false);
         }
         if (index == 2) {
-            return new ShipSystemStatsScript.StatusData(this.getString("targetdrone_str3") + " -" + (int)(100.0f * recoilMult) + "%", false);
+            return new ShipSystemStatsScript.StatusData(this.getString("targetdrone_str3") + " " + (int)(100.0f * recoilMult) + "%", false);
         }
         return null;
     }

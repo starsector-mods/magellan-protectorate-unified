@@ -34,12 +34,12 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 	
 	@Override
 	public boolean showInFleetScreen() {
-		return true;
+		return market != null && "magellan_leveller".equals(market.getFactionId());
 	}
 
 	@Override
 	public boolean showInCargoScreen() {
-		return true;
+		return market != null && "magellan_leveller".equals(market.getFactionId());
 	}
 	
 	@Override
@@ -48,6 +48,9 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 	}
 	@Override
 	public boolean isIllegalOnSubmarket(CargoStackAPI stack, TransferAction action) {
+		if (stack != null && stack.isCommodityStack()) {
+			return isIllegalOnSubmarket(stack.getCommodityId(), action);
+		}
 		return false;
 	}
 	
@@ -63,11 +66,25 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 	
 	@Override
 	public String getTooltipAppendix(CoreUIAPI ui) {
+		FactionAPI faction = Global.getSector() != null ? Global.getSector().getFaction("magellan_leveller") : null;
+		if (faction == null && submarket != null) faction = submarket.getFaction();
+		if (faction != null && Global.getSector() != null && Global.getSector().getPlayerFaction() != null
+				&& faction.isHostileTo(Global.getSector().getPlayerFaction())) {
+			return "Requires non-hostile standing with " + faction.getDisplayName();
+		}
 		return super.getTooltipAppendix(ui);
 	}
 	
 	@Override
 	public boolean isEnabled(CoreUIAPI ui) {
+		if (market == null || !"magellan_leveller".equals(market.getFactionId())) {
+			return false;
+		}
+		FactionAPI faction = Global.getSector() != null ? Global.getSector().getFaction("magellan_leveller") : null;
+		if (faction == null && submarket != null) faction = submarket.getFaction();
+		if (faction != null && Global.getSector() != null && Global.getSector().getPlayerFaction() != null) {
+			return !faction.isHostileTo(Global.getSector().getPlayerFaction());
+		}
 		return true;
 	}
 	

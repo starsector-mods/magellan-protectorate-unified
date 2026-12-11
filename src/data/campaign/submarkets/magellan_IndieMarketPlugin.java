@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.impl.campaign.submarkets.OpenMarketPlugin;
 import com.fs.starfarer.api.util.Misc;
 
@@ -44,7 +45,13 @@ extends OpenMarketPlugin {
     }
 
     public boolean isHidden() {
+        if (this.market == null || this.market.getFactionId() == null) {
+            return true;
+        }
         if (!this.market.getFactionId().equals("independent") && !this.market.getFactionId().equals("pirates")) {
+            if (!this.market.hasSubmarket(Submarkets.SUBMARKET_OPEN)) {
+                this.market.addSubmarket(Submarkets.SUBMARKET_OPEN);
+            }
             return true;
         }
         for (SubmarketAPI sub : this.market.getSubmarketsCopy()) {

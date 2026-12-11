@@ -429,6 +429,7 @@ public class KhamnConstellation {
         if (ring_16 != null) ring_16.setName("Ring Band");
         PlanetAPI calicheman = system_two.addPlanet("magellan_planet_calicheman", (SectorEntityToken)two_star, "Calicheman", "arid", 300.0f, 100.0f, 4000.0f, 270.0f);
         calicheman.getSpec().setGlowTexture(Global.getSettings().getSpriteName("hab_glows", "asharu"));
+        calicheman.applySpecChanges();
         MarketAPI calichemanMarket = AddMarketplace.addMarketplace("pirates", (SectorEntityToken)calicheman, null, "Calicheman", 5, new ArrayList<String>(Arrays.asList("free_market", "farmland_rich", "organized_crime", "population_5")), new ArrayList<String>(Arrays.asList("farming", "heavybatteries", "spaceport", "militarybase", "population")), new ArrayList<String>(Arrays.asList("black_market", "magellan_open_market", "storage")), 0.1f);
         calichemanMarket.addTag("magellan_indiemarket");
         calicheman.setCustomDescriptionId("planet_calicheman");
@@ -537,15 +538,23 @@ public class KhamnConstellation {
         rosebriarMarket.getCommDirectory().addPerson(quartermaster);
         rosebriarMarket.addPerson(quartermaster);
         CampaignFleetAPI levellerwarfleet = this.createVanillaFleet((String)"Rosebriar Guard Fleet", (String)"magellan_leveller", (String)"taskForce", (String)"LVS Vanguard", (String)"magellan_skipjack_leveller_std", (PersonAPI)null, (Map)null, (int)180, (String)"magellan_leveller", (Float)Float.valueOf(2.0f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.PATROL_SYSTEM, (SectorEntityToken)oldLevellerStation, (boolean)true, (boolean)true);
-        levellerwarfleet.setDiscoverable(Boolean.valueOf(false));
-        levellerwarfleet.getFlagship().getStats().getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(GOODIE_TAG, 1000.0f);
-        levellerwarfleet.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (levellerwarfleet != null) {
+            levellerwarfleet.setDiscoverable(Boolean.valueOf(false));
+            if (levellerwarfleet.getFlagship() != null && levellerwarfleet.getFlagship().getStats() != null) {
+                levellerwarfleet.getFlagship().getStats().getDynamic().getMod("individual_ship_recovery_mod").modifyFlat(GOODIE_TAG, 1000.0f);
+            }
+            levellerwarfleet.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
         CampaignFleetAPI levellerpatrolfleet_1 = this.createVanillaFleet((String)"Rosebriar Patrol Group", (String)"magellan_leveller", (String)"taskForce", (String)"LVS Knight", (String)"magellan_supportdestroyer_leveller_turncoat", (PersonAPI)null, (Map)null, (int)60, (String)"magellan_leveller", (Float)Float.valueOf(1.5f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.ORBIT_PASSIVE, (SectorEntityToken)oldLevellerStation, (boolean)false, (boolean)true);
-        levellerpatrolfleet_1.setDiscoverable(Boolean.valueOf(false));
-        levellerpatrolfleet_1.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (levellerpatrolfleet_1 != null) {
+            levellerpatrolfleet_1.setDiscoverable(Boolean.valueOf(false));
+            levellerpatrolfleet_1.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
         CampaignFleetAPI levellerpatrolfleet_2 = this.createVanillaFleet((String)"Rosebriar Scout Group", (String)"magellan_leveller", (String)"taskForce", (String)"LVS Swan", (String)"magellan_patroldestroyer_leveller_turncoat", (PersonAPI)null, (Map)null, (int)36, (String)"magellan_leveller", (Float)Float.valueOf(1.5f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.DEFEND_LOCATION, (SectorEntityToken)oldLevellerStation, (boolean)false, (boolean)true);
-        levellerpatrolfleet_2.setDiscoverable(Boolean.valueOf(false));
-        levellerpatrolfleet_2.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (levellerpatrolfleet_2 != null) {
+            levellerpatrolfleet_2.setDiscoverable(Boolean.valueOf(false));
+            levellerpatrolfleet_2.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
         SectorEntityToken ring_20 = system_three.addRingBand((SectorEntityToken)three_star, "misc", "rings_dust0", 256.0f, 1, Color.gray, 256.0f, 1800.0f, 150.0f);
         if (ring_20 != null) ring_20.setName("Ring Band");
         SectorEntityToken belt_7 = system_three.addAsteroidBelt((SectorEntityToken)three_star, 90, 1800.0f, 240.0f, 135.0f, 210.0f, "asteroid_belt", "Rosebriar Belt");
@@ -638,26 +647,34 @@ public class KhamnConstellation {
         this.cleanup(system_herd);
         
         CampaignFleetAPI herdfleet_portobilo = this.createVanillaFleet((String)"Dunerunner Herd", (String)"magellan_theherd", (String)"scavengerLarge", (String)"HS Now You Get The Horns", (String)"magellan_herdcarrier_std", (PersonAPI)null, (Map)null, (int)200, (String)"magellan_theherd", (Float)Float.valueOf(0.75f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.ORBIT_AGGRESSIVE, (SectorEntityToken)herd_toxic, (boolean)false, (boolean)true);
-        herdfleet_portobilo.setDiscoverable(Boolean.valueOf(false));
-        herdfleet_portobilo.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (herdfleet_portobilo != null) {
+            herdfleet_portobilo.setDiscoverable(Boolean.valueOf(false));
+            herdfleet_portobilo.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
         
         this.addDerelict(system_herd, (SectorEntityToken)herd_toxic, "magellan_missilefrigate_theherd_std", ShipRecoverySpecial.ShipCondition.BATTERED, 400.0f, true);
         this.addDerelict(system_herd, (SectorEntityToken)herd_toxic, "magellan_supply_theherd_std", ShipRecoverySpecial.ShipCondition.BATTERED, 550.0f, true);
         this.addDerelict(system_herd, (SectorEntityToken)herd_toxic, "magellan_supportfrigate_theherd_std", ShipRecoverySpecial.ShipCondition.BATTERED, 650.0f, false);
         
         CampaignFleetAPI herdfleet_junk = this.createVanillaFleet((String)"Dunerunner Herd", (String)"magellan_theherd", (String)"scavengerMedium", (String)"HS Eat A Lotta Meat", (String)"magellan_herdcarrier_std", (PersonAPI)null, (Map)null, (int)150, (String)"magellan_theherd", (Float)Float.valueOf(0.75f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.ORBIT_AGGRESSIVE, (SectorEntityToken)herd_toxic, (boolean)false, (boolean)true);
-        herdfleet_junk.setDiscoverable(Boolean.valueOf(false));
-        herdfleet_junk.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
-        herdfleet_junk.getMemoryWithoutUpdate().set("$cfai_ignoreOtherFleets", true);
-        herdfleet_junk.getMemoryWithoutUpdate().set("$cfai_doNotIgnorePlayer", true);
+        if (herdfleet_junk != null) {
+            herdfleet_junk.setDiscoverable(Boolean.valueOf(false));
+            herdfleet_junk.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+            herdfleet_junk.getMemoryWithoutUpdate().set("$cfai_ignoreOtherFleets", true);
+            herdfleet_junk.getMemoryWithoutUpdate().set("$cfai_doNotIgnorePlayer", true);
+        }
         
         CampaignFleetAPI herdfleet_junk2 = this.createVanillaFleet((String)"Dunerunner Subherd", (String)"magellan_theherd", (String)"patrolSmall", (String)"HS Big Moo II", (String)"magellan_supply_theherd_std", (PersonAPI)null, (Map)null, (int)75, (String)"magellan_theherd", (Float)Float.valueOf(0.75f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.ORBIT_PASSIVE, (SectorEntityToken)herd_toxic, (boolean)false, (boolean)true);
-        herdfleet_junk2.setDiscoverable(Boolean.valueOf(false));
-        herdfleet_junk2.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (herdfleet_junk2 != null) {
+            herdfleet_junk2.setDiscoverable(Boolean.valueOf(false));
+            herdfleet_junk2.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
         
         CampaignFleetAPI herdfleet_junk3 = this.createVanillaFleet((String)"Dunerunner Subherd", (String)"magellan_theherd", (String)"patrolSmall", (String)"HS Cow Tools IV", (String)"magellan_linedestroyer_theherd_support", (PersonAPI)null, (Map)null, (int)75, (String)"magellan_theherd", (Float)Float.valueOf(0.75f), (SectorEntityToken)null, (FleetAssignment)FleetAssignment.ORBIT_PASSIVE, (SectorEntityToken)herd_toxic, (boolean)false, (boolean)true);
-        herdfleet_junk3.setDiscoverable(Boolean.valueOf(false));
-        herdfleet_junk3.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        if (herdfleet_junk3 != null) {
+            herdfleet_junk3.setDiscoverable(Boolean.valueOf(false));
+            herdfleet_junk3.getMemoryWithoutUpdate().set("$canOnlyBeEngagedWhenVisibleToPlayer", true);
+        }
     }
 
     void cleanup(StarSystemAPI system) {
@@ -703,15 +720,23 @@ public class KhamnConstellation {
         if (fleet == null) return null;
         
         fleet.setName(fleetName);
-        if (flagshipVariant != null) {
+        if (flagshipVariant != null && fleet.getFleetData() != null) {
             fleet.getFleetData().addFleetMember(flagshipVariant);
-            com.fs.starfarer.api.fleet.FleetMemberAPI flagship = fleet.getFleetData().getMembersListCopy().get(fleet.getFleetData().getMembersListCopy().size() - 1);
-            if (flagshipName != null) flagship.setShipName(flagshipName);
-            if (commander == null) {
-                commander = com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent.createOfficer(Global.getSector().getFaction(factionId), 5, true);
+            java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> members = fleet.getFleetData().getMembersListCopy();
+            if (!members.isEmpty()) {
+                com.fs.starfarer.api.fleet.FleetMemberAPI flagship = members.get(members.size() - 1);
+                if (flagshipName != null) flagship.setShipName(flagshipName);
+                if (commander == null) {
+                    commander = com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent.createOfficer(Global.getSector().getFaction(factionId), 5, true);
+                }
+                if (commander != null) {
+                    flagship.setCaptain(commander);
+                    fleet.setCommander(commander);
+                }
+                fleet.getFleetData().setFlagship(flagship);
             }
-            flagship.setCaptain(commander);
-            fleet.getFleetData().setFlagship(flagship);
+        } else if (commander != null) {
+            fleet.setCommander(commander);
         }
         
         fleet.addAssignment(assignment, assignmentTarget, 1000000f);

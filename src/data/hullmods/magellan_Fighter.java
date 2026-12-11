@@ -123,7 +123,9 @@ public class magellan_Fighter extends BaseHullMod {
         @Override
         public int getFighterOPCost(MutableShipStatsAPI stats, FighterWingSpecAPI fighterWing, int currCost) {
             if (fighterWing == null) return currCost;
-            if (currCost >= HEAVY_WING_OP_THRESHOLD) {
+            float specCost = fighterWing.getOpCost(null);
+            float baseCost = specCost > 0f ? specCost : currCost;
+            if (baseCost >= HEAVY_WING_OP_THRESHOLD) {
                 return Math.max(1, currCost - HEAVY_WING_OP_DISCOUNT);
             }
             if (stats != null && !hullmod.isSMod(stats)) {

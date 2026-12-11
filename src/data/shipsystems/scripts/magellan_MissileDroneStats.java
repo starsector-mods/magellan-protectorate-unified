@@ -31,12 +31,23 @@ import org.lwjgl.util.vector.Vector2f;
 
 public class magellan_MissileDroneStats
 extends DroneStrikeStats {
+    private static final float FALLBACK_MISSILE_SPEED = 500.0f;
     private final String DRONE_WPN_ID = "magellan_missiledrone_wpn";
     private final int DRONES_TO_FIRE = 1;
     private final Color FLASH_COLOR = new Color(210, 170, 90, 255);
     protected WeaponAPI weapon;
+    protected ShipAPI lastShip;
     protected boolean fired = false;
     protected ShipAPI forceNextTarget = null;
+
+    protected void initWeapon(ShipAPI ship) {
+        if (ship != null) {
+            this.lastShip = ship;
+        }
+        if (this.weapon == null && this.lastShip != null && Global.getCombatEngine() != null) {
+            this.weapon = Global.getCombatEngine().createFakeWeapon(this.lastShip, this.getWeaponId());
+        }
+    }
 
     private String getString(String key) {
         return Global.getSettings().getString("_Strings", "magellan_" + key);
@@ -54,9 +65,7 @@ extends DroneStrikeStats {
         ShipAPI ship = null;
         if (stats.getEntity() instanceof ShipAPI) {
             ship = (ShipAPI)stats.getEntity();
-            if (this.weapon == null) {
-                this.weapon = Global.getCombatEngine().createFakeWeapon(ship, this.getWeaponId());
-            }
+            this.initWeapon(ship);
             for (ShipAPI drone : this.getDrones(ship)) {
                 drone.setExplosionScale(0.67f);
                 drone.setExplosionVelocityOverride(new Vector2f());
@@ -209,14 +218,14 @@ extends DroneStrikeStats {
         if (ship == null) {
             return false;
         }
+        this.initWeapon(ship);
         return ship.getSystem() != null && ship.getSystem().getState() != ShipSystemAPI.SystemState.IDLE || !this.getDrones(ship).isEmpty();
     }
 
     public float getMaxRange(ShipAPI ship) {
-        if (this.weapon == null) {
-            this.weapon = Global.getCombatEngine().createFakeWeapon(ship, this.getWeaponId());
-        }
-        return ship.getMutableStats().getSystemRangeBonus().computeEffective(this.weapon.getRange());
+        this.initWeapon(ship);
+        float baseRange = this.weapon != null ? this.weapon.getRange() : 1500.0f;
+        return ship.getMutableStats().getSystemRangeBonus().computeEffective(baseRange);
     }
 
     public boolean dronesUsefulAsPD() {
@@ -232,7 +241,13 @@ extends DroneStrikeStats {
     }
 
     public float getMissileSpeed() {
-        return this.weapon != null ? this.weapon.getProjectileSpeed() : 0f;
+        if (this.weapon == null) {
+            this.initWeapon(this.lastShip);
+        }
+        if (this.weapon != null && this.weapon.getProjectileSpeed() > 0.0f) {
+            return this.weapon.getProjectileSpeed();
+        }
+        return FALLBACK_MISSILE_SPEED;
     }
 
     public void setForceNextTarget(ShipAPI forceNextTarget) {
