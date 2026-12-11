@@ -36,6 +36,7 @@ extends magellan_TMCSpecialistBase {
         tooltip.addSectionHeading(this.getString("Effects"), tmc, tmcbg, Alignment.MID, 10.0f);
         tooltip.addPara("- " + this.getString("YellowtailDefenseDesc1"), 10.0f, h, new String[]{this.getString("YellowtailDefense1HL")});
         tooltip.addPara("- " + this.getString("YellowtailDefenseDesc2"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- Point-defense weapons %s.", 2.0f, h, new String[]{"ignore flares"});
     }
 }
 

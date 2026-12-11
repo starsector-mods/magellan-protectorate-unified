@@ -1,5 +1,5 @@
 {
-    "hullName":"Claymore",
+    "hullName":"Claymore-A",
     "hullId":"magellan_mech1_torso",
     "hullSize":"FIGHTER",
     "style":"MAGELLAN",
@@ -122,6 +122,5 @@
         
               14,      8.5,
               18,      4.5
-    # 12 points total.
     ]
 }

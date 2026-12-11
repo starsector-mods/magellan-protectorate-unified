@@ -2,7 +2,7 @@
     "id":"mag_protect",
 	"name":"Magellan Protectorate Unified",
 	"author":"the community",
-    "utility":"false",
+    "utility": false,
 	"version":"1.4.1",
 	"description":"Overhaul for Magellan Protectorate.",
     "gameVersion": "0.98.5a-RC10",

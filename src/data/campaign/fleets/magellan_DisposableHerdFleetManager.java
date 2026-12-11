@@ -78,10 +78,12 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
     public static final int STAGE_HARVESTING = 2;
     public static final int STAGE_RETURN_MIGRATION = 3;
     public static final int STAGE_DEPOSIT_DESPAWN = 4;
+    public static final float DAILY_SPOILS_DECAY = 2.5f;
 
     protected List<CampaignFleetAPI> activeFleets = new ArrayList<>();
     protected Random random = new Random();
     protected IntervalUtil tracker = new IntervalUtil(1f, 2f);
+    protected float spoilsDecayAccum = 0f;
 
     public static magellan_DisposableHerdFleetManager getInstance() {
         if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) {
@@ -170,8 +172,25 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         }
         super.advance(amount);
         
+        float days = (Global.getSector().getClock() != null)
+                ? Global.getSector().getClock().convertToDays(amount)
+                : 0f;
+
+        if (!Global.getSector().isPaused() && days > 0f) {
+            int currentSpoils = getTotalSpoils();
+            if (currentSpoils > 0) {
+                spoilsDecayAccum += DAILY_SPOILS_DECAY * days;
+                if (spoilsDecayAccum >= 1.0f) {
+                    int decayPoints = (int) spoilsDecayAccum;
+                    spoilsDecayAccum -= decayPoints;
+                    setTotalSpoils(Math.max(0, currentSpoils - decayPoints));
+                }
+            } else {
+                spoilsDecayAccum = 0f;
+            }
+        }
+
         if (tracker != null) {
-            float days = Global.getSector().getClock().convertToDays(amount);
             tracker.advance(days);
             if (tracker.intervalElapsed()) {
                 cleanupActiveFleets();
@@ -393,8 +412,8 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
             return null;
         }
 
-        // Dynamic Escalation: Heavier battlecarriers and advanced missile cruisers
-        if (totalSpoils >= 250 || combat >= 50.0f) {
+        // Dynamic Escalation: Heavier battlecarriers and advanced missile cruisers (skip if fleet already >= 120 FP)
+        if (fleet.getFleetPoints() < 120 && (totalSpoils >= 250 || combat >= 50.0f)) {
             if (fleet.getFleetData() != null) {
                 boolean hasCapital = false;
                 for (FleetMemberAPI member : fleet.getFleetData().getMembersListCopy()) {
@@ -411,7 +430,7 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                         fleet.getFleetData().setFlagship(carrier);
                     }
                 }
-                if (totalSpoils >= 250 || (totalSpoils >= 100 && this.random.nextFloat() < 0.7f)) {
+                if (fleet.getFleetPoints() < 120 && (totalSpoils >= 250 || (totalSpoils >= 100 && this.random.nextFloat() < 0.7f))) {
                     fleet.getFleetData().addFleetMember(MISSILE_CRUISER_VARIANT);
                 }
             }
@@ -513,7 +532,7 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         cargo.addCommodity(Commodities.SUPPLIES, supplies);
 
         // Chance for Herd Blueprint Package
-        if (random.nextFloat() < 0.20f) {
+        if (random.nextFloat() < 0.05f) {
             cargo.addSpecial(new SpecialItemData(BLUEPRINT_PACKAGE_ID, null), 1f);
         }
     }

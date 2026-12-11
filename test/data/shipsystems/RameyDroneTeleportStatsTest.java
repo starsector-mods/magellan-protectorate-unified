@@ -256,4 +256,27 @@ public class RameyDroneTeleportStatsTest {
         verify(drone, never()).setShipTarget(enemy);
         verify(drone, atLeastOnce()).giveCommand(eq(com.fs.starfarer.api.combat.ShipCommand.ACCELERATE), isNull(), eq(0));
     }
+
+    @Test
+    public void testTeleportFluxPurgeFractionAndNullAIFlagsSafety() {
+        assertEquals(0.15f, RameyDroneTeleportStats.TELEPORT_FLUX_PURGE_FRACTION, 0.0001f);
+
+        com.fs.starfarer.api.combat.CombatEngineAPI engine = mock(com.fs.starfarer.api.combat.CombatEngineAPI.class);
+        globalMock.when(Global::getCombatEngine).thenReturn(engine);
+        when(engine.isPaused()).thenReturn(false);
+        when(engine.getShips()).thenReturn(java.util.Collections.emptyList());
+
+        ShipAPI source = mock(ShipAPI.class);
+        ShipAPI drone = mock(ShipAPI.class);
+        when(source.isAlive()).thenReturn(true);
+        when(source.isHulk()).thenReturn(false);
+        when(source.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(0f, 0f));
+        when(drone.isAlive()).thenReturn(true);
+        when(drone.isHulk()).thenReturn(false);
+        when(drone.getLocation()).thenReturn(new org.lwjgl.util.vector.Vector2f(100f, 0f));
+        when(drone.getAIFlags()).thenReturn(null);
+
+        com.fs.starfarer.api.combat.EveryFrameCombatPlugin plugin = RameyDroneTeleportStats.createDroneCoordinatorPlugin(drone, source);
+        assertDoesNotThrow(() -> plugin.advance(0.1f, java.util.Collections.emptyList()));
+    }
 }

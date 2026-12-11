@@ -93,6 +93,9 @@ public class LevellerHullmodsTest {
         verify(decel).modifyPercent("magellan_levellermod", 15.0f);
         verify(turnAccel).modifyPercent("magellan_levellermod", 15.0f);
         verify(maxTurnRate).modifyPercent("magellan_levellermod", 15.0f);
+
+        // Null hullSize guard must not throw
+        assertDoesNotThrow(() -> refit.applyEffectsBeforeShipCreation(null, stats, "magellan_levellermod_null"));
     }
 
     @Test

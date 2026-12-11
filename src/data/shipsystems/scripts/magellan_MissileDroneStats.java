@@ -112,7 +112,9 @@ extends DroneStrikeStats {
                 float base = missile.getMaxRange();
                 float max = this.getMaxRange(ship);
                 missile.setMaxRange(max);
-                missile.setMaxFlightTime(missile.getMaxFlightTime() * max / base);
+                if (base > 0.0f) {
+                    missile.setMaxFlightTime(missile.getMaxFlightTime() * max / base);
+                }
                 drone.getWing().removeMember(drone);
                 drone.setWing((FighterWingAPI)null);
                 drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
@@ -144,7 +146,7 @@ extends DroneStrikeStats {
         boolean player = ship == Global.getCombatEngine().getPlayerShip();
         ShipAPI target = ship.getShipTarget();
         if (!player) {
-            Object test = ship.getAIFlags().getCustom(ShipwideAIFlags.AIFlags.MANEUVER_TARGET);
+            Object test = ship.getAIFlags() != null ? ship.getAIFlags().getCustom(ShipwideAIFlags.AIFlags.MANEUVER_TARGET) : null;
             if (test instanceof ShipAPI) {
                 float radSum;
                 target = (ShipAPI)test;
@@ -285,8 +287,11 @@ extends DroneStrikeStats {
             this.drone.setFacing(this.missile.getFacing());
             this.drone.getEngineController().fadeToOtherColor(this, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), 1.0f, 1.0f);
             float dist = Misc.getDistance((Vector2f)this.missile.getLocation(), (Vector2f)this.missile.getStart());
-            float jitterFraction = dist / this.missile.getMaxRange();
-            jitterFraction = Math.max(jitterFraction, this.missile.getFlightTime() / this.missile.getMaxFlightTime());
+            float jitterFraction = this.missile.getMaxRange() > 0.0f ? dist / this.missile.getMaxRange() : 0.0f;
+            if (this.missile.getMaxFlightTime() > 0.0f) {
+                jitterFraction = Math.max(jitterFraction, this.missile.getFlightTime() / this.missile.getMaxFlightTime());
+            }
+            jitterFraction = Math.max(0.0f, Math.min(1.0f, jitterFraction));
             this.missile.setSpriteAlphaOverride(0.0f);
             float jitterMax = 1.0f + 10.0f * jitterFraction;
             this.drone.setJitter(this, new Color(210, 170, 90, (int)(25.0f + 50.0f * jitterFraction)), 1.0f, 10, 1.0f, jitterMax);

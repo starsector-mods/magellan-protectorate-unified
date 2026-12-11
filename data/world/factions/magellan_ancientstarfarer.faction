@@ -91,16 +91,16 @@
 			"reckless":3
 		}
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships":2,
 		"carriers":3,
 		"phaseShips":0,
 
-		"officerQuality": 4,
+		"officerQuality": 3,
 		"shipQuality": 3,
 		"numShips": 2,
 
-		"shipSize": 4,
+		"shipSize": 3,
 
 		"aggression":1,
 

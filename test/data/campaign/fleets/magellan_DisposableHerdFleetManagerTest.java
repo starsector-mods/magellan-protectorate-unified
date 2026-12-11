@@ -408,6 +408,67 @@ public class magellan_DisposableHerdFleetManagerTest {
     }
 
     @Test
+    public void testDynamicEscalation_SkipsFreeAdditionsWhenFleetAlreadyLarge() {
+        StarSystemAPI targetSys = mock(StarSystemAPI.class);
+        SectorEntityToken targetEntity = mock(SectorEntityToken.class);
+        SectorEntityToken homeEntity = mock(SectorEntityToken.class);
+        MarketAPI homeMarket = mock(MarketAPI.class);
+        LocationAPI locMock = mock(LocationAPI.class);
+
+        when(targetSys.getLocation()).thenReturn(new Vector2f(500f, 500f));
+        when(targetEntity.getLocation()).thenReturn(new Vector2f(500f, 500f));
+        when(homeEntity.getLocation()).thenReturn(new Vector2f(0f, 0f));
+        when(homeEntity.getLocationInHyperspace()).thenReturn(new Vector2f(0f, 0f));
+        when(homeEntity.getContainingLocation()).thenReturn(locMock);
+
+        CampaignFleetAPI fleetMock = mock(CampaignFleetAPI.class);
+        FleetDataAPI fleetDataMock = mock(FleetDataAPI.class);
+        MemoryAPI fleetMemMock = mock(MemoryAPI.class);
+        CargoAPI cargoMock = mock(CargoAPI.class);
+
+        when(fleetMock.getFleetData()).thenReturn(fleetDataMock);
+        when(fleetMock.getMemoryWithoutUpdate()).thenReturn(fleetMemMock);
+        when(fleetMock.getCargo()).thenReturn(cargoMock);
+        when(fleetMock.isEmpty()).thenReturn(false);
+        when(fleetMock.isAlive()).thenReturn(true);
+        when(fleetMock.getFleetPoints()).thenReturn(140);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class);
+             MockedStatic<FleetFactoryV3> fleetFactoryMock = mockStatic(FleetFactoryV3.class)) {
+
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+            fleetFactoryMock.when(() -> FleetFactoryV3.createFleet(any(FleetParamsV3.class))).thenReturn(fleetMock);
+
+            magellan_DisposableHerdFleetManager manager = new magellan_DisposableHerdFleetManager();
+            magellan_DisposableHerdFleetManager.setTotalSpoils(500);
+
+            CampaignFleetAPI spawned = manager.spawnScavengerFleet(targetSys, targetEntity, homeEntity, homeMarket, 5);
+
+            assertNotNull(spawned);
+            verify(fleetDataMock, never()).addFleetMember(eq(magellan_DisposableHerdFleetManager.BATTLECARRIER_VARIANT));
+            verify(fleetDataMock, never()).addFleetMember(eq(magellan_DisposableHerdFleetManager.MISSILE_CRUISER_VARIANT));
+        }
+    }
+
+    @Test
+    public void testAdvance_DailySpoilsDecay() {
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            when(sectorMock.isPaused()).thenReturn(false);
+
+            magellan_DisposableHerdFleetManager manager = new magellan_DisposableHerdFleetManager();
+            magellan_DisposableHerdFleetManager.setTotalSpoils(100);
+
+            // Advance 4 days -> 4 * 2.5 = 10 spoils decayed
+            manager.advance(4.0f);
+            assertEquals(90, magellan_DisposableHerdFleetManager.getTotalSpoils());
+        }
+    }
+
+    @Test
     public void testScavengerAI_AdvanceFullLifecycleTransition() {
         StarSystemAPI targetSystem = mock(StarSystemAPI.class);
         SectorEntityToken targetEntity = mock(SectorEntityToken.class);

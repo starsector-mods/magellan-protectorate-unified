@@ -23,8 +23,8 @@ extends BaseHullMod {
     public static final Color FULL_FLUX_RING = new Color(255, 240, 225, 255);
     public static final Color FULL_FLUX_INNER = new Color(255, 90, 75, 75);
     public static final float HEALTH_BONUS = 50.0f;
-    public static final float RANGE_BONUS = 25.0f;
-    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.75f;
+    public static final float RANGE_BONUS = 15.0f;
+    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.85f;
     private static final float MALFUNCTION_DECREASE = 20.0f;
     private static final float EXTRA_MODS = 1.0f;
 
@@ -78,7 +78,7 @@ extends BaseHullMod {
         Color bad = Misc.getNegativeHighlightColor();
         Color badbg = magellan_hullmodUtils.getNegativeBGColor();
         tooltip.addSectionHeading(this.getString("ClassicTitle"), clas, clasbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"25%"});
+        tooltip.addPara("- " + this.getString("ClassicDesc1"), 10.0f, h, new String[]{"15%"});
         tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{this.getString("Classic2HL")});
         tooltip.addPara("- " + this.getString("ClassicDesc3"), 2.0f, h, new String[]{"1"});
         tooltip.addPara("- " + this.getString("EngDesc3"), 2.0f, h, new String[]{"50%"});

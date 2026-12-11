@@ -36,10 +36,10 @@ implements OnHitEffectPlugin {
             float explosion_size;
             float selector = 1.0f * (float)Math.random();
             if (selector <= 0.333f) {
-                explosion_damage = projectile.getDamageAmount() / 3.0f;
+                explosion_damage = projectile.getDamageAmount() * 0.15f;
                 explosion_size = 10.0f * (0.75f + (float)Math.random() * 0.5f);
             } else {
-                explosion_damage = projectile.getDamageAmount() / 1.5f;
+                explosion_damage = projectile.getDamageAmount() * 0.30f;
                 explosion_size = 15.0f * (0.75f + (float)Math.random() * 0.5f);
             }
 
@@ -58,6 +58,9 @@ implements OnHitEffectPlugin {
             return;
         }
         ArmorGridAPI grid = target.getArmorGrid();
+        if (grid == null) {
+            return;
+        }
         int[] cell = grid.getCellAtLocation(point);
         if (cell == null) {
             return;

@@ -56,11 +56,11 @@ implements OnHitEffectPlugin {
             velmin_mult = 0.04f;
             velmax_mult = 0.2f;
             pushmult = 0.05f;
-            fluxraisemult = 0.5f;
+            fluxraisemult = 0.25f;
             ishardflux = false;
             hit_sfx = "magellan_electron_crit_sm";
         } else if (projectileSpecId.equals("magellan_supersolenoid_shot")) {
-            maxarcs = 3;
+            maxarcs = 2;
             arcdamage = 0.2f;
             nebula_size = 10.0f * (0.75f + (float)Math.random() * 0.5f);
             nebula_dur = 1.5f;
@@ -70,8 +70,8 @@ implements OnHitEffectPlugin {
             velmin_mult = 0.03f;
             velmax_mult = 0.15f;
             pushmult = 0.1f;
-            fluxraisemult = 0.6f;
-            ishardflux = true;
+            fluxraisemult = 0.25f;
+            ishardflux = false;
             hit_sfx = "magellan_electron_crit";
         } else {
             return;

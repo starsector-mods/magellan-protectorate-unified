@@ -1,7 +1,7 @@
 {
     "displayName": "Veteran",
-    "fluxCapacitors": 1,
-    "fluxVents": 18,
+    "fluxCapacitors": 0,
+    "fluxVents": 9,
     "goalVariant": true,
     "hullId": "magellan_fastdestroyer",
     "hullMods": [],

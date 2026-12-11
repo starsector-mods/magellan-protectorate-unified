@@ -43,8 +43,8 @@ implements OnHitEffectPlugin {
             explosion_size = 75.0f;
             explosion_dur = 0.4f;
             nebula_size_mult = 20.0f;
-            damagemin_mult = 0.2f;
-            damagemax_mult = 0.6f;
+            damagemin_mult = 0.15f;
+            damagemax_mult = 0.25f;
             boom_radius = 45.0f;
             boom_count = 3;
             hit_sfx = "magellan_fusion_sm_crit";
@@ -52,8 +52,8 @@ implements OnHitEffectPlugin {
             explosion_size = 120.0f;
             explosion_dur = 0.5f;
             nebula_size_mult = 20.0f;
-            damagemin_mult = 0.25f;
-            damagemax_mult = 0.5f;
+            damagemin_mult = 0.15f;
+            damagemax_mult = 0.25f;
             boom_radius = 60.0f;
             boom_count = 0;
             hit_sfx = "magellan_fusion_sm_crit";
@@ -61,8 +61,8 @@ implements OnHitEffectPlugin {
             explosion_size = 120.0f;
             explosion_dur = 0.5f;
             nebula_size_mult = 20.0f;
-            damagemin_mult = 0.25f;
-            damagemax_mult = 0.5f;
+            damagemin_mult = 0.15f;
+            damagemax_mult = 0.25f;
             boom_radius = 60.0f;
             boom_count = 5;
             hit_sfx = "magellan_fusion_crit";
@@ -70,8 +70,8 @@ implements OnHitEffectPlugin {
             explosion_size = 150.0f;
             explosion_dur = 0.6f;
             nebula_size_mult = 20.0f;
-            damagemin_mult = 0.25f;
-            damagemax_mult = 0.5f;
+            damagemin_mult = 0.15f;
+            damagemax_mult = 0.25f;
             boom_radius = 90.0f;
             boom_count = 0;
             hit_sfx = "magellan_fusion_sm_crit";
@@ -79,8 +79,8 @@ implements OnHitEffectPlugin {
             explosion_size = 150.0f;
             explosion_dur = 0.6f;
             nebula_size_mult = 20.0f;
-            damagemin_mult = 0.25f;
-            damagemax_mult = 0.5f;
+            damagemin_mult = 0.15f;
+            damagemax_mult = 0.25f;
             boom_radius = 90.0f;
             boom_count = 7;
             hit_sfx = "magellan_fusion_crit";

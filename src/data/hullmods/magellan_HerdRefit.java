@@ -47,13 +47,20 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
+        if (stats == null) return;
         stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
         stats.getArmorBonus().modifyPercent(id, ARMOR_BONUS);
         stats.getWeaponTurnRateBonus().modifyMult(id, 1.0f - TURN_PENALTY * 0.01f);
         stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 1.0f - DMOD_AVOID_CHANCE * 0.01f);
-        stats.getMaxSpeed().modifyFlat(id, ((Float)speed.get(hullSize)).floatValue());
-        stats.getAcceleration().modifyMult(id, 1.0f + ((Float)accmult.get(hullSize)).floatValue() / 2.0f);
-        stats.getDeceleration().modifyMult(id, ((Float)accmult.get(hullSize)).floatValue());
+        Float spd = hullSize != null ? (Float) speed.get(hullSize) : null;
+        if (spd != null) {
+            stats.getMaxSpeed().modifyFlat(id, spd.floatValue());
+        }
+        Float acc = hullSize != null ? (Float) accmult.get(hullSize) : null;
+        if (acc != null) {
+            stats.getAcceleration().modifyMult(id, 1.0f + acc.floatValue() / 2.0f);
+            stats.getDeceleration().modifyMult(id, acc.floatValue());
+        }
         stats.getEngineDamageTakenMult().modifyMult(id, ENGINE_DAMAGE_MULT);
         if (stats.getVariant() != null && (stats.getVariant().hasHullMod("safetyoverrides") || stats.getVariant().hasHullMod("eis_aquila"))) {
             stats.getEngineMalfunctionChance().modifyFlat(id, 0.01f);
@@ -100,7 +107,9 @@ extends BaseHullMod {
         label.setAlignment(Alignment.MID);
         tooltip.addPara("- Base armor increased by %s.", 2.0f, h, new String[]{"5%"});
         tooltip.addPara("- " + this.getString("HerdRefitDesc3"), 4.0f, h, new String[]{"20", "15", "10", "5"});
+        tooltip.addPara("- Acceleration increased by %s/%s/%s/%s, while deceleration is reduced by %s/%s/%s/%s, by hull size.", 2.0f, h, new String[]{"30%", "25%", "20%", "15%", "40%", "50%", "60%", "70%"});
         tooltip.addPara("- " + this.getString("HerdRefitDesc5"), 2.0f, h, new String[]{"50%"});
+        tooltip.addPara("- Installing %s introduces a %s chance of engine malfunctions in combat.", 2.0f, bad, new String[]{"Safety Overrides", "1%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         text.addPara(this.getString("AllIncomp"), 2.0f);
@@ -128,8 +137,8 @@ extends BaseHullMod {
         speed.put(ShipAPI.HullSize.DESTROYER, Float.valueOf(15.0f));
         speed.put(ShipAPI.HullSize.CRUISER, Float.valueOf(10.0f));
         speed.put(ShipAPI.HullSize.CAPITAL_SHIP, Float.valueOf(5.0f));
-        accmult.put(ShipAPI.HullSize.DEFAULT, 0.0f);
-        accmult.put(ShipAPI.HullSize.FIGHTER, 0.0f);
+        accmult.put(ShipAPI.HullSize.DEFAULT, 1.0f);
+        accmult.put(ShipAPI.HullSize.FIGHTER, 1.0f);
         accmult.put(ShipAPI.HullSize.FRIGATE, Float.valueOf(0.6f));
         accmult.put(ShipAPI.HullSize.DESTROYER, Float.valueOf(0.5f));
         accmult.put(ShipAPI.HullSize.CRUISER, Float.valueOf(0.4f));

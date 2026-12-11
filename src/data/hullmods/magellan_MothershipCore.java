@@ -27,13 +27,13 @@ public class magellan_MothershipCore extends BaseHullMod {
     public static final Color FULL_FLUX_RING = new Color(255, 240, 225, 255);
     public static final Color FULL_FLUX_INNER = new Color(255, 90, 75, 75);
 
-    public static final float HEALTH_BONUS = 50.0f;
+    public static final float HEALTH_BONUS = 25.0f;
     public static final float MALFUNCTION_DECREASE = 25.0f;
-    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.75f;
+    public static final float REPLACEMENT_RATE_DECREASE_MULT = 0.85f;
     public static final float BASE_RECOVERY_MOD = 1000.0f;
 
     public static final float SPEED_BONUS_LOW = 10.0f;
-    public static final float SPEED_BONUS_HIGH = 15.0f;
+    public static final float SPEED_BONUS_HIGH = 10.0f;
     public static final float MANEUVER_BONUS_LOW = 10.0f;
     public static final float MANEUVER_BONUS_HIGH = 15.0f;
 
@@ -159,7 +159,7 @@ public class magellan_MothershipCore extends BaseHullMod {
         // 1. Base Antique Technology section
         tooltip.addSectionHeading(getString("ClassicTitle"), clas, clasbg, Alignment.MID, pad);
         tooltip.addPara("- " + getString("ClassicDesc2"), pad, h, getString("Classic2HL"));
-        tooltip.addPara("- " + getString("EngDesc3"), padS, h, "50%");
+        tooltip.addPara("- " + getString("EngDesc3"), padS, h, "25%");
         tooltip.addPara("- " + getString("BlackcollarModDesc7"), padS, h, "25%");
         tooltip.addPara("- " + getString("AllRecoverDesc"), padS, h, getString("AllRecoverHL"));
 
@@ -168,7 +168,7 @@ public class magellan_MothershipCore extends BaseHullMod {
         TooltipMakerAPI powerup = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_mothershipcore.png", 64.0f);
 
         powerup.addPara(getString("MothershipIntro"), clas, padS);
-        powerup.addPara(getString("MothershipDesc1"), pad2, good, "+15");
+        powerup.addPara(getString("MothershipDesc1"), pad2, good, "+10");
         powerup.addPara(getString("MothershipDesc6"), padS, good, "+15%");
         powerup.addPara(getString("MothershipDesc2"), padS, good, "-500");
         powerup.addPara(getString("MothershipDesc3"), padS, good, "+1");

@@ -28,6 +28,7 @@ import org.lwjgl.util.vector.Vector2f;
 public class RameyDroneTeleportStats extends BaseShipSystemScript implements MineStrikeStatsAIInfoProvider {
 
 	public static final float RANGE = 1500f;
+	public static final float TELEPORT_FLUX_PURGE_FRACTION = 0.15f;
 	public static final Color JITTER_COLOR = new Color(100, 255, 100, 100);
 	public static final Color JITTER_UNDER_COLOR = new Color(100, 255, 100, 60);
 	public static final float MIN_SPAWN_DIST = 110f;
@@ -195,11 +196,11 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 			drone.setFacing(spawnFacing);
 			drone.getVelocity().scale(0.1f);
 
-			// Tactical flux relief: dissipate 35% current flux on reposition/recall
+			// Tactical flux relief: dissipate 15% current flux on reposition/recall
 			if (drone.getFluxTracker() != null) {
 				float currFlux = drone.getFluxTracker().getCurrFlux();
 				if (currFlux > 0f) {
-					drone.getFluxTracker().decreaseFlux(currFlux * 0.35f);
+					drone.getFluxTracker().decreaseFlux(currFlux * TELEPORT_FLUX_PURGE_FRACTION);
 				}
 			}
 
@@ -320,11 +321,13 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 						drone.getShipAI().setTargetOverride(null);
 					}
 					drone.setShipTarget(null);
-					drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 0.5f, source);
-					drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 0.5f, source);
-					drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
-					drone.getAIFlags().setFlag(AIFlags.RUN_QUICKLY, 0.5f);
-					drone.getAIFlags().unsetFlag(AIFlags.DO_NOT_BACK_OFF);
+					if (drone.getAIFlags() != null) {
+						drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 0.5f, source);
+						drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 0.5f, source);
+						drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
+						drone.getAIFlags().setFlag(AIFlags.RUN_QUICKLY, 0.5f);
+						drone.getAIFlags().unsetFlag(AIFlags.DO_NOT_BACK_OFF);
+					}
 
 					float angleToSource = Misc.getAngleInDegrees(drone.getLocation(), source.getLocation());
 					float angleDiff = Misc.getAngleDiff(drone.getFacing(), angleToSource);
@@ -340,7 +343,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 				}
 
 				// Flux retreat discipline: back off and prevent overloads under heavy pressure
-				if (overloadedOrVenting || fluxLevel > 0.82f) {
+				if ((overloadedOrVenting || fluxLevel > 0.82f) && drone.getAIFlags() != null) {
 					drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
 					drone.getAIFlags().setFlag(AIFlags.BACKING_OFF, 0.5f);
 					drone.getAIFlags().unsetFlag(AIFlags.DO_NOT_BACK_OFF);
@@ -391,9 +394,11 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 					if (drone.getShipAI() != null) {
 						drone.getShipAI().setTargetOverride(target);
 					}
-					drone.getAIFlags().unsetFlag(AIFlags.ESCORT_OTHER_SHIP);
-					drone.getAIFlags().unsetFlag(AIFlags.DRONE_MOTHERSHIP);
-					drone.getAIFlags().unsetFlag(AIFlags.MANEUVER_TARGET);
+					if (drone.getAIFlags() != null) {
+						drone.getAIFlags().unsetFlag(AIFlags.ESCORT_OTHER_SHIP);
+						drone.getAIFlags().unsetFlag(AIFlags.DRONE_MOTHERSHIP);
+						drone.getAIFlags().unsetFlag(AIFlags.MANEUVER_TARGET);
+					}
 
 					Vector2f leadPoint = calculateLeadPoint(drone.getLocation(), target, 2800f);
 					float angleToTarget = Misc.getAngleInDegrees(drone.getLocation(), leadPoint);
@@ -448,13 +453,15 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 							}
 						} else if (distToTarget < 500f) {
 							drone.giveCommand(com.fs.starfarer.api.combat.ShipCommand.DECELERATE, null, 0);
-							drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
+							if (drone.getAIFlags() != null) {
+								drone.getAIFlags().setFlag(AIFlags.BACK_OFF, 0.5f);
+							}
 						}
 					}
 
 					// Omni shield orientation discipline: keep shields up during weapon exchange
 					if (drone.getShield() != null && !overloadedOrVenting) {
-						if (fluxLevel < 0.80f && distToTarget < 950f) {
+						if (fluxLevel < 0.80f && distToTarget < 950f && drone.getAIFlags() != null) {
 							drone.getAIFlags().setFlag(AIFlags.KEEP_SHIELDS_ON, 0.5f);
 						}
 					}
@@ -463,8 +470,10 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 						drone.getShipAI().setTargetOverride(null);
 					}
 					drone.setShipTarget(null);
-					drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 1f, source);
-					drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 1f, source);
+					if (drone.getAIFlags() != null) {
+						drone.getAIFlags().setFlag(AIFlags.ESCORT_OTHER_SHIP, 1f, source);
+						drone.getAIFlags().setFlag(AIFlags.MANEUVER_TARGET, 1f, source);
+					}
 
 					// Escort formation station-keeping thrusters
 					float distToSource = Misc.getDistance(drone.getLocation(), source.getLocation());

@@ -9,31 +9,43 @@ import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
 
 public class magellan_BurstJetStats
 extends BaseShipSystemScript {
+    public static final float MAX_SPEED_FLAT = 140.0f;
+    public static final float FIGHTER_MAX_SPEED_FLAT = 120.0f;
+    public static final float MAX_SPEED_PERCENT = 15.0f;
+    public static final float ACCEL_FLAT = 150.0f;
+    public static final float DECEL_FLAT = 100.0f;
+    public static final float TURN_RATE_FLAT = 40.0f;
+    public static final float TURN_ACCEL_FLAT = 80.0f;
+    public static final float TURN_PERCENT = 100.0f;
+
     private String getString(String key) {
         return Global.getSettings().getString("System", "magellan_" + key);
     }
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
+        boolean isFighter = stats.getEntity() instanceof ShipAPI && ((ShipAPI)stats.getEntity()).isFighter();
+        float speedFlat = isFighter ? FIGHTER_MAX_SPEED_FLAT : MAX_SPEED_FLAT;
+
         if (state == ShipSystemStatsScript.State.OUT) {
             stats.getMaxSpeed().unmodifyFlat(id);
             stats.getAcceleration().unmodify(id);
             stats.getDeceleration().unmodifyFlat(id);
             stats.getTurnAcceleration().unmodify(id);
             stats.getMaxTurnRate().unmodifyFlat(id);
-            stats.getMaxSpeed().modifyPercent(id, 25.0f * effectLevel);
-            stats.getMaxTurnRate().modifyPercent(id, 150.0f * effectLevel);
-            stats.getDeceleration().modifyPercent(id, 150.0f * effectLevel);
+            stats.getMaxSpeed().modifyPercent(id, MAX_SPEED_PERCENT * effectLevel);
+            stats.getMaxTurnRate().modifyPercent(id, TURN_PERCENT * effectLevel);
+            stats.getDeceleration().modifyPercent(id, TURN_PERCENT * effectLevel);
         } else {
-            stats.getMaxSpeed().modifyFlat(id, 260.0f * effectLevel);
-            stats.getMaxSpeed().modifyPercent(id, 25.0f * effectLevel);
-            stats.getAcceleration().modifyFlat(id, 250.0f * effectLevel);
-            stats.getDeceleration().modifyFlat(id, 150.0f * effectLevel);
-            stats.getTurnAcceleration().modifyFlat(id, 120.0f * effectLevel);
-            stats.getTurnAcceleration().modifyPercent(id, 200.0f * effectLevel);
-            stats.getMaxTurnRate().modifyFlat(id, 60.0f * effectLevel);
-            stats.getMaxTurnRate().modifyPercent(id, 150.0f * effectLevel);
+            stats.getMaxSpeed().modifyFlat(id, speedFlat * effectLevel);
+            stats.getMaxSpeed().modifyPercent(id, MAX_SPEED_PERCENT * effectLevel);
+            stats.getAcceleration().modifyFlat(id, ACCEL_FLAT * effectLevel);
+            stats.getDeceleration().modifyFlat(id, DECEL_FLAT * effectLevel);
+            stats.getTurnAcceleration().modifyFlat(id, TURN_ACCEL_FLAT * effectLevel);
+            stats.getTurnAcceleration().modifyPercent(id, TURN_PERCENT * effectLevel);
+            stats.getMaxTurnRate().modifyFlat(id, TURN_RATE_FLAT * effectLevel);
+            stats.getMaxTurnRate().modifyPercent(id, TURN_PERCENT * effectLevel);
         }
-        if (stats.getEntity() instanceof ShipAPI) {
+        if (stats.getEntity() instanceof ShipAPI && Global.getCombatEngine() != null) {
             ShipAPI ship = (ShipAPI)stats.getEntity();
             String key = ship.getId() + "_" + id;
             Object test = Global.getCombatEngine().getCustomData().get(key);

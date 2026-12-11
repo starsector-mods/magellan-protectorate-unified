@@ -1,6 +1,7 @@
 package data.scripts.weapons;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -27,7 +28,9 @@ public class magellan_BeamOscillationScriptTest {
     public void setUp() {
         globalMock = mockStatic(Global.class);
         engineMock = mock(CombatEngineAPI.class);
+        SettingsAPI settingsMock = mock(SettingsAPI.class);
         globalMock.when(Global::getCombatEngine).thenReturn(engineMock);
+        globalMock.when(Global::getSettings).thenReturn(settingsMock);
         when(engineMock.isPaused()).thenReturn(false);
         script = new magellan_beamOscillationScript();
     }

@@ -80,14 +80,23 @@ public class magellan_LogisticsNetworkScript implements EveryFrameScript {
                 buffedShipIds.add(ship.getId());
             }
             lastAppliedDiscount = discount;
-        } else if (!buffedShipIds.isEmpty() || lastAppliedDiscount > 0f) {
+        } else {
             for (FleetMemberAPI ship : members) {
                 if (ship.getStats() != null) {
-                    if (ship.getStats().getSuppliesPerMonth() != null) {
-                        ship.getStats().getSuppliesPerMonth().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                    boolean hasSuppliesMod = ship.getStats().getSuppliesPerMonth() != null
+                            && ship.getStats().getSuppliesPerMonth().getMultStatMod(magellan_LogisticsNetwork.MODIFIER_ID) != null;
+                    boolean hasFuelMod = ship.getStats().getFuelUseMod() != null
+                            && ship.getStats().getFuelUseMod().getMultBonus(magellan_LogisticsNetwork.MODIFIER_ID) != null;
+                    boolean wasTracked = buffedShipIds.contains(ship.getId()) || lastAppliedDiscount > 0f;
+                    if (hasSuppliesMod || wasTracked) {
+                        if (ship.getStats().getSuppliesPerMonth() != null) {
+                            ship.getStats().getSuppliesPerMonth().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                        }
                     }
-                    if (ship.getStats().getFuelUseMod() != null) {
-                        ship.getStats().getFuelUseMod().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                    if (hasFuelMod || wasTracked) {
+                        if (ship.getStats().getFuelUseMod() != null) {
+                            ship.getStats().getFuelUseMod().unmodifyMult(magellan_LogisticsNetwork.MODIFIER_ID);
+                        }
                     }
                 }
             }

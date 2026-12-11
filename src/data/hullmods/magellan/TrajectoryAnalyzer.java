@@ -16,18 +16,18 @@ import java.awt.Color;
 public class TrajectoryAnalyzer extends BaseHullMod {
 
     // 2 Bonuses (all-weapon range + projectile speed, with marginal S-Mod increase)
-    public static final float RANGE_BONUS_ALL = 10f;
-    public static final float SMOD_RANGE_BONUS_ALL = 13f;
-    public static final float PROJ_SPEED_MULT = 1.15f;
-    public static final float SMOD_PROJ_SPEED_MULT = 1.20f;
+    public static final float RANGE_BONUS_ALL = 15f;
+    public static final float SMOD_RANGE_BONUS_ALL = 18f;
+    public static final float PROJ_SPEED_MULT = 1.20f;
+    public static final float SMOD_PROJ_SPEED_MULT = 1.25f;
 
     // 3 Maluses (partially mitigated by S-Mod)
-    public static final float WEAPON_TURN_RATE_PENALTY = -20f;
-    public static final float SMOD_WEAPON_TURN_RATE_PENALTY = -12f;
-    public static final float RECOIL_MULT = 1.20f;
-    public static final float SMOD_RECOIL_MULT = 1.12f;
-    public static final float ROF_MULT = 0.90f;
-    public static final float SMOD_ROF_MULT = 0.94f;
+    public static final float WEAPON_TURN_RATE_PENALTY = -15f;
+    public static final float SMOD_WEAPON_TURN_RATE_PENALTY = -10f;
+    public static final float RECOIL_MULT = 1.15f;
+    public static final float SMOD_RECOIL_MULT = 1.10f;
+    public static final float ROF_MULT = 0.92f;
+    public static final float SMOD_ROF_MULT = 0.95f;
 
     private static final String THIS_MOD = "magellan_trajectory_analyzer";
     private static final String CONFLICT_MOD = "tw_modernized_rangefinder";

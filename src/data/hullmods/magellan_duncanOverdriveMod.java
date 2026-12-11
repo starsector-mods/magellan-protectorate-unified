@@ -75,23 +75,23 @@ public class magellan_duncanOverdriveMod extends BaseHullMod {
         LabelAPI label1 = tooltip.addPara("\u2014\u2014\u2014 " + getString("OverdriveSubtitle1") + " \u2014\u2014\u2014", anc, pad);
         if (label1 != null) label1.setAlignment(Alignment.MID);
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltips/magellan_antiquetooltip.png", 40.0f);
-        text.addPara("- " + getString("OverdriveModDesc1"), padS, h, "20-40%");
+        text.addPara("- " + getString("OverdriveModDesc1"), padS, h, "5-10%");
         text.addPara("- " + getString("OverdriveModDesc11"), padS, h, "Active");
         tooltip.addImageWithText(padS);
 
         // 2. Active Effects
         LabelAPI label2 = tooltip.addPara("\u2014\u2014\u2014 " + getString("OverdriveSubtitle2") + " \u2014\u2014\u2014", anc, pad2S);
         if (label2 != null) label2.setAlignment(Alignment.MID);
-        tooltip.addPara("- " + getString("OverdriveModDesc2"), pad2S, h, "100%");
-        tooltip.addPara("- " + getString("OverdriveModDesc3"), padS, h, "25%");
-        tooltip.addPara("- " + getString("OverdriveModDesc4"), padS, h, "20%");
-        tooltip.addPara("- " + getString("OverdriveModDesc5"), padS, h, "25%");
+        tooltip.addPara("- " + getString("OverdriveModDesc2"), pad2S, h, "25%");
+        tooltip.addPara("- " + getString("OverdriveModDesc3"), padS, h, "15%");
+        tooltip.addPara("- " + getString("OverdriveModDesc4"), padS, h, "15%");
+        tooltip.addPara("- " + getString("OverdriveModDesc5"), padS, h, "20%");
         tooltip.addPara("- " + getString("OverdriveModDesc6"), padS, h, "50%");
 
         // 3. Anomalies
         LabelAPI label3 = tooltip.addPara("\u2014\u2014\u2014 " + getString("OverdriveSubtitle3") + " \u2014\u2014\u2014", unknown, pad2S);
         if (label3 != null) label3.setAlignment(Alignment.MID);
-        tooltip.addPara("- " + getString("OverdriveModDesc7"), pad2S, h, "10%");
+        tooltip.addPara("- " + getString("OverdriveModDesc7"), pad2S, h, "5%");
         tooltip.addPara("- " + getString("OverdriveModDesc8"), pad2S);
 
         // 4. Incompatibilities

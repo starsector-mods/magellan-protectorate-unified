@@ -98,8 +98,14 @@ public class FighterComStatsTest {
         String id = "magellan_fightercom";
         script.apply(carrierStats, id, ShipSystemStatsScript.State.ACTIVE, 1.0f);
 
-        // Verify flat modifier on armor damage reduction cap (not modifyPercent 0.05)
+        // Verify flat modifier on armor damage reduction cap (not modifyPercent 0.05) and +35% fighter damage
         verify(maxArmorDR).modifyFlat(id, magellan_FighterComStats.MAX_DAMAGE_REDUCTION_BONUS * 1.0f);
+        verify(ballisticDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
+        verify(energyDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
+        verify(missileDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
+        ShipSystemStatsScript.StatusData dmgStatus = script.getStatusData(0, ShipSystemStatsScript.State.ACTIVE, 1.0f);
+        assertNotNull(dmgStatus);
+        assertTrue(dmgStatus.text.startsWith("35"));
 
         // Now test unapply
         script.unapply(carrierStats, id);

@@ -192,7 +192,7 @@ public class magellan_LogisticsNetwork extends BaseHullMod {
                 "+" + Math.round(SMOD_SENSOR_PROFILE_PENALTY) + "%",
                 "+" + Math.round(SMOD_MIN_CREW_PENALTY) + "%");
 
-        tooltip.addPara("Proprietary Magellan Hullmod: Can only be installed on Magellan Protectorate hulls.", Misc.getGrayColor(), pad);
+        tooltip.addPara("Proprietary Magellan Hullmod: Can only be installed on Magellan Protectorate hulls. Mutually exclusive with other Magellan doctrine hullmods.", Misc.getGrayColor(), pad);
 
         if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null) {
             float activeDiscount = calculateFleetDiscount(ship);

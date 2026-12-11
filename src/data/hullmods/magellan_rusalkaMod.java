@@ -111,9 +111,9 @@ public class magellan_rusalkaMod extends BaseHullMod {
         stats.getMissileWeaponDamageMult().modifyPercent(id, DAMAGE_BONUS);
 
         // Movement & Firepower (Rusalka Destroyer fixed specs)
-        stats.getAcceleration().modifyPercent(id, MANEUVER_BONUS * 2f);
+        stats.getAcceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getDeceleration().modifyPercent(id, MANEUVER_BONUS);
-        stats.getTurnAcceleration().modifyPercent(id, MANEUVER_BONUS * 2f);
+        stats.getTurnAcceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getMaxTurnRate().modifyPercent(id, MANEUVER_BONUS);
         stats.getMaxSpeed().modifyFlat(id, SPEED_BONUS);
     }

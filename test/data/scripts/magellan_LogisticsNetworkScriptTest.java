@@ -166,4 +166,38 @@ public class magellan_LogisticsNetworkScriptTest {
         verify(suppStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
         verify(fuelStat, times(2)).modifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID), eq(0.985f), anyString());
     }
+
+    @Test
+    public void testAdvance_RemovesLeakedModifierFromWithdrawnStoredShipWhenDiscountZero() {
+        magellan_LogisticsNetworkScript script = new magellan_LogisticsNetworkScript();
+
+        // Ship withdrawn from colony storage while fleet has zero Logistics Network ships,
+        // still carrying stale supply/fuel modifiers from before it was stored.
+        FleetMemberAPI storedShip = mock(FleetMemberAPI.class);
+        ShipVariantAPI variant = mock(ShipVariantAPI.class);
+        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+        MutableStat suppStat = mock(MutableStat.class);
+        StatBonus fuelStat = mock(StatBonus.class);
+        MutableStat.StatMod staleMod = mock(MutableStat.StatMod.class);
+
+        when(storedShip.getId()).thenReturn("stored_ship_1");
+        when(storedShip.isMothballed()).thenReturn(false);
+        when(storedShip.getVariant()).thenReturn(variant);
+        when(variant.hasHullMod(magellan_LogisticsNetwork.HULLMOD_ID)).thenReturn(false);
+        when(storedShip.getStats()).thenReturn(stats);
+        when(stats.getSuppliesPerMonth()).thenReturn(suppStat);
+        when(stats.getFuelUseMod()).thenReturn(fuelStat);
+        when(suppStat.getMultStatMod(magellan_LogisticsNetwork.MODIFIER_ID)).thenReturn(staleMod);
+        when(fuelStat.getMultBonus(magellan_LogisticsNetwork.MODIFIER_ID)).thenReturn(staleMod);
+
+        List<FleetMemberAPI> members = new ArrayList<>();
+        members.add(storedShip);
+        when(fleetDataMock.getMembersListCopy()).thenReturn(members);
+
+        // Even with buffedShipIds empty and no prior positive discount, stale modifiers must be stripped.
+        script.advance(1.5f);
+
+        verify(suppStat).unmodifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID));
+        verify(fuelStat).unmodifyMult(eq(magellan_LogisticsNetwork.MODIFIER_ID));
+    }
 }

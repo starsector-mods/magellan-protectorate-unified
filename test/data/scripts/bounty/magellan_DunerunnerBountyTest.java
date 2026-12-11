@@ -46,7 +46,7 @@ public class magellan_DunerunnerBountyTest {
         // Default happy path
         when(marketMock.getFactionId()).thenReturn("independent");
         when(marketMock.getSize()).thenReturn(4);
-        when(statsMock.getLevel()).thenReturn(5);
+        when(statsMock.getLevel()).thenReturn(8);
     }
 
     @Test
@@ -56,6 +56,18 @@ public class magellan_DunerunnerBountyTest {
 
             boolean result = bounty.shouldShowAtMarket(marketMock);
             assertTrue(result, "Should show at market when conditions are met");
+        }
+    }
+
+    @Test
+    public void shouldShowAtMarket_PlayerLevelTooLow_ReturnsFalse() {
+        when(statsMock.getLevel()).thenReturn(7);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+
+            boolean result = bounty.shouldShowAtMarket(marketMock);
+            assertFalse(result, "Should not show when player level is < 8");
         }
     }
 
@@ -120,7 +132,12 @@ public class magellan_DunerunnerBountyTest {
             bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
             verify(memoryMock).set("$magellan_dunerunner_done", true);
-            verify(cargoMock).addSpecial(any(com.fs.starfarer.api.campaign.SpecialItemData.class), eq(1.0f));
+            verify(creditsMock).add(90000f);
+            verify(cargoMock).addCommodity("gamma_core", 1f);
+            verify(cargoMock).addCommodity("survey_data_4", 2f);
+            verify(cargoMock).addCommodity("survey_data_5", 1f);
+            verify(cargoMock).addCommodity("luxury_goods", 150f);
+            verify(cargoMock, never()).addSpecial(any(com.fs.starfarer.api.campaign.SpecialItemData.class), anyFloat());
             verify(intelMock).removeIntel(bounty);
         }
     }
@@ -145,6 +162,7 @@ public class magellan_DunerunnerBountyTest {
 
             verify(memoryMock, never()).set(eq("$magellan_dunerunner_done"), eq(true));
             verify(cargoMock, never()).addSpecial(any(), anyFloat());
+            verify(cargoMock, never()).addCommodity(anyString(), anyFloat());
             verify(intelMock).removeIntel(bounty);
         }
     }

@@ -19,18 +19,18 @@ public class magellan_Defense extends BaseHullMod {
     public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
     // 2 Bonuses (plus marginal S-Mod increase)
-    public static final float ARMOR_PERCENT_BONUS = 12.0f;
-    public static final float SMOD_ARMOR_PERCENT_BONUS = 15.0f;
-    public static final float HE_DAMAGE_MULT = 0.85f;           // -15% HE damage taken
-    public static final float SMOD_HE_DAMAGE_MULT = 0.82f;      // -18% HE damage taken
+    public static final float ARMOR_PERCENT_BONUS = 18.0f;
+    public static final float SMOD_ARMOR_PERCENT_BONUS = 22.0f;
+    public static final float HE_DAMAGE_MULT = 0.82f;           // -18% HE damage taken
+    public static final float SMOD_HE_DAMAGE_MULT = 0.78f;      // -22% HE damage taken
 
     // 3 Maluses (partially mitigated by S-Mod)
-    public static final float TOP_SPEED_PENALTY = -10.0f;       // -10% top speed
-    public static final float SMOD_TOP_SPEED_PENALTY = -6.0f;   // -6% top speed
-    public static final float MANEUVER_PENALTY = -15.0f;        // -15% maneuverability
-    public static final float SMOD_MANEUVER_PENALTY = -10.0f;   // -10% maneuverability
-    public static final float DISSIPATION_MULT = 0.90f;         // -10% flux dissipation
-    public static final float SMOD_DISSIPATION_MULT = 0.94f;    // -6% flux dissipation
+    public static final float TOP_SPEED_PENALTY = -8.0f;        // -8% top speed
+    public static final float SMOD_TOP_SPEED_PENALTY = -5.0f;   // -5% top speed
+    public static final float MANEUVER_PENALTY = -12.0f;        // -12% maneuverability
+    public static final float SMOD_MANEUVER_PENALTY = -8.0f;    // -8% maneuverability
+    public static final float DISSIPATION_MULT = 0.92f;         // -8% flux dissipation
+    public static final float SMOD_DISSIPATION_MULT = 0.95f;    // -5% flux dissipation
 
     private static final Set<String> COMPATIBLE_HULLMODS;
 

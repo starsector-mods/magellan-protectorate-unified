@@ -72,12 +72,23 @@ public class BallisticAccelStatsTest {
         ShipSystemStatsScript.StatusData status0 = statsScript.getStatusData(0, ShipSystemStatsScript.State.ACTIVE, 1.0f);
         ShipSystemStatsScript.StatusData status1 = statsScript.getStatusData(1, ShipSystemStatsScript.State.ACTIVE, 1.0f);
         ShipSystemStatsScript.StatusData status2 = statsScript.getStatusData(2, ShipSystemStatsScript.State.ACTIVE, 1.0f);
+        ShipSystemStatsScript.StatusData status3 = statsScript.getStatusData(3, ShipSystemStatsScript.State.ACTIVE, 1.0f);
 
         assertNotNull(status0);
         assertNotNull(status1);
         assertNotNull(status2);
-        assertTrue(status0.text.contains("+50%"));
-        assertTrue(status1.text.contains("-20%"));
+        assertNotNull(status3);
+        assertTrue(status0.text.contains("+75%"));
+        assertTrue(status1.text.contains("-35%"));
         assertTrue(status2.text.contains("50su"));
+        assertTrue(status3.text.contains("+20%"));
+
+        // Verify flux reduction and projectile speed scale with effectLevel
+        ShipSystemStatsScript.StatusData half1 = statsScript.getStatusData(1, ShipSystemStatsScript.State.IN, 0.5f);
+        ShipSystemStatsScript.StatusData half3 = statsScript.getStatusData(3, ShipSystemStatsScript.State.IN, 0.5f);
+        assertNotNull(half1);
+        assertNotNull(half3);
+        assertTrue(half1.text.contains("-17%"));
+        assertTrue(half3.text.contains("+10%"));
     }
 }

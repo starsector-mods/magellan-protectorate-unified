@@ -156,38 +156,38 @@ public class magellan_LevellerInsurgencyManagerTest {
         when(m1.getSize()).thenReturn(6);
         when(m1.getLocationInHyperspace()).thenReturn(new Vector2f(100, 100));
 
-        // 2. Hegemony world (valid)
+        // 2. Blackcollar world (valid)
         MarketAPI m2 = mock(MarketAPI.class);
-        when(m2.getId()).thenReturn("jangala");
-        when(m2.getFactionId()).thenReturn(Factions.HEGEMONY);
+        when(m2.getId()).thenReturn("crucible");
+        when(m2.getFactionId()).thenReturn(magellan_Factions.MG_BLACKCOLLAR);
         when(m2.getStarSystem()).thenReturn(targetSystemMock);
         when(m2.getContainingLocation()).thenReturn(locMock);
-        when(m2.getSize()).thenReturn(7);
+        when(m2.getSize()).thenReturn(5);
         when(m2.getLocationInHyperspace()).thenReturn(new Vector2f(200, 200));
 
-        // 3. Sindrian Diktat world (valid)
+        // 3. Yellowtail / Tichel world (valid)
         MarketAPI m3 = mock(MarketAPI.class);
-        when(m3.getId()).thenReturn("sindria");
-        when(m3.getFactionId()).thenReturn(Factions.DIKTAT);
+        when(m3.getId()).thenReturn("tichel_prime");
+        when(m3.getFactionId()).thenReturn(magellan_Factions.MG_YELLOWTAIL);
         when(m3.getStarSystem()).thenReturn(targetSystemMock);
         when(m3.getContainingLocation()).thenReturn(locMock);
-        when(m3.getSize()).thenReturn(8);
+        when(m3.getSize()).thenReturn(6);
         when(m3.getLocationInHyperspace()).thenReturn(new Vector2f(300, 300));
 
-        // 4. Independent high unrest (stability 3) (valid)
+        // 4. Magellan Independent high unrest (stability 3) (valid)
         MarketAPI m4 = mock(MarketAPI.class);
-        when(m4.getId()).thenReturn("turan");
-        when(m4.getFactionId()).thenReturn(Factions.INDEPENDENT);
+        when(m4.getId()).thenReturn("meetpoint_turan");
+        when(m4.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
         when(m4.getStarSystem()).thenReturn(targetSystemMock);
         when(m4.getContainingLocation()).thenReturn(locMock);
         when(m4.getSize()).thenReturn(5);
         when(m4.getStabilityValue()).thenReturn(3f);
         when(m4.getLocationInHyperspace()).thenReturn(new Vector2f(400, 400));
 
-        // 5. Independent high unrest (dissident condition) (valid)
+        // 5. Magellan Independent high unrest (dissident condition) (valid)
         MarketAPI m5 = mock(MarketAPI.class);
-        when(m5.getId()).thenReturn("valca");
-        when(m5.getFactionId()).thenReturn(Factions.INDEPENDENT);
+        when(m5.getId()).thenReturn("mag_indie_dissident");
+        when(m5.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
         when(m5.getStarSystem()).thenReturn(targetSystemMock);
         when(m5.getContainingLocation()).thenReturn(locMock);
         when(m5.getSize()).thenReturn(5);
@@ -195,31 +195,57 @@ public class magellan_LevellerInsurgencyManagerTest {
         when(m5.hasCondition("dissident")).thenReturn(true);
         when(m5.getLocationInHyperspace()).thenReturn(new Vector2f(500, 500));
 
-        // 6. Independent stable peaceful (stability 10, no unrest conditions) (INVALID)
+        // 6. Vanilla Hegemony world (INVALID - restricted to Magellan-affiliated space)
+        MarketAPI mHeg = mock(MarketAPI.class);
+        when(mHeg.getId()).thenReturn("jangala");
+        when(mHeg.getFactionId()).thenReturn(Factions.HEGEMONY);
+        when(mHeg.getStarSystem()).thenReturn(targetSystemMock);
+        when(mHeg.getContainingLocation()).thenReturn(locMock);
+        when(mHeg.getSize()).thenReturn(7);
+
+        // 7. Vanilla Diktat world (INVALID)
+        MarketAPI mDik = mock(MarketAPI.class);
+        when(mDik.getId()).thenReturn("sindria");
+        when(mDik.getFactionId()).thenReturn(Factions.DIKTAT);
+        when(mDik.getStarSystem()).thenReturn(targetSystemMock);
+        when(mDik.getContainingLocation()).thenReturn(locMock);
+        when(mDik.getSize()).thenReturn(8);
+
+        // 8. Vanilla Independent world even with low stability (INVALID)
         MarketAPI m6 = mock(MarketAPI.class);
-        when(m6.getId()).thenReturn("peaceful_indie");
+        when(m6.getId()).thenReturn("vanilla_indie");
         when(m6.getFactionId()).thenReturn(Factions.INDEPENDENT);
         when(m6.getStarSystem()).thenReturn(targetSystemMock);
         when(m6.getContainingLocation()).thenReturn(locMock);
         when(m6.getSize()).thenReturn(4);
-        when(m6.getStabilityValue()).thenReturn(10f);
+        when(m6.getStabilityValue()).thenReturn(2f);
+        when(m6.hasCondition("dissident")).thenReturn(true);
 
-        // 7. Decivilized world (INVALID)
+        // 9. Magellan Independent stable peaceful (stability 10, no unrest conditions) (INVALID)
+        MarketAPI mStableMagIndie = mock(MarketAPI.class);
+        when(mStableMagIndie.getId()).thenReturn("peaceful_mag_indie");
+        when(mStableMagIndie.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
+        when(mStableMagIndie.getStarSystem()).thenReturn(targetSystemMock);
+        when(mStableMagIndie.getContainingLocation()).thenReturn(locMock);
+        when(mStableMagIndie.getSize()).thenReturn(4);
+        when(mStableMagIndie.getStabilityValue()).thenReturn(10f);
+
+        // 10. Decivilized world (INVALID)
         MarketAPI m7 = mock(MarketAPI.class);
         when(m7.hasCondition(Conditions.DECIVILIZED)).thenReturn(true);
 
-        // 8. Hidden market (INVALID)
+        // 11. Hidden market (INVALID)
         MarketAPI m8 = mock(MarketAPI.class);
         when(m8.isHidden()).thenReturn(true);
 
-        // 9. World in Rose Nebula system itself (INVALID)
+        // 12. World in Rose Nebula system itself (INVALID)
         StarSystemAPI roseSystemMock = mock(StarSystemAPI.class);
         when(roseSystemMock.getId()).thenReturn(magellan_LevellerInsurgencyManager.ROSE_SYSTEM_ID);
         MarketAPI m9 = mock(MarketAPI.class);
         when(m9.getStarSystem()).thenReturn(roseSystemMock);
         when(m9.getFactionId()).thenReturn(magellan_Factions.MG_LEVELLERS);
 
-        List<MarketAPI> allMarkets = Arrays.asList(m1, m2, m3, m4, m5, m6, m7, m8, m9);
+        List<MarketAPI> allMarkets = Arrays.asList(m1, m2, m3, m4, m5, mHeg, mDik, m6, mStableMagIndie, m7, m8, m9);
         when(economyMock.getMarketsCopy()).thenReturn(allMarkets);
 
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {

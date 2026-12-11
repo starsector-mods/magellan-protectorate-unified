@@ -20,7 +20,8 @@ public class magellan_RapidDeploymentStats extends BaseShipSystemScript {
 
     public StatusData getStatusData(int index, State state, float effectLevel) {
         if (index == 0) {
-            return new StatusData("fighter refit time reduced by " + (int)((1f - REFIT_TIME_MULT) * 100f) + "%", false);
+            int percent = Math.round((1f - REFIT_TIME_MULT) * effectLevel * 100f);
+            return new StatusData("fighter refit time reduced by " + percent + "%", false);
         }
         return null;
     }

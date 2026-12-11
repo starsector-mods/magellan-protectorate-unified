@@ -20,18 +20,18 @@ public class magellan_Fighter extends BaseHullMod {
     public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
     // 2 Bonuses (plus marginal S-Mod increase)
-    public static final float REFIT_TIME_MULT = 0.85f;           // -15% fighter refit time
-    public static final float SMOD_REFIT_TIME_MULT = 0.82f;      // -18% fighter refit time
-    public static final float RECOVERY_RATE_BONUS = 15.0f;       // +15% replacement rate recovery speed
-    public static final float SMOD_RECOVERY_RATE_BONUS = 20.0f;  // +20% replacement rate recovery speed
+    public static final float REFIT_TIME_MULT = 0.80f;           // -20% fighter refit time
+    public static final float SMOD_REFIT_TIME_MULT = 0.76f;      // -24% fighter refit time
+    public static final float RECOVERY_RATE_BONUS = 20.0f;       // +20% replacement rate recovery speed
+    public static final float SMOD_RECOVERY_RATE_BONUS = 25.0f;  // +25% replacement rate recovery speed
 
     // 3 Maluses (partially mitigated by S-Mod)
-    public static final float HULL_PENALTY = -10.0f;             // -10% hull integrity
-    public static final float SMOD_HULL_PENALTY = -6.0f;         // -6% hull integrity
-    public static final float FLUX_CAPACITY_MULT = 0.90f;        // -10% flux capacity
-    public static final float SMOD_FLUX_CAPACITY_MULT = 0.94f;   // -6% flux capacity
-    public static final float CREW_LOSS_PENALTY = 25.0f;         // +25% fighter crew casualties
-    public static final float SMOD_CREW_LOSS_PENALTY = 15.0f;    // +15% fighter crew casualties
+    public static final float HULL_PENALTY = -8.0f;              // -8% hull integrity
+    public static final float SMOD_HULL_PENALTY = -5.0f;         // -5% hull integrity
+    public static final float FLUX_CAPACITY_MULT = 0.92f;        // -8% flux capacity
+    public static final float SMOD_FLUX_CAPACITY_MULT = 0.95f;   // -5% flux capacity
+    public static final float CREW_LOSS_PENALTY = 20.0f;         // +20% fighter crew casualties
+    public static final float SMOD_CREW_LOSS_PENALTY = 12.0f;    // +12% fighter crew casualties
 
     private static final Set<String> COMPATIBLE_HULLMODS;
 

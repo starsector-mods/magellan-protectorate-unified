@@ -225,13 +225,13 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
             if (system == null || ROSE_SYSTEM_ID.equals(system.getId())) continue;
 
             String factionId = market.getFactionId();
-            boolean isProtectorate = magellan_Factions.MG_PROTECTORATE.equals(factionId);
-            boolean isHegemony = Factions.HEGEMONY.equals(factionId);
-            boolean isDiktat = Factions.DIKTAT.equals(factionId);
-            boolean isIndependent = Factions.INDEPENDENT.equals(factionId)
-                    || magellan_Factions.MG_INDIE_FOR_MARKET.equals(factionId);
+            boolean isProtectorateAffiliated = magellan_Factions.MG_PROTECTORATE.equals(factionId)
+                    || magellan_Factions.MG_BLACKCOLLAR.equals(factionId)
+                    || magellan_Factions.MG_SKYTIGER.equals(factionId)
+                    || magellan_Factions.MG_YELLOWTAIL.equals(factionId);
+            boolean isMagellanIndie = magellan_Factions.MG_INDIE_FOR_MARKET.equals(factionId);
 
-            boolean isHighUnrestIndie = isIndependent && (
+            boolean isHighUnrestMagellanIndie = isMagellanIndie && (
                     market.getStabilityValue() <= 4
                             || market.hasCondition("dissident")
                             || market.hasCondition("organized_crime")
@@ -241,7 +241,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
                             || market.hasCondition("pather_cell")
             );
 
-            if (isProtectorate || isHegemony || isDiktat || isHighUnrestIndie) {
+            if (isProtectorateAffiliated || isHighUnrestMagellanIndie) {
                 targets.add(new SortieTarget(system, market));
             }
         }
@@ -261,9 +261,11 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
             float weight = Math.max(1f, target.market.getSize());
             String faction = target.market.getFactionId();
 
-            if (magellan_Factions.MG_PROTECTORATE.equals(faction)) {
+            if (magellan_Factions.MG_PROTECTORATE.equals(faction)
+                    || magellan_Factions.MG_BLACKCOLLAR.equals(faction)
+                    || magellan_Factions.MG_SKYTIGER.equals(faction)) {
                 weight *= 2.5f;
-            } else if (Factions.HEGEMONY.equals(faction) || Factions.DIKTAT.equals(faction)) {
+            } else if (magellan_Factions.MG_YELLOWTAIL.equals(faction)) {
                 weight *= 1.8f;
             } else {
                 weight *= 1.2f;
@@ -291,11 +293,13 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
         WeightedRandomPicker<SortieProfile> picker = new WeightedRandomPicker<>(this.random);
         if (targetMarket != null) {
             String faction = targetMarket.getFactionId();
-            if (magellan_Factions.MG_PROTECTORATE.equals(faction)) {
+            if (magellan_Factions.MG_PROTECTORATE.equals(faction)
+                    || magellan_Factions.MG_BLACKCOLLAR.equals(faction)
+                    || magellan_Factions.MG_SKYTIGER.equals(faction)) {
                 picker.add(SortieProfile.PARTISAN_AGITATOR, 40f);
                 picker.add(SortieProfile.COMMERCE_RAIDER, 40f);
                 picker.add(SortieProfile.ARMS_SMUGGLER, 20f);
-            } else if (Factions.HEGEMONY.equals(faction) || Factions.DIKTAT.equals(faction)) {
+            } else if (magellan_Factions.MG_YELLOWTAIL.equals(faction)) {
                 picker.add(SortieProfile.COMMERCE_RAIDER, 45f);
                 picker.add(SortieProfile.PARTISAN_AGITATOR, 35f);
                 picker.add(SortieProfile.ARMS_SMUGGLER, 20f);

@@ -118,13 +118,13 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
             null, 
             hideout.getLocationInHyperspace(), 
             "pirates", 
-            1.5f, 
+            1.2f, 
             "patrolLarge", 
-            250f, 
+            120f, 
             0f, 0f, 0f, 0f, 0f, 0f
         );
         params.forceAllowPhaseShipsEtc = true;
-        params.officerNumberBonus = 5;
+        params.officerNumberBonus = 3;
         targetFleet = FleetFactoryV3.createFleet(params);
         if (targetFleet == null || targetFleet.getFleetData() == null) return false;
         targetFleet.setName("Tai Cor-Lan's Fleet");
@@ -154,41 +154,28 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
                             commander.setPortraitSprite(portrait);
                         }
                     }
-                    commander.getStats().setLevel(7);
+                    commander.getStats().setLevel(5);
                     commander.getStats().setSkillLevel("combat_endurance", 2);
                     commander.getStats().setSkillLevel("target_analysis", 2);
-                    commander.getStats().setSkillLevel("field_modulation", 2);
+                    commander.getStats().setSkillLevel("field_modulation", 1);
                     commander.getStats().setSkillLevel("helmsmanship", 2);
-                    commander.getStats().setSkillLevel("ordnance_expert", 2);
-                    commander.getStats().setSkillLevel("polarized_armor", 2);
+                    commander.getStats().setSkillLevel("ordnance_expert", 1);
                     flagship.setCaptain(commander);
                     targetFleet.setCommander(commander);
                 }
             }
         }
         
-        targetFleet.getFleetData().addFleetMember("magellan_battleship_std");
+        targetFleet.getFleetData().addFleetMember("magellan_battlecruiser_std");
         targetFleet.getFleetData().addFleetMember("magellan_herdcarrier_std");
-        targetFleet.getFleetData().addFleetMember("magellan_herdcarrier_std");
+        targetFleet.getFleetData().addFleetMember("magellan_supportcruiser_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_attack");
-        targetFleet.getFleetData().addFleetMember("magellan_cbtfreight_smuggler_attack");
         targetFleet.getFleetData().addFleetMember("magellan_linedestroyer_theherd_fighter");
         targetFleet.getFleetData().addFleetMember("magellan_linedestroyer_theherd_support");
-        targetFleet.getFleetData().addFleetMember("magellan_ltfreight_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_ltfreight_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_missilefrigate_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_supportfrigate_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_phasefrig_theherd_std");
         targetFleet.getFleetData().addFleetMember("magellan_phasefrig_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_phasefrig_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_phasefrig_theherd_std");
-        
-        targetFleet.getFleetData().addFleetMember("magellan_battlecruiser_std");
-        targetFleet.getFleetData().addFleetMember("magellan_supportcruiser_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_supportcruiser_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_carrier_theherd_std");
-        targetFleet.getFleetData().addFleetMember("magellan_linedestroyer_theherd_fighter");
-        targetFleet.getFleetData().addFleetMember("magellan_linedestroyer_theherd_support");
         
         SectorEntityToken orbitAnchor = magellan_BountyUtils.getSafeOrbitAnchor(hideout, spawnPos);
         hideout = orbitAnchor;
@@ -210,13 +197,6 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
             if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
                 Global.getSector().getMemoryWithoutUpdate().set("$magellan_marauder3_done", true);
             }
-            if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null && Global.getSector().getPlayerFleet().getCargo() != null) {
-                Global.getSector().getPlayerFleet().getCargo().getCredits().add(REWARD);
-                Global.getSector().getPlayerFleet().getCargo().addWeapons("magellan_fuelrod_gun", 2);
-                Global.getSector().getPlayerFleet().getCargo().addWeapons("magellan_fuelscatter_flak", 2);
-                Global.getSector().getPlayerFleet().getCargo().addCrew(1500);
-            }
-            
             if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null && Global.getSector().getPlayerFleet().getFleetData() != null) {
                 boolean alreadyHasKaplan = false;
                 List<com.fs.starfarer.api.fleet.FleetMemberAPI> playerMembers = Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy();
@@ -249,9 +229,19 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
                 }
             }
 
+            int crewReward = 0;
             if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null && Global.getSector().getPlayerFleet().getCargo() != null) {
-                Global.getSector().getPlayerFleet().getCargo().addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("weapon_bp", "magellan_fuelrod_gun"), 1);
-                Global.getSector().getPlayerFleet().getCargo().addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("weapon_bp", "magellan_fuelscatter_flak"), 1);
+                CargoAPI playerCargo = Global.getSector().getPlayerFleet().getCargo();
+                playerCargo.getCredits().add(REWARD);
+                playerCargo.addWeapons("magellan_fuelrod_gun", 2);
+                playerCargo.addWeapons("magellan_fuelscatter_flak", 2);
+                int freeCrewSpace = Math.max(0, playerCargo.getFreeCrewSpace());
+                crewReward = Math.min(200, freeCrewSpace);
+                if (crewReward > 0) {
+                    playerCargo.addCrew(crewReward);
+                }
+                playerCargo.addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("weapon_bp", "magellan_fuelrod_gun"), 1);
+                playerCargo.addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData("weapon_bp", "magellan_fuelscatter_flak"), 1);
             }
 
             if (Global.getSector() != null && Global.getSector().getCampaignUI() != null) {
@@ -259,7 +249,8 @@ public class magellan_Marauder3Bounty extends BaseIntelPlugin implements Portsid
                 Global.getSector().getCampaignUI().addMessage("Tai Cor-Lan stands before you in the brig, his uniform scorched, bloody, but carrying the fierce dignity of an unbroken tactician. He speaks not of piracy, but of betrayal—of corrupt Admiralty lords who framed his battle-group, sold out his supply lines, and left an entire Magellan division to die in the borderlands.");
                 Global.getSector().getCampaignUI().addMessage("Whether truth or grandiose self-justification, his tactical genius and mastery of void warfare are beyond dispute.");
                 Global.getSector().getCampaignUI().addMessage("\"My battlegroup is dust, my carrier is taken, and my vendetta is finished,\" Cor-Lan says quietly, looking into your eyes. \"Yet here you stand—a commander who actually understands the brutality of the void. Give me a bridge and a gun, Captain. Let me fight under someone worthy of victory.\"");
-                Global.getSector().getCampaignUI().addMessage("Tai Cor-Lan has joined your fleet as an elite officer. The Kaplan has been salvaged into your battle-line. " + Misc.getWithDGS(REWARD) + " credits, weapon blueprints, and 1,500 veteran crew received.");
+                String crewSummary = crewReward > 0 ? ", weapon blueprints, and " + crewReward + " veteran crew received." : " and weapon blueprints received.";
+                Global.getSector().getCampaignUI().addMessage("Tai Cor-Lan has joined your fleet as an elite officer. The Kaplan has been salvaged into your battle-line. " + Misc.getWithDGS(REWARD) + " credits" + crewSummary);
             }
             if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
                 Global.getSector().getIntelManager().removeIntel(this);

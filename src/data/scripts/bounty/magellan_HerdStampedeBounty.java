@@ -46,9 +46,9 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             null, 
             locInHyper, 
             "magellan_theherd", 
-            2.0f, 
+            1.25f, 
             "scavengerLarge", 
-            200f, 
+            120f, 
             0f, 0f, 0f, 0f, 0f, 0f
         );
         paramsLarge.forceAllowPhaseShipsEtc = true;
@@ -102,7 +102,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
                 "magellan_theherd", 
                 1.0f, 
                 "scavengerMedium", 
-                100f, 
+                60f, 
                 0f, 0f, 0f, 0f, 0f, 0f
             );
             paramsMed.forceAllowPhaseShipsEtc = true;

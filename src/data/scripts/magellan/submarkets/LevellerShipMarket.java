@@ -32,14 +32,29 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 		return "Leveller" + "\n" + "Assembly";
 	}
 	
+	private boolean isLevellerMarketAllowed() {
+		if (market == null) return false;
+		if ("magellan_leveller".equals(market.getFactionId())) return true;
+		boolean isGhammol = "station_junkyardstarport".equals(market.getId())
+				|| "Ghammol Station".equals(market.getName());
+		if (!isGhammol && !market.hasSubmarket("magellan_leveller_market")) {
+			return false;
+		}
+		FactionAPI leveller = Global.getSector() != null ? Global.getSector().getFaction("magellan_leveller") : null;
+		if (leveller != null && market.getFaction() != null && leveller.isHostileTo(market.getFaction())) {
+			return false;
+		}
+		return true;
+	}
+
 	@Override
 	public boolean showInFleetScreen() {
-		return market != null && "magellan_leveller".equals(market.getFactionId());
+		return isLevellerMarketAllowed();
 	}
 
 	@Override
 	public boolean showInCargoScreen() {
-		return market != null && "magellan_leveller".equals(market.getFactionId());
+		return isLevellerMarketAllowed();
 	}
 	
 	@Override
@@ -77,7 +92,7 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 	
 	@Override
 	public boolean isEnabled(CoreUIAPI ui) {
-		if (market == null || !"magellan_leveller".equals(market.getFactionId())) {
+		if (!isLevellerMarketAllowed()) {
 			return false;
 		}
 		FactionAPI faction = Global.getSector() != null ? Global.getSector().getFaction("magellan_leveller") : null;

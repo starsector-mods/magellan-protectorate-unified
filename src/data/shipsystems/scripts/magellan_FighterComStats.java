@@ -17,7 +17,7 @@ extends BaseShipSystemScript {
     public static final Object KEY_JITTER = new Object();
     public static final float MAX_DAMAGE_REDUCTION_BONUS = 0.05f;
     public static final float ARMOR_DAMAGE_REDUCTION = 20.0f;
-    public static final float DAMAGE_INCREASE_PERCENT = 20.0f;
+    public static final float DAMAGE_INCREASE_PERCENT = 35.0f;
     public static final float MANEUVER_INCREASE_PERCENT = 10.0f;
     public static final float AUTOFIRE_BONUS = 20.0f;
     public static final Color JITTER_COLOR = new Color(175, 155, 95, 155);
@@ -40,9 +40,9 @@ extends BaseShipSystemScript {
                     MutableShipStatsAPI fStats = fighter.getMutableStats();
                     fStats.getMaxArmorDamageReduction().modifyFlat(id, MAX_DAMAGE_REDUCTION_BONUS * effectLevel);
                     fStats.getArmorDamageTakenMult().modifyMult(id, 1.0f - 0.2f * effectLevel);
-                    fStats.getBallisticWeaponDamageMult().modifyMult(id, 1.0f + 0.19999999f * effectLevel);
-                    fStats.getEnergyWeaponDamageMult().modifyMult(id, 1.0f + 0.19999999f * effectLevel);
-                    fStats.getMissileWeaponDamageMult().modifyMult(id, 1.0f + 0.19999999f * effectLevel);
+                    fStats.getBallisticWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
+                    fStats.getEnergyWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
+                    fStats.getMissileWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
                     fStats.getAutofireAimAccuracy().modifyFlat(id, 0.19999999f);
                     fStats.getMaxRecoilMult().modifyMult(id, 0.8f);
                     fStats.getRecoilPerShotMult().modifyMult(id, 0.8f);
@@ -92,7 +92,7 @@ extends BaseShipSystemScript {
 
     public ShipSystemStatsScript.StatusData getStatusData(int index, ShipSystemStatsScript.State state, float effectLevel) {
         if (index == 0) {
-            return new ShipSystemStatsScript.StatusData("" + Misc.getRoundedValueMaxOneAfterDecimal((float)(20.0f * effectLevel)) + this.getString("fightercom_str1"), false);
+            return new ShipSystemStatsScript.StatusData("" + Misc.getRoundedValueMaxOneAfterDecimal((float)(DAMAGE_INCREASE_PERCENT * effectLevel)) + this.getString("fightercom_str1"), false);
         }
         if (index == 1) {
             return new ShipSystemStatsScript.StatusData("" + Misc.getRoundedValueMaxOneAfterDecimal((float)(20.0f * effectLevel)) + this.getString("fightercom_str2"), false);

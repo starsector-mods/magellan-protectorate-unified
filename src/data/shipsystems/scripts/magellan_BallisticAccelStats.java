@@ -8,8 +8,8 @@ import com.fs.starfarer.api.util.Misc;
 
 public class magellan_BallisticAccelStats
 extends BaseShipSystemScript {
-    public static final float ROF_BONUS = 0.5f;
-    public static final float FLUX_REDUCTION = 20.0f;
+    public static final float ROF_BONUS = 0.75f;
+    public static final float FLUX_REDUCTION = 35.0f;
     public static final float RANGE_INCREASE = 50.0f;
     public static final float PROJ_SPEED_BONUS = 20.0f;
 
@@ -38,10 +38,13 @@ extends BaseShipSystemScript {
             return new ShipSystemStatsScript.StatusData(this.getString("ballisticaccel_str1") + " +" + (int)bonusPercent + "%", false);
         }
         if (index == 1) {
-            return new ShipSystemStatsScript.StatusData(this.getString("ballisticaccel_str2") + " -" + (int)FLUX_REDUCTION + "%", false);
+            return new ShipSystemStatsScript.StatusData(this.getString("ballisticaccel_str2") + " -" + (int)(FLUX_REDUCTION * effectLevel) + "%", false);
         }
         if (index == 2) {
             return new ShipSystemStatsScript.StatusData(this.getString("ballisticaccel_str3") + " +" + Misc.getRoundedValueMaxOneAfterDecimal((float)(RANGE_INCREASE * effectLevel)) + "su", false);
+        }
+        if (index == 3) {
+            return new ShipSystemStatsScript.StatusData(this.getString("ballisticaccel_str4") + " +" + (int)(PROJ_SPEED_BONUS * effectLevel) + "%", false);
         }
         return null;
     }

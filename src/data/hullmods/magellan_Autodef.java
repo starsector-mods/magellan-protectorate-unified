@@ -81,10 +81,6 @@ extends BaseHullMod {
         }
     }
 
-    public boolean affectsOPCosts() {
-        return true;
-    }
-
     static {
         BLOCKED_HULLMODS.add("hardenedshieldemitter");
         BLOCKED_HULLMODS.add("armoredweapons");

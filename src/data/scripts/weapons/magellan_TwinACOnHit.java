@@ -37,11 +37,11 @@ implements OnHitEffectPlugin {
                 arc.setSingleFlickerMode();
             }
             ShipAPI targetship = (ShipAPI)target;
-            float fluxminmult = projectile.getDamageAmount() * 0.5f;
-            float fluxmaxmult = projectile.getDamageAmount() * 0.8333f;
+            float fluxminmult = projectile.getDamageAmount() * 0.2667f;
+            float fluxmaxmult = projectile.getDamageAmount() * 0.4f;
             float maxflux = targetship.getMaxFlux();
             if (maxflux > fluxmaxmult * 1.5f && targetship.getFluxTracker() != null) {
-                targetship.getFluxTracker().increaseFlux(MathUtils.getRandomNumberInRange(fluxminmult, fluxmaxmult), true);
+                targetship.getFluxTracker().increaseFlux(MathUtils.getRandomNumberInRange(fluxminmult, fluxmaxmult), false);
             }
         }
     }

@@ -41,11 +41,15 @@ extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
+        if (stats == null) return;
         stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
         stats.getArmorBonus().modifyPercent(id, -ARMOR_PENALTY);
         stats.getShieldDamageTakenMult().modifyMult(id, SHIELD_DAMAGE_MULT);
         stats.getEnergyWeaponRangeBonus().modifyFlat("magellan_leveller_energy_range", (float)ENERGY_RANGE_BONUS);
-        stats.getFluxDissipation().modifyFlat(id, ((Float)mag.get(hullSize)).floatValue());
+        Float fluxDiss = hullSize != null ? (Float) mag.get(hullSize) : null;
+        if (fluxDiss != null) {
+            stats.getFluxDissipation().modifyFlat(id, fluxDiss.floatValue());
+        }
         stats.getAcceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getDeceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getTurnAcceleration().modifyPercent(id, MANEUVER_BONUS);

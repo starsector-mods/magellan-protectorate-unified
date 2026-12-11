@@ -95,7 +95,7 @@ extends BaseHullMod {
         Color levbg = magellan_hullmodUtils.getLevellerBGColor();
         tooltip.addSectionHeading(this.getString("SpartacusReactorTitle"), lev, levbg, Alignment.MID, 10.0f);
         tooltip.addPara("- " + this.getString("SpartacusReactorDesc1"), 10.0f, h, new String[]{"1", "2", "3 OP"});
-        tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{this.getString("Classic2HL")});
+        tooltip.addPara("- " + this.getString("ClassicDesc2"), 2.0f, h, new String[]{"decays 25% slower"});
         if (ship == null || ship.getVariant() == null || !ship.getVariant().hasHullMod("magellan_levellermod")) {
             tooltip.addPara("- " + this.getString("LevellerRefitDesc2"), 2.0f, h, new String[]{"100su"});
         }

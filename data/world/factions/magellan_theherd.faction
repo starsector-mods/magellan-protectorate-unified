@@ -162,16 +162,16 @@
 			"shield_shunt"
 		]
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships":4,
 		"carriers":2,
 		"phaseShips":1,
 
-		"officerQuality": 3,
+		"officerQuality": 2,
 		"shipQuality": 1,
-		"numShips": 5,
+		"numShips": 4,
 
-		"shipSize": 5,
+		"shipSize": 3,
 
 		"aggression":5,
 

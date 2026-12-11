@@ -27,16 +27,21 @@ implements OnHitEffectPlugin {
     private static final Color CORE_COLOR = new Color(255, 235, 200, 255);
 
     public void onHit(DamagingProjectileAPI projectile, CombatEntityAPI target, Vector2f point, boolean shieldHit, ApplyDamageResultAPI damageResult, CombatEngineAPI engine) {
+        if (projectile == null || target == null || point == null || engine == null) {
+            return;
+        }
         if (target instanceof ShipAPI && !shieldHit && Math.random() <= (double)0.2f) {
             float emp = projectile.getEmpAmount() * 2.0f;
             float dam = projectile.getDamageAmount() * 0.2f;
             engine.spawnEmpArc(projectile.getSource(), point, target, target, DamageType.ENERGY, dam, emp, 100000.0f, ARC_SFX, 20.0f, FRINGE_COLOR, CORE_COLOR);
         }
-        Vector2f loc_target = new Vector2f((ReadableVector2f)target.getLocation());
-        Vector2f v_target = new Vector2f((ReadableVector2f)target.getVelocity());
+        Vector2f loc_target = target.getLocation() != null ? new Vector2f((ReadableVector2f)target.getLocation()) : new Vector2f(point);
+        Vector2f v_target = target.getVelocity() != null ? new Vector2f((ReadableVector2f)target.getVelocity()) : new Vector2f();
         engine.addSmoothParticle(point, v_target, 50.001f, 1.0f, 0.3f, 0.09990001f, CORE_COLOR);
         engine.spawnExplosion(point, v_target, FRINGE_COLOR, 30.0f, 0.3f);
-        Global.getSoundPlayer().playSound(SFX, 1.0f, 1.0f, loc_target, v_target);
+        if (Global.getSoundPlayer() != null) {
+            Global.getSoundPlayer().playSound(SFX, 1.0f, 1.0f, loc_target, v_target);
+        }
     }
 }
 

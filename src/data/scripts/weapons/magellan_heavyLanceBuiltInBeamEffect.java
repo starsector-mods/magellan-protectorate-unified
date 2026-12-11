@@ -49,7 +49,7 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
-        if (engine == null || beam == null || beam.getWeapon() == null || beam.getWeapon().getShip() == null) {
+        if (engine == null || engine.isPaused() || beam == null || beam.getWeapon() == null || beam.getWeapon().getShip() == null) {
             return;
         }
         WeaponAPI weapon = beam.getWeapon();
@@ -77,8 +77,6 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
         int particleAlpha = shenUtils.clamp255((int) shenUtils.lerp(PARTICLE_COLOR.getAlpha(),particleRift.getAlpha(),fastColorChange));
 
         Color adaptiveParticleColor = new Color(particleRed, particleGreen, particleBlue, particleAlpha);
-
-        float damageDiv = 0.778f;
 
         final Color FRINGE_PREFIRE = new Color(beam.getFringeColor().getRed(), beam.getFringeColor().getGreen(), beam.getFringeColor().getBlue(), 0);
         final Color CORE_PREFIRE = new Color(beam.getCoreColor().getRed(), beam.getCoreColor().getGreen(), beam.getCoreColor().getBlue(), 0);
@@ -123,7 +121,7 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
             beam.setFringeColor(FRINGE_MAIN);
             beam.setCoreColor(CORE_MAIN);
             int beamCount = (beam.getWeapon().getBeams() != null && !beam.getWeapon().getBeams().isEmpty()) ? beam.getWeapon().getBeams().size() : 1;
-            beam.getDamage().setDamage(beam.getWeapon().getDamage().getDamage() / beamCount / damageDiv);
+            beam.getDamage().setDamage(beam.getWeapon().getDamage().getDamage() / beamCount);
 
             float particleCount2 = beamWidth * PARTICLE_SPAWN_WIDTH_MULT * MathUtils.getDistance(beam.getTo(), beam.getFrom()) * amount * PARTICLE_DENSITY * charge;
 
@@ -154,7 +152,7 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
 
         if ((!done) && target != null && beam.getBrightness() >= 1f) {
             Vector2f point = beam.getTo();
-            float damage = shenUtils.lerp(75f,150f,redline * effectLevel);
+            float damage = shenUtils.lerp(45f, 90f, redline * effectLevel);
 
             DamagingExplosionSpec spec = new DamagingExplosionSpec(
                     0.2f,
@@ -211,16 +209,16 @@ public class magellan_heavyLanceBuiltInBeamEffect implements BeamEffectPlugin {
             if (fireInterval.intervalElapsed()) {
                 ShipAPI shipTarget = (ShipAPI) target;
                 boolean hitShield = target.getShield() != null && target.getShield().isOn() && target.getShield().isWithinArc(beam.getTo());
-                float pierceChance = (((ShipAPI)target).getHardFluxLevel() * 0.8f) + 0.2f;
+                float pierceChance = Math.max(0f, shipTarget.getHardFluxLevel() - 0.1f);
                 pierceChance *= shipTarget.getMutableStats().getDynamic().getValue(Stats.SHIELD_PIERCED_MULT);
 
-                boolean piercedShield = hitShield && (float) Math.random() < pierceChance;
+                boolean piercedShield = hitShield && pierceChance > 0f && (float) Math.random() < pierceChance;
 
                 Vector2f point = beam.getRayEndPrevFrame();
-                float dam = shenUtils.lerp(150f,250f,redline);
-                float emp = shenUtils.lerp(100f,200f,redline);
-                float damBoss = shenUtils.lerp(250f,350f,redline);
-                float empBoss = shenUtils.lerp(150f,300f,redline);
+                float dam = shenUtils.lerp(90f, 150f, redline);
+                float emp = shenUtils.lerp(60f, 120f, redline);
+                float damBoss = shenUtils.lerp(150f, 210f, redline);
+                float empBoss = shenUtils.lerp(90f, 180f, redline);
                 boolean systemOn = ship.getSystem() != null && ship.getSystem().isOn();
                 if (magellan_anomalousOverdriveStats.isBoss(ship)) {
                     if (systemOn && (!hitShield || piercedShield)) {

@@ -164,12 +164,12 @@ public class magellan_MothershipCoreTest {
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
 
-        verify(rrDecMod).modifyMult("magellan_mothershipcore", 0.75f);
+        verify(rrDecMod).modifyMult("magellan_mothershipcore", 0.85f);
         verify(recoveryMod).modifyFlat("magellan_mothershipcore", 1000.0f);
-        verify(engineHealth).modifyPercent("magellan_mothershipcore", 50.0f);
+        verify(engineHealth).modifyPercent("magellan_mothershipcore", 25.0f);
         verify(malfunctionChance).modifyMult("magellan_mothershipcore", 0.75f);
 
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 15.0f);
+        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 10.0f);
         verify(acceleration).modifyPercent("magellan_mothershipcore", 15.0f);
         verify(deceleration).modifyPercent("magellan_mothershipcore", 15.0f);
         verify(turnAcceleration).modifyPercent("magellan_mothershipcore", 15.0f);
@@ -200,7 +200,7 @@ public class magellan_MothershipCoreTest {
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_mothershipcore");
 
-        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 15.0f);
+        verify(maxSpeed).modifyFlat("magellan_mothershipcore", 10.0f);
         verify(acceleration).modifyPercent("magellan_mothershipcore", 15.0f);
         verify(minCrewMod).modifyFlat("magellan_mothershipcore", -500.0f);
         verify(sModBonus).modifyFlat("magellan_mothershipcore", 1.0f);

@@ -35,7 +35,7 @@ public class TichelSystem {
             "Tichel Prime", 
             6, 
             new ArrayList<String>(Arrays.asList("habitable", "mild_climate", "organics_abundant", "ore_rich", "rare_ore_abundant", "volatiles_trace", "free_market", "trade_center", "population_6")), 
-            new ArrayList<String>(Arrays.asList("population", "megaport", "waystation", "commerce", "mining", "refining", "lightindustry", "highcommand", "starfortress_mid")), 
+            new ArrayList<String>(Arrays.asList("population", "megaport", "waystation", "commerce", "mining", "refining", "highcommand", "starfortress_mid")), 
             new ArrayList<String>(Arrays.asList("open_market", "black_market", "generic_military", "magellan_yellowtail_market", "storage")), 
             0.2f
         );

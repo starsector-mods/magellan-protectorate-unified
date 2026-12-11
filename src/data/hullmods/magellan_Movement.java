@@ -23,16 +23,16 @@ public class magellan_Movement extends BaseHullMod {
     public static final String EXCLUSIVE_CATEGORY = "magellan_exclusive_hullmod";
 
     // 2 Bonuses (top speed by hull size + rotational torque, with marginal S-Mod increase)
-    public static final float TURN_TORQUE_BONUS = 20.0f;        // +20% ship turn rate & turn acceleration
-    public static final float SMOD_TURN_TORQUE_BONUS = 25.0f;   // +25% ship turn rate & turn acceleration
+    public static final float TURN_TORQUE_BONUS = 35.0f;        // +35% ship turn rate & turn acceleration
+    public static final float SMOD_TURN_TORQUE_BONUS = 42.0f;   // +42% ship turn rate & turn acceleration
 
     // 3 Maluses (partially mitigated by S-Mod)
-    public static final float PEAK_CR_MULT = 0.85f;             // -15% peak performance time
-    public static final float SMOD_PEAK_CR_MULT = 0.90f;        // -10% peak performance time
-    public static final float CR_LOSS_PERCENT = 20.0f;          // +20% CR degradation rate
-    public static final float SMOD_CR_LOSS_PERCENT = 12.0f;     // +12% CR degradation rate
-    public static final float ENGINE_DAMAGE_MULT = 1.40f;       // +40% engine damage taken
-    public static final float SMOD_ENGINE_DAMAGE_MULT = 1.25f;  // +25% engine damage taken
+    public static final float PEAK_CR_MULT = 0.88f;             // -12% peak performance time
+    public static final float SMOD_PEAK_CR_MULT = 0.92f;        // -8% peak performance time
+    public static final float CR_LOSS_PERCENT = 15.0f;          // +15% CR degradation rate
+    public static final float SMOD_CR_LOSS_PERCENT = 10.0f;     // +10% CR degradation rate
+    public static final float ENGINE_DAMAGE_MULT = 1.30f;       // +30% engine damage taken
+    public static final float SMOD_ENGINE_DAMAGE_MULT = 1.18f;  // +18% engine damage taken
 
     private static final Map<ShipAPI.HullSize, Float> baseSpeed = new EnumMap<>(ShipAPI.HullSize.class);
     private static final Map<ShipAPI.HullSize, Float> smodSpeed = new EnumMap<>(ShipAPI.HullSize.class);
@@ -41,17 +41,17 @@ public class magellan_Movement extends BaseHullMod {
     static {
         baseSpeed.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         baseSpeed.put(ShipAPI.HullSize.FIGHTER, 0.0f);
-        baseSpeed.put(ShipAPI.HullSize.FRIGATE, 10.0f);
-        baseSpeed.put(ShipAPI.HullSize.DESTROYER, 8.0f);
-        baseSpeed.put(ShipAPI.HullSize.CRUISER, 6.0f);
-        baseSpeed.put(ShipAPI.HullSize.CAPITAL_SHIP, 4.0f);
+        baseSpeed.put(ShipAPI.HullSize.FRIGATE, 15.0f);
+        baseSpeed.put(ShipAPI.HullSize.DESTROYER, 12.0f);
+        baseSpeed.put(ShipAPI.HullSize.CRUISER, 10.0f);
+        baseSpeed.put(ShipAPI.HullSize.CAPITAL_SHIP, 6.0f);
 
         smodSpeed.put(ShipAPI.HullSize.DEFAULT, 0.0f);
         smodSpeed.put(ShipAPI.HullSize.FIGHTER, 0.0f);
-        smodSpeed.put(ShipAPI.HullSize.FRIGATE, 12.0f);
-        smodSpeed.put(ShipAPI.HullSize.DESTROYER, 10.0f);
-        smodSpeed.put(ShipAPI.HullSize.CRUISER, 8.0f);
-        smodSpeed.put(ShipAPI.HullSize.CAPITAL_SHIP, 5.0f);
+        smodSpeed.put(ShipAPI.HullSize.FRIGATE, 18.0f);
+        smodSpeed.put(ShipAPI.HullSize.DESTROYER, 14.0f);
+        smodSpeed.put(ShipAPI.HullSize.CRUISER, 12.0f);
+        smodSpeed.put(ShipAPI.HullSize.CAPITAL_SHIP, 8.0f);
 
         Set<String> set = new HashSet<>();
         set.add("magellan_engineering");
@@ -178,9 +178,9 @@ public class magellan_Movement extends BaseHullMod {
             float spd = spdMap.get(ship.getHullSize());
             text.addPara("• Increases combat top speed by %s for this %s.", padS, pos, "+" + Math.round(spd) + " su", ship.getHullSize().name().toLowerCase().replace('_', ' '));
         } else if (isSMod) {
-            text.addPara("• Increases combat top speed by %s / %s / %s / %s (Frigate / Destroyer / Cruiser / Capital).", padS, pos, "+12 su", "+10 su", "+8 su", "+5 su");
+            text.addPara("• Increases combat top speed by %s / %s / %s / %s (Frigate / Destroyer / Cruiser / Capital).", padS, pos, "+18 su", "+14 su", "+12 su", "+8 su");
         } else {
-            text.addPara("• Increases combat top speed by %s / %s / %s / %s (Frigate / Destroyer / Cruiser / Capital).", padS, pos, "+10 su", "+8 su", "+6 su", "+4 su");
+            text.addPara("• Increases combat top speed by %s / %s / %s / %s (Frigate / Destroyer / Cruiser / Capital).", padS, pos, "+15 su", "+12 su", "+10 su", "+6 su");
         }
         text.addPara("• Improves ship turn rate and turn acceleration by %s.", padS, pos, "+" + Math.round(torqueBonus) + "%");
         text.addPara("• Reduces peak performance time by %s due to heavy hydraulic servo wear.", padS, bad, "-" + Math.round(peakPen) + "%");
@@ -193,7 +193,7 @@ public class magellan_Movement extends BaseHullMod {
 
         tooltip.addSectionHeading(isSMod ? "S-Mod Upgrade Active" : "S-Mod Bonus", story, magbg, Alignment.MID, pad);
         tooltip.addPara("• Marginally increases combat top speed bonus to %s and turn rate/acceleration bonus to %s.",
-                padS, story, "+12/+10/+8/+5 su", "+" + Math.round(SMOD_TURN_TORQUE_BONUS) + "%");
+                padS, story, "+18/+14/+12/+8 su", "+" + Math.round(SMOD_TURN_TORQUE_BONUS) + "%");
         tooltip.addPara("• Mitigates peak performance penalty to %s, CR degradation penalty to %s, and engine damage penalty to %s.",
                 padS, story,
                 "-" + Math.round((1f - SMOD_PEAK_CR_MULT) * 100f) + "%",
@@ -215,7 +215,7 @@ public class magellan_Movement extends BaseHullMod {
             if (hullSize != null && baseSpeed.containsKey(hullSize) && baseSpeed.get(hullSize) > 0f) {
                 return "+" + baseSpeed.get(hullSize).intValue() + " su";
             }
-            return "+10/+8/+6/+4 su";
+            return "+15/+12/+10/+6 su";
         }
         if (index == 1) return "" + Math.round(TURN_TORQUE_BONUS) + "%";
         if (index == 2) return "" + Math.round((1f - PEAK_CR_MULT) * 100f) + "%";
@@ -235,7 +235,7 @@ public class magellan_Movement extends BaseHullMod {
             if (hullSize != null && smodSpeed.containsKey(hullSize) && smodSpeed.get(hullSize) > 0f) {
                 return "+" + smodSpeed.get(hullSize).intValue() + " su";
             }
-            return "+12/+10/+8/+5 su";
+            return "+18/+14/+12/+8 su";
         }
         if (index == 1) return "+" + Math.round(SMOD_TURN_TORQUE_BONUS) + "%";
         if (index == 2) return "-" + Math.round((1f - SMOD_PEAK_CR_MULT) * 100f) + "%";

@@ -152,11 +152,11 @@ FleetEventListener {
             String sid = this.getRouteSourceId();
             int medium = this.getCount(FleetFactory.PatrolType.COMBAT);
             int heavy = this.getCount(FleetFactory.PatrolType.HEAVY);
-            int maxMedium = 4;
-            boolean maxHeavy = true;
+            int maxMedium = 2;
+            int maxHeavy = 1;
             WeightedRandomPicker picker = new WeightedRandomPicker();
-            picker.add(FleetFactory.PatrolType.HEAVY, (float)(1 - heavy));
-            picker.add(FleetFactory.PatrolType.COMBAT, (float)(4 - medium));
+            picker.add(FleetFactory.PatrolType.HEAVY, (float)(maxHeavy - heavy));
+            picker.add(FleetFactory.PatrolType.COMBAT, (float)(maxMedium - medium));
             if (picker.isEmpty()) {
                 return;
             }
@@ -235,12 +235,12 @@ FleetEventListener {
         String fleetType = type.getFleetType();
         switch (type) {
             case COMBAT: {
-                combat = (float)Math.round(8.0f + random.nextFloat() * 4.0f) * 6.0f;
+                combat = (float)Math.round(6.0f + random.nextFloat() * 3.0f) * 5.0f;
                 tanker = (float)Math.round(random.nextFloat()) * 2.0f;
                 break;
             }
             case HEAVY: {
-                combat = (float)Math.round(12.0f + random.nextFloat() * 6.0f) * 6.0f;
+                combat = (float)Math.round(10.0f + random.nextFloat() * 5.0f) * 5.0f;
                 tanker = (float)Math.round(random.nextFloat()) * 5.0f;
                 freighter = (float)Math.round(random.nextFloat()) * 5.0f;
             }

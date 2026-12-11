@@ -8,7 +8,7 @@
 	"tags":["restricted", "no_dealer"],
 	"tech":"Blackcollar Regiment",
     "fleetPoints":13,
-    "ordnancePoints":115,
+    "ordnancePoints":100,
     "baseValueMult":1.5,
     "removeHints":[],
 	"spriteName":"graphics/Magellan/ships/blackcollars/magellan_fastdestroyer_blackcollar.png",

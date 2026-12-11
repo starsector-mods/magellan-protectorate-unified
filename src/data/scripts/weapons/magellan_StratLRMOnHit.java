@@ -48,7 +48,7 @@ implements OnHitEffectPlugin {
             smoke_count = 6;
             smoke_radius = 120.0f;
             fx_dur = 2.5f;
-            extra_armor_damage = 0.5f * projdamage;
+            extra_armor_damage = 0.22f * projdamage;
             projectile_sfx = SFX_LRG;
         } else if (projectileSpecId.equals("magellan_stratlrm_med") || projectileSpecId.equals("magellan_stratlrm_med_marauder") || projectileSpecId.equals("magellan_stratLRM") || projectileSpecId.equals("magellan_stratLRMboost")) {
             nebula_size = 15.0f * (0.75f + (float)Math.random() * 0.5f);
@@ -56,7 +56,7 @@ implements OnHitEffectPlugin {
             smoke_count = 4;
             smoke_radius = 80.0f;
             fx_dur = 2.0f;
-            extra_armor_damage = 0.5f * projdamage;
+            extra_armor_damage = 0.22f * projdamage;
             projectile_sfx = SFX_MED;
         } else if (projectileSpecId.equals("magellan_stratlrm_sm")) {
             nebula_size = 10.0f * (0.75f + (float)Math.random() * 0.5f);
@@ -64,7 +64,7 @@ implements OnHitEffectPlugin {
             smoke_count = 3;
             smoke_radius = 40.0f;
             fx_dur = 1.5f;
-            extra_armor_damage = 0.5f * projdamage;
+            extra_armor_damage = 0.22f * projdamage;
             projectile_sfx = SFX_SM;
         } else {
             return;
@@ -115,6 +115,9 @@ implements OnHitEffectPlugin {
             return;
         }
         ArmorGridAPI grid = target.getArmorGrid();
+        if (grid == null) {
+            return;
+        }
         int[] cell = grid.getCellAtLocation(point);
         if (cell == null) {
             return;

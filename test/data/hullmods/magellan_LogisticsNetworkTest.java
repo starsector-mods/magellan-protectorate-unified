@@ -174,5 +174,6 @@ public class magellan_LogisticsNetworkTest {
 
         verify(tooltip, atLeastOnce()).addSectionHeading(contains("Magellan Fleet Logistics Network"), any(), any(), any(), anyFloat());
         verify(tooltip, atLeastOnce()).addSectionHeading(contains("Active Fleet Network Status"), any(), any(), any(), anyFloat());
+        verify(tooltip, atLeastOnce()).addPara(contains("Mutually exclusive with other Magellan doctrine hullmods."), any(Color.class), anyFloat());
     }
 }

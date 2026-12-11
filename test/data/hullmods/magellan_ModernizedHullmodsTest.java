@@ -85,35 +85,35 @@ public class magellan_ModernizedHullmodsTest {
         when(dynamic.getStat(com.fs.starfarer.api.impl.campaign.ids.Stats.FIGHTER_CREW_LOSS_MULT)).thenReturn(crewLossStat);
         when(stats.getFighterRefitTimeMult()).thenReturn(refitStat);
 
-        // Base: 2 bonuses (-15% refit, +15% recovery) and 3 maluses (-10% hull, -10% flux cap, +25% crew loss)
+        // Base: 2 bonuses (-20% refit, +20% recovery) and 3 maluses (-8% hull, -8% flux cap, +20% crew loss)
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_fighter_mod");
-        verify(refitStat).modifyMult("magellan_fighter_mod", 0.85f);
-        verify(recoveryStat).modifyPercent("magellan_fighter_mod", 15.0f);
-        verify(hullBonus).modifyPercent("magellan_fighter_mod", -10.0f);
-        verify(fluxCapacity).modifyMult("magellan_fighter_mod", 0.90f);
-        verify(crewLossStat).modifyPercent("magellan_fighter_mod", 25.0f);
+        verify(refitStat).modifyMult("magellan_fighter_mod", 0.80f);
+        verify(recoveryStat).modifyPercent("magellan_fighter_mod", 20.0f);
+        verify(hullBonus).modifyPercent("magellan_fighter_mod", -8.0f);
+        verify(fluxCapacity).modifyMult("magellan_fighter_mod", 0.92f);
+        verify(crewLossStat).modifyPercent("magellan_fighter_mod", 20.0f);
 
-        // S-Mod: marginal bonus increase (-18% refit, +20% recovery) + partial malus mitigation (-6% hull, -6% flux cap, +15% crew loss)
+        // S-Mod: marginal bonus increase (-24% refit, +25% recovery) + partial malus mitigation (-5% hull, -5% flux cap, +12% crew loss)
         smods.add("magellan_fighter_mod");
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_fighter_mod");
-        verify(refitStat).modifyMult("magellan_fighter_mod", 0.82f);
-        verify(recoveryStat).modifyPercent("magellan_fighter_mod", 20.0f);
-        verify(hullBonus).modifyPercent("magellan_fighter_mod", -6.0f);
-        verify(fluxCapacity).modifyMult("magellan_fighter_mod", 0.94f);
-        verify(crewLossStat).modifyPercent("magellan_fighter_mod", 15.0f);
+        verify(refitStat).modifyMult("magellan_fighter_mod", 0.76f);
+        verify(recoveryStat).modifyPercent("magellan_fighter_mod", 25.0f);
+        verify(hullBonus).modifyPercent("magellan_fighter_mod", -5.0f);
+        verify(fluxCapacity).modifyMult("magellan_fighter_mod", 0.95f);
+        verify(crewLossStat).modifyPercent("magellan_fighter_mod", 12.0f);
         verify(hullBonus, never()).unmodify(anyString());
 
         // Test hover / in-game description params
-        assertEquals("15%", mod.getDescriptionParam(0, ShipAPI.HullSize.CRUISER));
-        assertEquals("15%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
-        assertEquals("10%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
-        assertEquals("10%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
-        assertEquals("25%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
-        assertEquals("-18%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
-        assertEquals("+20%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CRUISER));
-        assertEquals("-6%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.CRUISER));
-        assertEquals("-6%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.CRUISER));
-        assertEquals("+15%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.CRUISER));
+        assertEquals("20%", mod.getDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("20%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("8%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("8%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
+        assertEquals("20%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
+        assertEquals("-24%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("+25%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("-5%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("-5%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.CRUISER));
+        assertEquals("+12%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.CRUISER));
     }
 
     @Test
@@ -142,38 +142,38 @@ public class magellan_ModernizedHullmodsTest {
         when(stats.getMaxTurnRate()).thenReturn(maxTurn);
         when(stats.getFluxDissipation()).thenReturn(dissipation);
 
-        // Base: 2 bonuses (+12% armor, -15% HE taken) and 3 maluses (-10% speed, -15% maneuver, -10% dissipation)
+        // Base: 2 bonuses (+18% armor, -18% HE taken) and 3 maluses (-8% speed, -12% maneuver, -8% dissipation)
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_defense_mod");
-        verify(armorBonus).modifyPercent("magellan_defense_mod", 12.0f);
-        verify(heTaken).modifyMult("magellan_defense_mod", 0.85f);
-        verify(maxSpeed).modifyPercent("magellan_defense_mod", -10.0f);
-        verify(accel).modifyPercent("magellan_defense_mod", -15.0f);
-        verify(decel).modifyPercent("magellan_defense_mod", -15.0f);
-        verify(turnAccel).modifyPercent("magellan_defense_mod", -15.0f);
-        verify(maxTurn).modifyPercent("magellan_defense_mod", -15.0f);
-        verify(dissipation).modifyMult("magellan_defense_mod", 0.90f);
+        verify(armorBonus).modifyPercent("magellan_defense_mod", 18.0f);
+        verify(heTaken).modifyMult("magellan_defense_mod", 0.82f);
+        verify(maxSpeed).modifyPercent("magellan_defense_mod", -8.0f);
+        verify(accel).modifyPercent("magellan_defense_mod", -12.0f);
+        verify(decel).modifyPercent("magellan_defense_mod", -12.0f);
+        verify(turnAccel).modifyPercent("magellan_defense_mod", -12.0f);
+        verify(maxTurn).modifyPercent("magellan_defense_mod", -12.0f);
+        verify(dissipation).modifyMult("magellan_defense_mod", 0.92f);
 
-        // S-Mod: marginal bonus increase (+15% armor, -18% HE) + partial malus mitigation (-6% speed, -10% maneuver, -6% dissipation)
+        // S-Mod: marginal bonus increase (+22% armor, -22% HE) + partial malus mitigation (-5% speed, -8% maneuver, -5% dissipation)
         smods.add("magellan_defense_mod");
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_defense_mod");
-        verify(armorBonus).modifyPercent("magellan_defense_mod", 15.0f);
-        verify(heTaken).modifyMult("magellan_defense_mod", 0.82f);
-        verify(maxSpeed).modifyPercent("magellan_defense_mod", -6.0f);
-        verify(accel).modifyPercent("magellan_defense_mod", -10.0f);
-        verify(dissipation).modifyMult("magellan_defense_mod", 0.94f);
+        verify(armorBonus).modifyPercent("magellan_defense_mod", 22.0f);
+        verify(heTaken).modifyMult("magellan_defense_mod", 0.78f);
+        verify(maxSpeed).modifyPercent("magellan_defense_mod", -5.0f);
+        verify(accel).modifyPercent("magellan_defense_mod", -8.0f);
+        verify(dissipation).modifyMult("magellan_defense_mod", 0.95f);
         verify(maxSpeed, never()).unmodify(anyString());
 
         // Test hover / in-game description params
-        assertEquals("12%", mod.getDescriptionParam(0, ShipAPI.HullSize.CRUISER));
-        assertEquals("15%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
-        assertEquals("10%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
-        assertEquals("15%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
-        assertEquals("10%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
-        assertEquals("+15%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
-        assertEquals("-18%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CRUISER));
-        assertEquals("-6%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.CRUISER));
-        assertEquals("-10%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.CRUISER));
-        assertEquals("-6%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.CRUISER));
+        assertEquals("18%", mod.getDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("18%", mod.getDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("8%", mod.getDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("12%", mod.getDescriptionParam(3, ShipAPI.HullSize.CRUISER));
+        assertEquals("8%", mod.getDescriptionParam(4, ShipAPI.HullSize.CRUISER));
+        assertEquals("+22%", mod.getSModDescriptionParam(0, ShipAPI.HullSize.CRUISER));
+        assertEquals("-22%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.CRUISER));
+        assertEquals("-5%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.CRUISER));
+        assertEquals("-8%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.CRUISER));
+        assertEquals("-5%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.CRUISER));
     }
 
     @Test
@@ -198,38 +198,38 @@ public class magellan_ModernizedHullmodsTest {
         when(stats.getCRLossPerSecondPercent()).thenReturn(crLoss);
         when(stats.getEngineDamageTakenMult()).thenReturn(engineDamage);
 
-        // Base: 2 bonuses (+10 su Frigate speed, +20% turn rate/accel) and 3 maluses (-15% PPT, +20% CR loss, +40% engine dmg)
+        // Base: 2 bonuses (+15 su Frigate speed, +35% turn rate/accel) and 3 maluses (-12% PPT, +15% CR loss, +30% engine dmg)
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_movement_mod");
-        verify(maxSpeed).modifyFlat("magellan_movement_mod", 10.0f);
-        verify(shipTurn).modifyPercent("magellan_movement_mod", 20.0f);
-        verify(turnAccel).modifyPercent("magellan_movement_mod", 20.0f);
-        verify(peakCR).modifyMult("magellan_movement_mod", 0.85f);
-        verify(crLoss).modifyPercent("magellan_movement_mod", 20.0f);
-        verify(engineDamage).modifyMult("magellan_movement_mod", 1.40f);
+        verify(maxSpeed).modifyFlat("magellan_movement_mod", 15.0f);
+        verify(shipTurn).modifyPercent("magellan_movement_mod", 35.0f);
+        verify(turnAccel).modifyPercent("magellan_movement_mod", 35.0f);
+        verify(peakCR).modifyMult("magellan_movement_mod", 0.88f);
+        verify(crLoss).modifyPercent("magellan_movement_mod", 15.0f);
+        verify(engineDamage).modifyMult("magellan_movement_mod", 1.30f);
 
-        // S-Mod: marginal bonus increase (+12 su Frigate speed, +25% turn rate/accel) + partial malus mitigation (-10% PPT, +12% CR loss, +25% engine dmg)
+        // S-Mod: marginal bonus increase (+18 su Frigate speed, +42% turn rate/accel) + partial malus mitigation (-8% PPT, +10% CR loss, +18% engine dmg)
         smods.add("magellan_movement_mod");
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_movement_mod");
-        verify(maxSpeed).modifyFlat("magellan_movement_mod", 12.0f);
-        verify(shipTurn).modifyPercent("magellan_movement_mod", 25.0f);
-        verify(turnAccel).modifyPercent("magellan_movement_mod", 25.0f);
-        verify(peakCR).modifyMult("magellan_movement_mod", 0.90f);
-        verify(crLoss).modifyPercent("magellan_movement_mod", 12.0f);
-        verify(engineDamage).modifyMult("magellan_movement_mod", 1.25f);
+        verify(maxSpeed).modifyFlat("magellan_movement_mod", 18.0f);
+        verify(shipTurn).modifyPercent("magellan_movement_mod", 42.0f);
+        verify(turnAccel).modifyPercent("magellan_movement_mod", 42.0f);
+        verify(peakCR).modifyMult("magellan_movement_mod", 0.92f);
+        verify(crLoss).modifyPercent("magellan_movement_mod", 10.0f);
+        verify(engineDamage).modifyMult("magellan_movement_mod", 1.18f);
         verify(peakCR, never()).unmodify(anyString());
         verify(crLoss, never()).unmodify(anyString());
 
         // Test hover / in-game description params
-        assertEquals("+10 su", mod.getDescriptionParam(0, ShipAPI.HullSize.FRIGATE));
-        assertEquals("20%", mod.getDescriptionParam(1, ShipAPI.HullSize.FRIGATE));
-        assertEquals("15%", mod.getDescriptionParam(2, ShipAPI.HullSize.FRIGATE));
-        assertEquals("20%", mod.getDescriptionParam(3, ShipAPI.HullSize.FRIGATE));
-        assertEquals("40%", mod.getDescriptionParam(4, ShipAPI.HullSize.FRIGATE));
-        assertEquals("+12 su", mod.getSModDescriptionParam(0, ShipAPI.HullSize.FRIGATE));
-        assertEquals("+25%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.FRIGATE));
-        assertEquals("-10%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.FRIGATE));
-        assertEquals("+12%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.FRIGATE));
-        assertEquals("+25%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.FRIGATE));
+        assertEquals("+15 su", mod.getDescriptionParam(0, ShipAPI.HullSize.FRIGATE));
+        assertEquals("35%", mod.getDescriptionParam(1, ShipAPI.HullSize.FRIGATE));
+        assertEquals("12%", mod.getDescriptionParam(2, ShipAPI.HullSize.FRIGATE));
+        assertEquals("15%", mod.getDescriptionParam(3, ShipAPI.HullSize.FRIGATE));
+        assertEquals("30%", mod.getDescriptionParam(4, ShipAPI.HullSize.FRIGATE));
+        assertEquals("+18 su", mod.getSModDescriptionParam(0, ShipAPI.HullSize.FRIGATE));
+        assertEquals("+42%", mod.getSModDescriptionParam(1, ShipAPI.HullSize.FRIGATE));
+        assertEquals("-8%", mod.getSModDescriptionParam(2, ShipAPI.HullSize.FRIGATE));
+        assertEquals("+10%", mod.getSModDescriptionParam(3, ShipAPI.HullSize.FRIGATE));
+        assertEquals("+18%", mod.getSModDescriptionParam(4, ShipAPI.HullSize.FRIGATE));
     }
 
     @Test
@@ -340,6 +340,7 @@ public class magellan_ModernizedHullmodsTest {
         verify(ballisticDmg).modifyPercent("magellan_rusalkaMod", 5f);
         verify(energyDmg).modifyPercent("magellan_rusalkaMod", 5f);
         verify(missileDmg).modifyPercent("magellan_rusalkaMod", 5f);
+        verify(accel, times(4)).modifyPercent("magellan_rusalkaMod", 15f);
         verify(maxSpeed).modifyFlat("magellan_rusalkaMod", 12f);
     }
 
@@ -401,9 +402,9 @@ public class magellan_ModernizedHullmodsTest {
         when(dynamic.getMod("individual_ship_recovery_mod")).thenReturn(recoveryMod);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_classicdesign");
-        verify(bRange).modifyPercent("magellan_classicdesign", 25.0f);
-        verify(eRange).modifyPercent("magellan_classicdesign", 25.0f);
-        verify(decayMult).modifyMult("magellan_classicdesign", 0.75f);
+        verify(bRange).modifyPercent("magellan_classicdesign", 15.0f);
+        verify(eRange).modifyPercent("magellan_classicdesign", 15.0f);
+        verify(decayMult).modifyMult("magellan_classicdesign", 0.85f);
         verify(engineHealth).modifyPercent("magellan_classicdesign", 50.0f);
         verify(critMalfunction).modifyMult(eq("magellan_classicdesign"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
         verify(extraSMods).modifyFlat("magellan_classicdesign", 1.0f);
@@ -439,17 +440,20 @@ public class magellan_ModernizedHullmodsTest {
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
         MutableStat capDmg = mock(MutableStat.class);
         MutableStat cruiserDmg = mock(MutableStat.class);
+        StatBonus beamRange = mock(StatBonus.class);
         MutableStat speed = mock(MutableStat.class);
         MutableStat zeroFlux = mock(MutableStat.class);
 
         when(stats.getDamageToCapital()).thenReturn(capDmg);
         when(stats.getDamageToCruisers()).thenReturn(cruiserDmg);
+        when(stats.getBeamWeaponRangeBonus()).thenReturn(beamRange);
         when(stats.getMaxSpeed()).thenReturn(speed);
         when(stats.getZeroFluxSpeedBoost()).thenReturn(zeroFlux);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, stats, "magellan_yellowtail_beam");
         verify(capDmg).modifyPercent("magellan_yellowtail_beam", 12.0f);
         verify(cruiserDmg).modifyPercent("magellan_yellowtail_beam", 6.0f);
+        verify(beamRange).modifyPercent("magellan_yellowtail_beam", -15.0f);
         verify(speed).modifyFlat("magellan_yellowtail_beam", -50.0f);
         verify(zeroFlux).modifyFlat("magellan_yellowtail_beam", 50.0f);
     }
@@ -534,6 +538,10 @@ public class magellan_ModernizedHullmodsTest {
         verify(herdDmod).modifyMult(eq("magellan_herdmod"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
         verify(herdSpeed).modifyFlat("magellan_herdmod", 20.0f);
         verify(herdEngDmg).modifyMult("magellan_herdmod", 1.5f);
+        // Safe DEFAULT hullSize (deceleration not zeroed) and null hullSize guard
+        herd.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DEFAULT, herdStats, "magellan_herdmod_def");
+        verify(herdDecel).modifyMult("magellan_herdmod_def", 1.0f);
+        assertDoesNotThrow(() -> herd.applyEffectsBeforeShipCreation(null, herdStats, "magellan_herdmod_null"));
 
         // 4. magellan_ClassicDesignB
         magellan_ClassicDesignB classicB = new magellan_ClassicDesignB();
@@ -590,5 +598,6 @@ public class magellan_ModernizedHullmodsTest {
         verify(adDmodProb).modifyMult(eq("magellan_autodef"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
         verify(adMalf).modifyMult(eq("magellan_autodef"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
         verify(adRec).modifyFlat("magellan_autodef", 1000.0f);
+        assertFalse(autodef.affectsOPCosts());
     }
 }

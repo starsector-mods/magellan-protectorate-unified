@@ -10,6 +10,7 @@ import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -128,8 +129,14 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
         Misc.makeLowRepImpact(targetFleet, "magellan_bounty");
         targetFleet.getFleetData().addFleetMember("magellan_carrier_marauder_custom");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
-            targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("Kaplan");
-            targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
+            com.fs.starfarer.api.fleet.FleetMemberAPI flagship = targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1);
+            flagship.setShipName("Kaplan");
+            if (flagship.getVariant() != null) {
+                com.fs.starfarer.api.combat.ShipVariantAPI unboardableVariant = flagship.getVariant().clone();
+                unboardableVariant.addTag(Tags.VARIANT_UNBOARDABLE);
+                flagship.setVariant(unboardableVariant, false, false);
+            }
+            targetFleet.getFleetData().setFlagship(flagship);
         }
         
         targetFleet.getFleetData().addFleetMember("magellan_carrier_theherd_std");

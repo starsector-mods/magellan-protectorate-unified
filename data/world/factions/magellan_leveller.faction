@@ -106,16 +106,16 @@
 			"fluxbreakers"
 		]
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships":3,
 		"carriers":3,
 		"phaseShips":1,
 
-		"officerQuality": 3,
-		"shipQuality": 3,
-		"numShips": 5,
+		"officerQuality": 2,
+		"shipQuality": 2,
+		"numShips": 3,
 
-		"shipSize": 5,
+		"shipSize": 3,
 
 		"aggression":4,
 

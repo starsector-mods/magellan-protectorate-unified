@@ -169,16 +169,16 @@
 			"magellan_trajectory_analyzer"
 		]
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships":4,
 		"carriers":3,
 		"phaseShips":0,
 
-		"officerQuality": 3,
+		"officerQuality": 2,
 		"shipQuality": 3,
-		"numShips": 4,
+		"numShips": 3,
 
-		"shipSize": 5,
+		"shipSize": 3,
 
 		"aggression":3,
 

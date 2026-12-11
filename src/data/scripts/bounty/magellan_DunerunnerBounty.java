@@ -9,6 +9,7 @@ import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
 import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
@@ -36,7 +37,7 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         if (market.getSize() < 3) return false;
         if (Global.getSector() == null || Global.getSector().getPlayerPerson() == null
                 || Global.getSector().getPlayerPerson().getStats() == null
-                || Global.getSector().getPlayerPerson().getStats().getLevel() < 5) return false;
+                || Global.getSector().getPlayerPerson().getStats().getLevel() < 8) return false;
         if (Global.getSector().getMemoryWithoutUpdate() == null) return false;
         if (magellan_BountyUtils.isAnyMemoryFlagTrue(
                 "magellan_dunerunner_done", "$magellan_dunerunner_done",
@@ -66,12 +67,12 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
         
         dialog.getTextPanel().addPara("The operative gives a sharp, subtle nod, gesturing toward the empty booth opposite them. The faint high-frequency hum of an active audio dampener clipped to their belt confirms this isn't casual tavern chatter.");
         dialog.getTextPanel().addPara("\"Sit, Captain. Keep your voice low and your hands where I can see them.\" They push the flask aside. \"I represent the Association of Interstellar Mercenaries. AIM has taken on a high-priority liquidation contract regarding a rogue Dunerunner salvage detail.\"");
-        dialog.getTextPanel().addPara("\"The crew was contracted to escort an expedition into deep-fringe ruins. Instead, they murdered their corporate survey team, looted the primary cache, and vanished into the black. AIM has authorized 75,000 credits for the total destruction of this flotilla.\"");
-        dialog.getTextPanel().addPara("They tap the dataslate, displaying intercepted telemetry. \"Signal analysis confirms they're still hauling their stolen prize—including an ancient Corrupted Nanoforge. Obliterate their flagship, and AIM will look the other way while you salvage the forge.\"");
+        dialog.getTextPanel().addPara("\"The crew was contracted to escort an expedition into deep-fringe ruins. Instead, they murdered their corporate survey team, looted the primary cache, and vanished into the black. AIM has authorized 90,000 credits for the total destruction of this flotilla.\"");
+        dialog.getTextPanel().addPara("They tap the dataslate, displaying intercepted telemetry. \"Signal analysis confirms they're still hauling their stolen expedition cargo—high-grade survey data, a Gamma AI core, and luxury goods. Obliterate their flagship, and AIM will look the other way while you claim the salvage.\"");
         
         hideout = magellan_BountyUtils.pickSafeHideout();
 
-        dialog.getOptionPanel().addOption("\"Send me their vector.\" (Accept - 75,000 credits + salvaged Nanoforge)", "ACCEPT");
+        dialog.getOptionPanel().addOption("\"Send me their vector.\" (Accept - 90,000 credits + expedition salvage)", "ACCEPT");
         dialog.getOptionPanel().addOption("\"I don't get involved in merc guild feuds.\" (Decline)", "DECLINE");
     }
 
@@ -114,9 +115,9 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
             null, 
             hideout.getLocationInHyperspace(), 
             "independent", 
-            1.5f, 
+            1.2f, 
             "patrolMedium", 
-            100f, 
+            120f, 
             0f, 0f, 0f, 0f, 0f, 0f
         );
         params.forceAllowPhaseShipsEtc = true;
@@ -152,12 +153,14 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
                 Global.getSector().getMemoryWithoutUpdate().set("$magellan_dunerunner_done", true);
             }
             if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null && Global.getSector().getPlayerFleet().getCargo() != null) {
-                Global.getSector().getPlayerFleet().getCargo().getCredits().add(75000f);
-                Global.getSector().getPlayerFleet().getCargo().addSpecial(new SpecialItemData("corrupted_nanoforge", null), 1);
-                Global.getSector().getPlayerFleet().getCargo().addCommodity("luxury_goods", 231);
+                Global.getSector().getPlayerFleet().getCargo().getCredits().add(90000f);
+                Global.getSector().getPlayerFleet().getCargo().addCommodity(Commodities.GAMMA_CORE, 1);
+                Global.getSector().getPlayerFleet().getCargo().addCommodity(Commodities.SURVEY_DATA_4, 2);
+                Global.getSector().getPlayerFleet().getCargo().addCommodity(Commodities.SURVEY_DATA_5, 1);
+                Global.getSector().getPlayerFleet().getCargo().addCommodity(Commodities.LUXURY_GOODS, 150);
             }
             if (Global.getSector() != null && Global.getSector().getCampaignUI() != null) {
-                Global.getSector().getCampaignUI().addMessage("Dunerunner Bounty Completed! The Corvo was shattered in the void. Received 75,000 credits, a Corrupted Nanoforge, and seized luxury goods.");
+                Global.getSector().getCampaignUI().addMessage("Dunerunner Bounty Completed! The Corvo was shattered in the void. Received 90,000 credits, a Gamma Core, high-grade survey data, and seized luxury goods.");
             }
             if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
                 Global.getSector().getIntelManager().removeIntel(this);
@@ -203,8 +206,8 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
     @Override
     public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
         String locName = (hideout != null && hideout.getContainingLocation() != null) ? hideout.getContainingLocation().getName() : "deep space";
-        info.addPara("The Association of Interstellar Mercenaries (AIM) has posted a kill contract on a mutinous Dunerunner salvage detail. After betraying and slaughtering their corporate expedition team, the rogue scavengers fled into deep space with high-tech contraband, including a Corrupted Nanoforge.", 10f);
-        info.addPara("Reward: 75,000 credits, the stolen Corrupted Nanoforge, and full salvage rights.", 10f);
+        info.addPara("The Association of Interstellar Mercenaries (AIM) has posted a kill contract on a mutinous Dunerunner salvage detail. After betraying and slaughtering their corporate expedition team, the rogue scavengers fled into deep space with stolen survey data, a Gamma Core, and high-value expedition cargo.", 10f);
+        info.addPara("Reward: 90,000 credits, recovered survey data, a Gamma Core, and full salvage rights.", 10f);
         info.addPara("Last known position: " + locName, 10f);
     }
 

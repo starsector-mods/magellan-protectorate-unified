@@ -234,9 +234,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		}
 		//if lunalib do...
 		(new MagellanGen()).procgenColonyWrecks(sector);
-		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(MagellanReplinkerListener.class)) {
-			sector.getListenerManager().addListener(new MagellanReplinkerListener());
-		}
+		ensureReplinkerListener(sector);
     }
 
     @Override
@@ -252,9 +250,6 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		addMagellanExileBeaconListener();
 		registerBarEvents();
 		MagellanReplinkerListener.syncRepToMagellan();
-		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(data.scripts.plugins.MagellanBountyPlugin.class)) {
-			sector.getListenerManager().addListener(new data.scripts.plugins.MagellanBountyPlugin(true));
-		}
 		if (sector.getMemoryWithoutUpdate() != null) {
 			sector.getMemoryWithoutUpdate().set("$magellan_finished_setup", true);
 		}
@@ -277,17 +272,32 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		syncPersistentQuestUnlocks(sector);
 	
 		MagellanReplinkerListener.syncRepToMagellan();
-		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(MagellanReplinkerListener.class)) {
-			sector.getListenerManager().addListener(new MagellanReplinkerListener());
-		}
-		if (sector.getListenerManager() != null && !sector.getListenerManager().hasListenerOfClass(data.scripts.plugins.MagellanBountyPlugin.class)) {
-			sector.getListenerManager().addListener(new data.scripts.plugins.MagellanBountyPlugin(true));
-		}
+		ensureReplinkerListener(sector);
 		if (sector.getMemoryWithoutUpdate() != null && !sector.getMemoryWithoutUpdate().is("$magellan_finished_setup", true)) {
 			setUpPlanets();
 			sector.getMemoryWithoutUpdate().set("$magellan_finished_setup", true);
 		}
     }
+
+	private void ensureReplinkerListener(SectorAPI sector) {
+		if (sector == null) return;
+		if (sector.getListenerManager() != null) {
+			sector.getListenerManager().removeListenerOfClass(MagellanReplinkerListener.class);
+			sector.getListenerManager().removeListenerOfClass(data.scripts.plugins.MagellanBountyPlugin.class);
+		}
+		boolean hasListener = false;
+		if (sector.getAllListeners() != null) {
+			for (com.fs.starfarer.api.campaign.CampaignEventListener listener : sector.getAllListeners()) {
+				if (listener instanceof MagellanReplinkerListener) {
+					hasListener = true;
+					break;
+				}
+			}
+		}
+		if (!hasListener) {
+			new MagellanReplinkerListener();
+		}
+	}
     
 	public void addMagellanExileBeaconListener() {
 		SectorAPI sector = Global.getSector();
@@ -300,26 +310,38 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 	private void registerBarEvents() {
 		BarEventManager barManager = BarEventManager.getInstance();
 		if (barManager == null) return;
-		boolean magicLibEnabled = Global.getSettings() != null
-				&& Global.getSettings().getModManager() != null
-				&& Global.getSettings().getModManager().isModEnabled("MagicLib");
+		boolean hasModManager = Global.getSettings() != null && Global.getSettings().getModManager() != null;
+		boolean magicLibEnabled = hasModManager && Global.getSettings().getModManager().isModEnabled("MagicLib");
+		boolean armaaEnabled = hasModManager && Global.getSettings().getModManager().isModEnabled("armaa");
+		boolean dmeEnabled = hasModManager && Global.getSettings().getModManager().isModEnabled("istl_dassaultmikoyan");
+
+		// Dunerunner has no optional mod dependencies in magicBounty_data.json
 		if (!magicLibEnabled) {
 			if (!barManager.hasEventCreator(magellan_DunerunnerBarEventCreator.class)) {
 				barManager.addEventCreator(new magellan_DunerunnerBarEventCreator());
 			}
-			if (!barManager.hasEventCreator(magellan_WaywardScionBarEventCreator.class)) {
-				barManager.addEventCreator(new magellan_WaywardScionBarEventCreator());
-			}
+		} else if (barManager.getCreators() != null) {
+			barManager.getCreators().removeIf(c -> c instanceof magellan_DunerunnerBarEventCreator);
+		}
+
+		// Marauder 1-3 in magicBounty_data.json require ArmaA; fall back to Java bar events otherwise
+		if (!(magicLibEnabled && armaaEnabled)) {
 			if (!barManager.hasEventCreator(data.scripts.bounty.magellan_MarauderBarEventCreator.class)) {
 				barManager.addEventCreator(new data.scripts.bounty.magellan_MarauderBarEventCreator());
 			}
 		} else if (barManager.getCreators() != null) {
-			// Avoid duplicating bounties already served by MagicLib's magicBounty_data.json
-			barManager.getCreators().removeIf(c ->
-					c instanceof magellan_DunerunnerBarEventCreator
-					|| c instanceof magellan_WaywardScionBarEventCreator
-					|| c instanceof data.scripts.bounty.magellan_MarauderBarEventCreator);
+			barManager.getCreators().removeIf(c -> c instanceof data.scripts.bounty.magellan_MarauderBarEventCreator);
 		}
+
+		// Wayward Scion in magicBounty_data.json requires both DME and ArmaA; fall back to Java bar event otherwise
+		if (!(magicLibEnabled && dmeEnabled && armaaEnabled)) {
+			if (!barManager.hasEventCreator(magellan_WaywardScionBarEventCreator.class)) {
+				barManager.addEventCreator(new magellan_WaywardScionBarEventCreator());
+			}
+		} else if (barManager.getCreators() != null) {
+			barManager.getCreators().removeIf(c -> c instanceof magellan_WaywardScionBarEventCreator);
+		}
+
 		if (!barManager.hasEventCreator(data.scripts.bounty.magellan_HerdStampedeBarEventCreator.class)) {
 			barManager.addEventCreator(new data.scripts.bounty.magellan_HerdStampedeBarEventCreator());
 		}

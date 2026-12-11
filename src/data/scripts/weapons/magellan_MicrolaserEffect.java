@@ -31,6 +31,9 @@ implements BeamEffectPlugin {
     private boolean done = false;
 
     public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
+        if (engine == null || engine.isPaused() || beam == null || beam.getWeapon() == null || beam.getWeapon().getBeams() == null) {
+            return;
+        }
         boolean first;
         if (this.done) {
             return;

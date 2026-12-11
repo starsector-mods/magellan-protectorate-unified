@@ -54,19 +54,23 @@ public class AblativeCompositesTest {
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
 
         MutableStat maxArmorReduction = mock(MutableStat.class);
+        StatBonus effectiveArmorBonus = mock(StatBonus.class);
         MutableStat weaponDamageTaken = mock(MutableStat.class);
         MutableStat engineDamageTaken = mock(MutableStat.class);
         MutableStat beamDamageTaken = mock(MutableStat.class);
 
         when(stats.getMaxArmorDamageReduction()).thenReturn(maxArmorReduction);
+        when(stats.getEffectiveArmorBonus()).thenReturn(effectiveArmorBonus);
         when(stats.getWeaponDamageTakenMult()).thenReturn(weaponDamageTaken);
         when(stats.getEngineDamageTakenMult()).thenReturn(engineDamageTaken);
         when(stats.getBeamDamageTakenMult()).thenReturn(beamDamageTaken);
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_noshield");
 
-        // Caps max armor reduction penalty at -15% (70% total cap)
-        verify(maxArmorReduction).modifyFlat("magellan_noshield", -0.15f);
+        // Effective armor for DR = 25% of nominal armor (-75%)
+        verify(effectiveArmorBonus).modifyMult("magellan_noshield", 0.25f);
+        // Caps max armor reduction penalty at -10% (75% total cap)
+        verify(maxArmorReduction).modifyFlat("magellan_noshield", -0.10f);
         // Capital receives 0.75x weapon & engine damage taken (25% reduction)
         verify(weaponDamageTaken).modifyMult("magellan_noshield", 0.75f);
         verify(engineDamageTaken).modifyMult("magellan_noshield", 0.75f);
@@ -183,9 +187,20 @@ public class AblativeCompositesTest {
 
         mod.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CAPITAL_SHIP, null, 400f, false);
 
-        // Verifies the updated 15% / 70% and 15%/20%/25% and 15% values are passed to addPara
-        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "70%"}));
+        // Verifies effective armor 25% (-75%), 10% / 75% cap, 15%/20%/25%, and 15% beam values
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"25%", "-75%"}));
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"10%", "75%"}));
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "20%", "25%"}));
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%"}));
+
+        // With magellan_herdmod installed, weapon damage reduction line must still be shown cleanly
+        TooltipMakerAPI herdTooltip = mock(TooltipMakerAPI.class, RETURNS_DEEP_STUBS);
+        ShipAPI herdShip = mock(ShipAPI.class);
+        ShipVariantAPI herdVariant = mock(ShipVariantAPI.class);
+        when(herdShip.getVariant()).thenReturn(herdVariant);
+        when(herdVariant.hasHullMod("magellan_herdmod")).thenReturn(true);
+
+        mod.addPostDescriptionSection(herdTooltip, ShipAPI.HullSize.CAPITAL_SHIP, herdShip, 400f, false);
+        verify(herdTooltip, atLeastOnce()).addPara(contains("Weapon damage taken"), anyFloat(), any(Color.class), eq(new String[]{"15%", "20%", "25%"}));
     }
 }

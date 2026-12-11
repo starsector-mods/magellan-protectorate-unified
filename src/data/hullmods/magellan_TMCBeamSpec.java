@@ -20,6 +20,7 @@ extends magellan_TMCSpecialistBase {
     public static final int DAMAGE_BONUS = 12;
     public static final int CRUISER_DAMAGE_BONUS = 6;
     public static final int SPEED_MOD = 50;
+    public static final float BEAM_RANGE_PENALTY = 15.0f;
 
     private String getString(String key) {
         return Global.getSettings().getString("Hullmod", "magellan_" + key);
@@ -28,6 +29,9 @@ extends magellan_TMCSpecialistBase {
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
         stats.getDamageToCapital().modifyPercent(id, (float)DAMAGE_BONUS);
         stats.getDamageToCruisers().modifyPercent(id, (float)CRUISER_DAMAGE_BONUS);
+        if (stats.getBeamWeaponRangeBonus() != null) {
+            stats.getBeamWeaponRangeBonus().modifyPercent(id, -BEAM_RANGE_PENALTY);
+        }
         stats.getMaxSpeed().modifyFlat(id, -50.0f);
         stats.getZeroFluxSpeedBoost().modifyFlat(id, 50.0f);
     }
@@ -56,6 +60,7 @@ extends magellan_TMCSpecialistBase {
         tooltip.addPara("- " + this.getString("YellowtailBeamDesc2"), 2.0f, h, new String[]{DAMAGE_BONUS + "%"});
         tooltip.addPara("- " + this.getString("YellowtailBeamDesc3"), 2.0f, h, new String[]{CRUISER_DAMAGE_BONUS + "%"});
         tooltip.addPara("- " + this.getString("YellowtailBeamDesc4"), 2.0f, h, new String[]{"50su"});
+        tooltip.addPara("- Beam weapon range is reduced by %s.", 2.0f, bad, new String[]{Math.round(BEAM_RANGE_PENALTY) + "%"});
         tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, 10.0f);
         TooltipMakerAPI text = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
         text.addPara(this.getString("AllIncomp"), 2.0f);

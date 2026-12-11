@@ -32,7 +32,7 @@ implements OnHitEffectPlugin {
             Vector2f v_proj = projectile.getVelocity() != null ? new Vector2f(projectile.getVelocity()) : new Vector2f();
             Vector2f v_comp = (Vector2f)Vector2f.sub(v_proj, v_target, new Vector2f()).scale(0.03f);
 
-            float explosion_damage = projectile.getDamageAmount();
+            float explosion_damage = projectile.getDamageAmount() * 0.45f;
             float nebula_size = 10.0f * (0.75f + (float)Math.random() * 0.5f);
 
             dealArmorDamage(projectile, (ShipAPI)target, point, explosion_damage);
@@ -50,6 +50,9 @@ implements OnHitEffectPlugin {
             return;
         }
         ArmorGridAPI grid = target.getArmorGrid();
+        if (grid == null) {
+            return;
+        }
         int[] cell = grid.getCellAtLocation(point);
         if (cell == null) {
             return;

@@ -47,7 +47,7 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
-        if (engine == null || beam == null || beam.getWeapon() == null || beam.getWeapon().getShip() == null) {
+        if (engine == null || engine.isPaused() || beam == null || beam.getWeapon() == null || beam.getWeapon().getShip() == null) {
             return;
         }
         WeaponAPI weapon = beam.getWeapon();
@@ -55,8 +55,6 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
 
         float beamWidth = beam.getWidth();
         float charge = weapon.getChargeLevel();
-
-        float damageDiv = 0.778f;
 
         //beam colors
         final Color FRINGE_PREFIRE = new Color(beam.getFringeColor().getRed(), beam.getFringeColor().getGreen(), beam.getFringeColor().getBlue(), 0);
@@ -101,7 +99,7 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
             beam.setFringeColor(FRINGE_MAIN);
             beam.setCoreColor(CORE_MAIN);
             int beamCount = (beam.getWeapon().getBeams() != null && !beam.getWeapon().getBeams().isEmpty()) ? beam.getWeapon().getBeams().size() : 1;
-            beam.getDamage().setDamage(beam.getWeapon().getDamage().getDamage() / beamCount / damageDiv);
+            beam.getDamage().setDamage(beam.getWeapon().getDamage().getDamage() / beamCount);
 
             float particleCount2 = beamWidth * PARTICLE_SPAWN_WIDTH_MULT * MathUtils.getDistance(beam.getTo(), beam.getFrom()) * amount * PARTICLE_DENSITY * charge;
 

@@ -1,0 +1,175 @@
+package data.shipsystems;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.SettingsAPI;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.MissileAPI;
+import com.fs.starfarer.api.combat.MutableShipStatsAPI;
+import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
+import data.shipsystems.scripts.magellan_BurstJetStats;
+import data.shipsystems.scripts.magellan_MissileDroneStats;
+import data.shipsystems.scripts.magellan_RapidDeploymentStats;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.util.vector.Vector2f;
+import org.mockito.MockedStatic;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+public class ShipSystemsBalanceAndGuardsTest {
+
+    private MockedStatic<Global> globalMock;
+    private SettingsAPI settingsMock;
+    private CombatEngineAPI engineMock;
+
+    @BeforeEach
+    public void setUp() {
+        globalMock = mockStatic(Global.class);
+        settingsMock = mock(SettingsAPI.class);
+        engineMock = mock(CombatEngineAPI.class);
+        globalMock.when(Global::getSettings).thenReturn(settingsMock);
+        globalMock.when(Global::getCombatEngine).thenReturn(engineMock);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        if (globalMock != null) {
+            globalMock.close();
+        }
+    }
+
+    @Test
+    public void testAnomalousOverdrive_IsBossNullGuardsAndRebalancedConstants() {
+        assertFalse(magellan_anomalousOverdriveStats.isBoss(null));
+
+        ShipAPI shipNoVariant = mock(ShipAPI.class);
+        when(shipNoVariant.getVariant()).thenReturn(null);
+        assertFalse(magellan_anomalousOverdriveStats.isBoss(shipNoVariant));
+
+        ShipAPI normalShip = mock(ShipAPI.class);
+        ShipVariantAPI normalVariant = mock(ShipVariantAPI.class);
+        when(normalShip.getVariant()).thenReturn(normalVariant);
+        when(normalVariant.hasHullMod("magellan_ancientWrath")).thenReturn(false);
+        assertFalse(magellan_anomalousOverdriveStats.isBoss(normalShip));
+
+        ShipAPI bossShip = mock(ShipAPI.class);
+        ShipVariantAPI bossVariant = mock(ShipVariantAPI.class);
+        when(bossShip.getVariant()).thenReturn(bossVariant);
+        when(bossVariant.hasHullMod("magellan_ancientWrath")).thenReturn(true);
+        assertTrue(magellan_anomalousOverdriveStats.isBoss(bossShip));
+
+        assertEquals(10f, magellan_anomalousOverdriveStats.PASSIVE_RANGE_BONUS, 0.001f);
+        assertEquals(15f, magellan_anomalousOverdriveStats.BOSS_PASSIVE_RANGE_BONUS, 0.001f);
+        assertEquals(25f, magellan_anomalousOverdriveStats.ACTIVE_RANGE_BONUS, 0.001f);
+        assertEquals(35f, magellan_anomalousOverdriveStats.BOSS_ACTIVE_RANGE_BONUS, 0.001f);
+        assertEquals(15f, magellan_anomalousOverdriveStats.BALLISTIC_ROF, 0.001f);
+        assertEquals(15f, magellan_anomalousOverdriveStats.ENERGY_DMG_BONUS, 0.001f);
+        assertEquals(20f, magellan_anomalousOverdriveStats.PROJ_SPEED_BONUS, 0.001f);
+        assertEquals(5f, magellan_anomalousOverdriveStats.PASSIVE_TIME_ACCELERATION, 0.001f);
+        assertEquals(50f, magellan_anomalousOverdriveStats.ACTIVE_TIME_ACCELERATION, 0.001f);
+        assertEquals(10f, magellan_anomalousOverdriveStats.BOSS_PASSIVE_TIME_ACCELERATION, 0.001f);
+        assertEquals(75f, magellan_anomalousOverdriveStats.BOSS_ACTIVE_TIME_ACCELERATION, 0.001f);
+        assertEquals(40f, magellan_anomalousOverdriveStats.SPEED_BONUS, 0.001f);
+        assertEquals(60f, magellan_anomalousOverdriveStats.MANEUVERABILITY_BONUS, 0.001f);
+    }
+
+    @Test
+    public void testBurstJetStats_ShipAndFighterTunedValues() {
+        magellan_BurstJetStats script = new magellan_BurstJetStats();
+
+        // Standard ship
+        ShipAPI ship = mock(ShipAPI.class);
+        when(ship.isFighter()).thenReturn(false);
+        when(ship.getId()).thenReturn("ship_1");
+        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+        MutableStat maxSpeed = mock(MutableStat.class);
+        MutableStat accel = mock(MutableStat.class);
+        MutableStat decel = mock(MutableStat.class);
+        MutableStat turnAccel = mock(MutableStat.class);
+        MutableStat maxTurn = mock(MutableStat.class);
+
+        when(stats.getEntity()).thenReturn(ship);
+        when(stats.getMaxSpeed()).thenReturn(maxSpeed);
+        when(stats.getAcceleration()).thenReturn(accel);
+        when(stats.getDeceleration()).thenReturn(decel);
+        when(stats.getTurnAcceleration()).thenReturn(turnAccel);
+        when(stats.getMaxTurnRate()).thenReturn(maxTurn);
+        when(engineMock.getCustomData()).thenReturn(new java.util.HashMap<>());
+
+        script.apply(stats, "burst", ShipSystemStatsScript.State.ACTIVE, 1.0f);
+        verify(maxSpeed).modifyFlat("burst", 140.0f);
+        verify(maxSpeed).modifyPercent("burst", 15.0f);
+        verify(accel).modifyFlat("burst", 150.0f);
+        verify(decel).modifyFlat("burst", 100.0f);
+        verify(maxTurn).modifyFlat("burst", 40.0f);
+        verify(maxTurn).modifyPercent("burst", 100.0f);
+
+        // Fighter
+        ShipAPI fighter = mock(ShipAPI.class);
+        when(fighter.isFighter()).thenReturn(true);
+        when(fighter.getId()).thenReturn("ftr_1");
+        MutableShipStatsAPI fStats = mock(MutableShipStatsAPI.class);
+        MutableStat fMaxSpeed = mock(MutableStat.class);
+        when(fStats.getEntity()).thenReturn(fighter);
+        when(fStats.getMaxSpeed()).thenReturn(fMaxSpeed);
+        when(fStats.getAcceleration()).thenReturn(mock(MutableStat.class));
+        when(fStats.getDeceleration()).thenReturn(mock(MutableStat.class));
+        when(fStats.getTurnAcceleration()).thenReturn(mock(MutableStat.class));
+        when(fStats.getMaxTurnRate()).thenReturn(mock(MutableStat.class));
+
+        script.apply(fStats, "burst_ftr", ShipSystemStatsScript.State.ACTIVE, 1.0f);
+        verify(fMaxSpeed).modifyFlat("burst_ftr", 120.0f);
+        verify(fMaxSpeed).modifyPercent("burst_ftr", 15.0f);
+    }
+
+    @Test
+    public void testRapidDeploymentStats_ScalesStatusDataByEffectLevel() {
+        magellan_RapidDeploymentStats script = new magellan_RapidDeploymentStats();
+        ShipSystemStatsScript.StatusData full = script.getStatusData(0, ShipSystemStatsScript.State.ACTIVE, 1.0f);
+        ShipSystemStatsScript.StatusData half = script.getStatusData(0, ShipSystemStatsScript.State.IN, 0.5f);
+        ShipSystemStatsScript.StatusData zero = script.getStatusData(0, ShipSystemStatsScript.State.IDLE, 0.0f);
+
+        assertNotNull(full);
+        assertNotNull(half);
+        assertNotNull(zero);
+        assertTrue(full.text.contains("75%"));
+        assertTrue(half.text.contains("38%"));
+        assertTrue(zero.text.contains("0%"));
+    }
+
+    @Test
+    public void testDroneMissileScript_ClampsJitterFractionAboveOne() {
+        ShipAPI drone = mock(ShipAPI.class);
+        MissileAPI missile = mock(MissileAPI.class);
+        ShipEngineControllerAPI engineController = mock(ShipEngineControllerAPI.class);
+
+        when(drone.getLocation()).thenReturn(new Vector2f(0f, 0f));
+        when(drone.getVelocity()).thenReturn(new Vector2f(0f, 0f));
+        when(drone.getEngineController()).thenReturn(engineController);
+        when(drone.isHulk()).thenReturn(false);
+        when(drone.getHitpoints()).thenReturn(100f);
+
+        when(missile.getLocation()).thenReturn(new Vector2f(10000f, 0f));
+        when(missile.getStart()).thenReturn(new Vector2f(0f, 0f));
+        when(missile.getVelocity()).thenReturn(new Vector2f(100f, 0f));
+        when(missile.getMaxRange()).thenReturn(100f); // dist / maxRange = 100.0 (> 1.0, would previously throw Color alpha > 255)
+        when(missile.getFlightTime()).thenReturn(50f);
+        when(missile.getMaxFlightTime()).thenReturn(1f);
+        when(missile.getHitpoints()).thenReturn(100f);
+        when(missile.isFizzling()).thenReturn(false);
+        when(missile.didDamage()).thenReturn(false);
+
+        DroneStrikeLevellerStats.DroneMissileScript levScript = new DroneStrikeLevellerStats.DroneMissileScript(drone, missile);
+        assertDoesNotThrow(() -> levScript.advance(0.1f));
+
+        magellan_MissileDroneStats.DroneMissileScript mslScript = new magellan_MissileDroneStats.DroneMissileScript(drone, missile);
+        assertDoesNotThrow(() -> mslScript.advance(0.1f));
+    }
+}

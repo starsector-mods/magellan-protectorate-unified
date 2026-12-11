@@ -93,7 +93,8 @@ public class magellan_TargetingBeamEffectTest {
 
         assertSame(target, magellan_TargetingBeamEffect.getPaintedTarget(source));
         assertTrue(magellan_TargetingBeamEffect.isSourceBuffActive(source));
-        verify(damageMult, atLeastOnce()).modifyPercent(eq(magellan_TargetingBeamEffect.BUFF_ID), eq(5.0f));
+        verify(damageMult, never()).modifyPercent(anyString(), anyFloat());
+        verify(fluxMod, atLeastOnce()).modifyPercent(eq(magellan_TargetingBeamEffect.BUFF_ID), eq(-5.0f));
         verify(debuffStat, atLeastOnce()).modifyPercent(eq(magellan_TargetingBeamEffect.DEBUFF_ID), eq(5.0f));
     }
 
@@ -122,7 +123,69 @@ public class magellan_TargetingBeamEffectTest {
         effect.advance(0.3f, engineMock, weapon);
 
         assertFalse(magellan_TargetingBeamEffect.isSourceBuffActive(source));
-        verify(damageMult, atLeastOnce()).unmodify(eq(magellan_TargetingBeamEffect.BUFF_ID));
+        verify(damageMult, never()).unmodify(anyString());
         verify(fluxMod, atLeastOnce()).unmodify(eq(magellan_TargetingBeamEffect.BUFF_ID));
+    }
+
+    @Test
+    public void testAdvanceWeapon_MultipleLasersSameFrame_OnlyDecrementsOnce() {
+        magellan_TargetingBeamEffect effect1 = new magellan_TargetingBeamEffect();
+        magellan_TargetingBeamEffect effect2 = new magellan_TargetingBeamEffect();
+        BeamAPI beam = mock(BeamAPI.class);
+        WeaponAPI weapon1 = mock(WeaponAPI.class);
+        WeaponAPI weapon2 = mock(WeaponAPI.class);
+        ShipAPI source = mock(ShipAPI.class);
+        ShipAPI target = mock(ShipAPI.class);
+        MutableShipStatsAPI sourceStats = mock(MutableShipStatsAPI.class);
+        MutableShipStatsAPI targetStats = mock(MutableShipStatsAPI.class);
+        StatBonus fluxMod = mock(StatBonus.class);
+        MutableStat debuffStat = mock(MutableStat.class);
+
+        when(source.getOwner()).thenReturn(0);
+        when(source.isAlive()).thenReturn(true);
+        when(source.getMutableStats()).thenReturn(sourceStats);
+        when(source.getCustomData()).thenReturn(new java.util.HashMap<>());
+
+        when(target.getOwner()).thenReturn(1);
+        when(target.isAlive()).thenReturn(true);
+        when(target.getMutableStats()).thenReturn(targetStats);
+        when(target.getVelocity()).thenReturn(new org.lwjgl.util.vector.Vector2f(0, 0));
+        when(target.getCollisionRadius()).thenReturn(50f);
+
+        when(sourceStats.getEnergyWeaponFluxCostMod()).thenReturn(fluxMod);
+        when(sourceStats.getBallisticWeaponFluxCostMod()).thenReturn(fluxMod);
+        when(sourceStats.getMissileWeaponFluxCostMod()).thenReturn(fluxMod);
+
+        when(targetStats.getHullDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getArmorDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getShieldDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getEmpDamageTakenMult()).thenReturn(debuffStat);
+
+        when(weapon1.getShip()).thenReturn(source);
+        when(weapon2.getShip()).thenReturn(source);
+        when(beam.getSource()).thenReturn(source);
+        when(beam.getDamageTarget()).thenReturn(target);
+        when(beam.getBrightness()).thenReturn(1.0f);
+        when(beam.getTo()).thenReturn(new org.lwjgl.util.vector.Vector2f(100, 100));
+
+        // Paint target (sets duration to 0.25s)
+        when(engineMock.getTotalElapsedTime(false)).thenReturn(1.0f);
+        effect1.advance(0.1f, engineMock, beam);
+        assertTrue(magellan_TargetingBeamEffect.isSourceBuffActive(source));
+        assertSame(target, magellan_TargetingBeamEffect.getPaintedTarget(source));
+
+        // Two targeting lasers advance on the same frame (0.15s each -> would expire if decremented twice)
+        effect1.advance(0.15f, engineMock, weapon1);
+        effect2.advance(0.15f, engineMock, weapon2);
+
+        assertTrue(magellan_TargetingBeamEffect.isSourceBuffActive(source));
+        assertSame(target, magellan_TargetingBeamEffect.getPaintedTarget(source));
+
+        // Next frame finishes remaining 0.10s duration
+        when(engineMock.getTotalElapsedTime(false)).thenReturn(1.15f);
+        effect1.advance(0.15f, engineMock, weapon1);
+
+        assertFalse(magellan_TargetingBeamEffect.isSourceBuffActive(source));
+        assertNull(magellan_TargetingBeamEffect.getPaintedTarget(source));
     }
 }

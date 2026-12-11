@@ -27,16 +27,22 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
     float minArcRange = 50f;
 
     public void onExplosion(DamagingProjectileAPI explosion, DamagingProjectileAPI projectile) {
-        List<CombatEntityAPI> validTargets = new ArrayList<CombatEntityAPI>();
+        if (projectile == null) return;
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null) return;
         Vector2f from = projectile.getLocation();
+        if (from == null) return;
+        String specId = projectile.getProjectileSpecId();
+        if (specId == null) return;
+
+        List<CombatEntityAPI> validTargets = new ArrayList<CombatEntityAPI>();
 
         int owner = projectile.getOwner();
 
         final Color CORE_COLOR = new Color (167,167,255,255);
         final Color FRINGE_COLOR = new Color (95,141,238,255);
 
-        if (projectile.getProjectileSpecId().contains("boss")) {
+        if (specId.contains("boss")) {
             arcNum = 2;
             MAX_ARC_RANGE = 250f;
             dam = 75f;
@@ -50,7 +56,8 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
             thickness = 15f;
         }
 
-        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(projectile.getLocation(), MAX_ARC_RANGE)) {
+        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(from, MAX_ARC_RANGE)) {
+            if (other == null) continue;
             if (!(other instanceof MissileAPI) && !(other instanceof ShipAPI)) continue;
             if (other.getOwner() == owner) continue;
 
@@ -86,8 +93,12 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
                 Vector2f arcTo = pickNoTargetDest(projectile, weapon, engine);
 
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(arcFrom, null, arcTo, null, thickness, FRINGE_COLOR, CORE_COLOR);
-                arc.setCoreWidthOverride(thickness * coreWidthMult);
-                Global.getSoundPlayer().playSound("realitydisruptor_emp_impact", 1f, 1f, arcTo, new Vector2f());
+                if (arc != null) {
+                    arc.setCoreWidthOverride(thickness * coreWidthMult);
+                }
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playSound("realitydisruptor_emp_impact", 1f, 1f, arcTo, new Vector2f());
+                }
             }
         }
     }

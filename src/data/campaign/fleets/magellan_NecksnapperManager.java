@@ -151,14 +151,14 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         }
 
         String factionId = "magellan_startigers";
-        float combatPoints = 150f;
+        float combatPoints = 120f;
         
         if (stage == 2) {
             factionId = "magellan_blackcollar";
-            combatPoints = 250f;
+            combatPoints = 180f;
         } else if (stage == 3) {
             factionId = "magellan_protectorate";
-            combatPoints = 400f;
+            combatPoints = 240f;
         }
         
         SectorEntityToken spawnSource = null;
@@ -192,7 +192,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         );
         params.officerLevelBonus = stage;
         params.officerNumberBonus = stage * 2;
-        params.averageSMods = stage == 3 ? 2 : (stage == 2 ? 1 : 0);
+        params.averageSMods = stage == 3 ? 1 : 0;
         
         CampaignFleetAPI hunter = FleetFactoryV3.createFleet(params);
         if (hunter == null) return;
@@ -205,12 +205,13 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         hunter.getMemoryWithoutUpdate().set(MemFlags.FLEET_IGNORES_OTHER_FLEETS, true);
         hunter.getMemoryWithoutUpdate().set("$magellan_necksnapper_fleet", true);
         
-        // Mixed fleets logic
+        // Mixed fleets logic (Stage 2: 180 + 70 = 250 FP; Stage 3: 240 + 80 + 80 = 400 FP)
         if (stage >= 2) {
-            FleetParamsV3 tigerParams = new FleetParamsV3(null, null, "magellan_startigers", 1.2f, FleetTypes.PATROL_MEDIUM, combatPoints * 0.4f, 0f, 0f, 0f, 0f, 0f, 0f);
+            float tigerPoints = (stage == 3) ? 80f : 70f;
+            FleetParamsV3 tigerParams = new FleetParamsV3(null, null, "magellan_startigers", 1.1f, FleetTypes.PATROL_MEDIUM, tigerPoints, 0f, 0f, 0f, 0f, 0f, 0f);
             tigerParams.officerLevelBonus = stage;
             tigerParams.officerNumberBonus = stage;
-            tigerParams.averageSMods = stage == 3 ? 2 : 1;
+            tigerParams.averageSMods = stage == 3 ? 1 : 0;
             CampaignFleetAPI tigers = FleetFactoryV3.createFleet(tigerParams);
             if (tigers != null) {
                 for (FleetMemberAPI member : tigers.getFleetData().getMembersListCopy()) {
@@ -220,10 +221,10 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         }
         
         if (stage == 3) {
-            FleetParamsV3 collarParams = new FleetParamsV3(null, null, "magellan_blackcollar", 1.2f, FleetTypes.TASK_FORCE, combatPoints * 0.4f, 0f, 0f, 0f, 0f, 0f, 0f);
+            FleetParamsV3 collarParams = new FleetParamsV3(null, null, "magellan_blackcollar", 1.1f, FleetTypes.TASK_FORCE, 80f, 0f, 0f, 0f, 0f, 0f, 0f);
             collarParams.officerLevelBonus = stage;
             collarParams.officerNumberBonus = stage;
-            collarParams.averageSMods = 2;
+            collarParams.averageSMods = 1;
             CampaignFleetAPI collars = FleetFactoryV3.createFleet(collarParams);
             if (collars != null) {
                 for (FleetMemberAPI member : collars.getFleetData().getMembersListCopy()) {
@@ -341,7 +342,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
 
         switch (stage) {
             case 3:
-                cargo.getCredits().add(150000f);
+                cargo.getCredits().add(200000f);
                 cargo.addWeapons("magellan_electrolance_med", 2);
                 cargo.addWeapons("magellan_solenoidbattery", 1);
                 cargo.addFighters("magellan_mech_wing", 1);
@@ -356,7 +357,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                 }
                 break;
             case 2:
-                cargo.getCredits().add(75000f);
+                cargo.getCredits().add(100000f);
                 cargo.addWeapons("magellan_quenchgun", 2);
                 cargo.addWeapons("magellan_bonecracker", 1);
                 cargo.addFighters("magellan_corvette_blackcollar_wing", 1);
@@ -370,7 +371,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                 break;
             case 1:
             default:
-                cargo.getCredits().add(35000f);
+                cargo.getCredits().add(50000f);
                 cargo.addWeapons("magellan_medgatling", 2);
                 cargo.addFighters("magellan_corvette_startiger_wing", 1);
                 cargo.addCommodity(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES, 60f);

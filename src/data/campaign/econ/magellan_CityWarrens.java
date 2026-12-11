@@ -13,8 +13,8 @@ import java.util.Arrays;
 public class magellan_CityWarrens
 extends BaseMarketConditionPlugin {
     private static String[] magellanFactions = new String[]{"magellan_protectorate", "magellan_leveller"};
-    public static float DEFENSE_BONUS_MAGELLAN = 4.0f;
-    public static float DEFENSE_BONUS_OTHER = 2.0f;
+    public static float DEFENSE_BONUS_MAGELLAN = 1.5f;
+    public static float DEFENSE_BONUS_OTHER = 1.25f;
 
     private String getString(String key) {
         return Global.getSettings().getString("_Strings", "magellan_" + key);

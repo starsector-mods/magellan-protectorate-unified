@@ -63,8 +63,11 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 
 			
 			float dist = Misc.getDistance(missile.getLocation(), missile.getStart());
-			float jitterFraction = dist / missile.getMaxRange();
-			jitterFraction = Math.max(jitterFraction, missile.getFlightTime() / missile.getMaxFlightTime());
+			float jitterFraction = missile.getMaxRange() > 0f ? dist / missile.getMaxRange() : 0f;
+			if (missile.getMaxFlightTime() > 0f) {
+				jitterFraction = Math.max(jitterFraction, missile.getFlightTime() / missile.getMaxFlightTime());
+			}
+			jitterFraction = Math.max(0f, Math.min(1f, jitterFraction));
 			
 			missile.setSpriteAlphaOverride(0f);
 			float jitterMax = 1f + 10f * jitterFraction;
@@ -188,7 +191,9 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 				float base = missile.getMaxRange();
 				float max = getMaxRange(ship);
 				missile.setMaxRange(max);
-				missile.setMaxFlightTime(missile.getMaxFlightTime() * max/base);
+				if (base > 0f) {
+					missile.setMaxFlightTime(missile.getMaxFlightTime() * max / base);
+				}
 				
 				drone.getWing().removeMember(drone);
 				drone.setWing(null);
@@ -238,7 +243,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 		 */
 		
 		if (!player) {
-			Object test = ship.getAIFlags().getCustom(AIFlags.MANEUVER_TARGET);
+			Object test = ship.getAIFlags() != null ? ship.getAIFlags().getCustom(AIFlags.MANEUVER_TARGET) : null;
 			if (test instanceof ShipAPI) {
 				target = (ShipAPI) test;
 				float dist = Misc.getDistance(ship.getLocation(), target.getLocation());

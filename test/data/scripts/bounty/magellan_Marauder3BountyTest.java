@@ -129,6 +129,7 @@ public class magellan_Marauder3BountyTest {
         when(playerFleetMock.getFleetData()).thenReturn(fleetDataMock);
         when(fleetDataMock.getMembersListCopy()).thenReturn(java.util.Collections.emptyList());
         when(cargoMock.getCredits()).thenReturn(creditsMock);
+        when(cargoMock.getFreeCrewSpace()).thenReturn(500);
         when(sectorMock.getCampaignUI()).thenReturn(uiMock);
         when(sectorMock.getIntelManager()).thenReturn(intelMock);
         when(settingsMock.getHullSpec(anyString())).thenReturn(hullSpecMock);
@@ -155,7 +156,7 @@ public class magellan_Marauder3BountyTest {
             bounty.reportFleetDespawnedToListener(targetFleetMock, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE, battleMock);
 
             verify(memoryMock).set("$magellan_marauder3_done", true);
-            verify(cargoMock).addCrew(1500);
+            verify(cargoMock).addCrew(200);
             verify(fleetDataMock).addFleetMember(kaplanMock);
             verify(personMock).setFaction(com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER);
             verify(personMock).setPortraitSprite("tai_corlan_portrait");

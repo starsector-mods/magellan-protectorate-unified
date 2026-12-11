@@ -27,7 +27,7 @@ public class magellan_RadFlamerOnHit
 extends BaseCombatLayeredRenderingPlugin
 implements OnHitEffectPlugin {
     public static int NUM_TICKS = 11;
-    public static float TOTAL_DAMAGE = 50.0f;
+    public static float TOTAL_DAMAGE = 100.0f;
     protected float totalDamage = TOTAL_DAMAGE;
     protected List<ParticleData> particles = new ArrayList<ParticleData>();
     protected DamagingProjectileAPI proj;
@@ -49,7 +49,7 @@ implements OnHitEffectPlugin {
             return;
         }
         boolean isFlamer = projectile.getProjectileSpecId() != null && projectile.getProjectileSpecId().contains("flamer");
-        if (isFlamer && (float)Math.random() > 0.15f) {
+        if (isFlamer && (float)Math.random() > 0.35f) {
             return;
         }
         Vector2f offset = Vector2f.sub(point, target.getLocation(), new Vector2f());

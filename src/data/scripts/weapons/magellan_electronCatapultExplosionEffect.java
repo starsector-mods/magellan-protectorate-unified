@@ -25,16 +25,22 @@ public class magellan_electronCatapultExplosionEffect implements ProximityExplos
     float minArcRange = 40f;
 
     public void onExplosion(DamagingProjectileAPI explosion, DamagingProjectileAPI projectile) {
-        List<CombatEntityAPI> validTargets = new ArrayList<CombatEntityAPI>();
+        if (projectile == null) return;
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null) return;
         Vector2f from = projectile.getLocation();
+        if (from == null) return;
+        String specId = projectile.getProjectileSpecId();
+        if (specId == null || projectile.getProjectileSpec() == null) return;
+
+        List<CombatEntityAPI> validTargets = new ArrayList<CombatEntityAPI>();
 
         int owner = projectile.getOwner();
 
         final Color CORE_COLOR = projectile.getProjectileSpec().getCoreColor();
         final Color FRINGE_COLOR = projectile.getProjectileSpec().getFringeColor();
 
-        if (projectile.getProjectileSpecId().contains("boss")) {
+        if (specId.contains("boss")) {
             MAX_ARC_RANGE = 250f;
             dam = 75f;
             emp = 50f;
@@ -46,7 +52,8 @@ public class magellan_electronCatapultExplosionEffect implements ProximityExplos
             thickness = 15f;
         }
 
-        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(projectile.getLocation(), MAX_ARC_RANGE)) {
+        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(from, MAX_ARC_RANGE)) {
+            if (other == null) continue;
             if (!(other instanceof MissileAPI) && !(other instanceof ShipAPI)) continue;
             if (other.getOwner() == owner) continue;
 
@@ -81,8 +88,12 @@ public class magellan_electronCatapultExplosionEffect implements ProximityExplos
                 Vector2f to = pickNoTargetDest(projectile, weapon, engine);
 
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(from, null, to, null, thickness, FRINGE_COLOR, CORE_COLOR);
-                arc.setCoreWidthOverride(thickness * coreWidthMult);
-                Global.getSoundPlayer().playSound("realitydisruptor_emp_impact", 1f, 1f, to, new Vector2f());
+                if (arc != null) {
+                    arc.setCoreWidthOverride(thickness * coreWidthMult);
+                }
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playSound("realitydisruptor_emp_impact", 1f, 1f, to, new Vector2f());
+                }
             }
         }
     }

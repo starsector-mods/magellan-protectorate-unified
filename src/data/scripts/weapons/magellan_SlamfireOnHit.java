@@ -45,7 +45,7 @@ implements OnHitEffectPlugin {
             smoke_count = 3;
             smoke_radius = 60.0f;
             fx_dur = 2.0f;
-            extra_armor_damage = 0.25f * projdamage;
+            extra_armor_damage = 0.11f * projdamage;
             projectile_sfx = SFX_MED;
         } else if (projectileSpecId.equals("magellan_cruisemissile")) {
             nebula_size = 20.0f * (0.75f + (float)Math.random() * 0.5f);
@@ -112,6 +112,9 @@ implements OnHitEffectPlugin {
             return;
         }
         ArmorGridAPI grid = target.getArmorGrid();
+        if (grid == null) {
+            return;
+        }
         int[] cell = grid.getCellAtLocation(point);
         if (cell == null) {
             return;

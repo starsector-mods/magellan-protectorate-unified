@@ -39,18 +39,21 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     private static final Map<HullSize, Integer> SPARKS_ON_OVERLOAD = new HashMap<>();
 
     static {
+        EXTEND_TIME.put(HullSize.DEFAULT, 0.1f);
         EXTEND_TIME.put(HullSize.FIGHTER, 0.75f);
         EXTEND_TIME.put(HullSize.FRIGATE, 0.1f);
         EXTEND_TIME.put(HullSize.DESTROYER, 0.125f);
         EXTEND_TIME.put(HullSize.CRUISER, 0.15f);
         EXTEND_TIME.put(HullSize.CAPITAL_SHIP, 0.175f);
 
+        BASE_SPARK_CHANCE_PER_TICK.put(HullSize.DEFAULT, TICK_TIME * 3f);
         BASE_SPARK_CHANCE_PER_TICK.put(HullSize.FIGHTER, TICK_TIME * 2.5f);
         BASE_SPARK_CHANCE_PER_TICK.put(HullSize.FRIGATE, TICK_TIME * 3f);
         BASE_SPARK_CHANCE_PER_TICK.put(HullSize.DESTROYER, TICK_TIME * 3.5f);
         BASE_SPARK_CHANCE_PER_TICK.put(HullSize.CRUISER, TICK_TIME * 4f);
         BASE_SPARK_CHANCE_PER_TICK.put(HullSize.CAPITAL_SHIP, TICK_TIME * 4.5f);
 
+        SPARKS_ON_OVERLOAD.put(HullSize.DEFAULT, 4);
         SPARKS_ON_OVERLOAD.put(HullSize.FIGHTER, 2);
         SPARKS_ON_OVERLOAD.put(HullSize.FRIGATE, 4);
         SPARKS_ON_OVERLOAD.put(HullSize.DESTROYER, 6);
@@ -78,29 +81,31 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     /**
      * system effects
      */
-    public static final float PASSIVE_RANGE_BONUS = 40f;
-    public static final float ACTIVE_RANGE_BONUS = 60f;
+    public static final float PASSIVE_RANGE_BONUS = 10f;
+    public static final float BOSS_PASSIVE_RANGE_BONUS = 15f;
+    public static final float ACTIVE_RANGE_BONUS = 25f;
+    public static final float BOSS_ACTIVE_RANGE_BONUS = 35f;
     public static final float PD_MINUS = 40f;
 
-    public static final float PROJ_SPEED_BONUS = 25f;
+    public static final float PROJ_SPEED_BONUS = 20f;
     public static final float TURN_BONUS = 75f;
-    public static final float ENERGY_DMG_BONUS = 20f;
-    public static final float BALLISTIC_ROF = 25f;
+    public static final float ENERGY_DMG_BONUS = 15f;
+    public static final float BALLISTIC_ROF = 15f;
 
-    public static final float SPEED_MALUS = -50;
-    public static final float SPEED_BONUS = 500;
-    public static final float BOSS_SPEED_MALUS = -25;
-    public static final float BOSS_SPEED_BONUS = 300;
+    public static final float SPEED_MALUS = -50f;
+    public static final float SPEED_BONUS = 40f;
+    public static final float BOSS_SPEED_MALUS = -25f;
+    public static final float BOSS_SPEED_BONUS = 40f;
 
     public static final float MANEUVERABILITY_MALUS = -50f;
-    public static final float MANEUVERABILITY_BONUS = 900f;
+    public static final float MANEUVERABILITY_BONUS = 60f;
     public static final float BOSS_MANEUVERABILITY_MALUS = -25f;
-    public static final float BOSS_MANEUVERABILITY_BONUS = 1000f;
+    public static final float BOSS_MANEUVERABILITY_BONUS = 60f;
 
-    public static final float PASSIVE_TIME_ACCELERATION = 10f;
-    public static final float ACTIVE_TIME_ACCELERATION = 200f;
-    public static final float BOSS_PASSIVE_TIME_ACCELERATION = 20f;
-    public static final float BOSS_ACTIVE_TIME_ACCELERATION = 250f;
+    public static final float PASSIVE_TIME_ACCELERATION = 5f;
+    public static final float ACTIVE_TIME_ACCELERATION = 50f;
+    public static final float BOSS_PASSIVE_TIME_ACCELERATION = 10f;
+    public static final float BOSS_ACTIVE_TIME_ACCELERATION = 75f;
 
     private static final Color OVERLOAD_COLOR_TEXT = new Color(225, 50, 50, 155);
 
@@ -142,7 +147,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
      * this hullmod should, under normal circumstances, never be available to the player
      */
     public static boolean isBoss(ShipAPI ship) {
-        return ship != null && ship.getVariant().hasHullMod("magellan_ancientWrath");
+        return ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod("magellan_ancientWrath");
     }
 
     @Override
@@ -206,7 +211,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             effectOverlevel = 1f / shenUtils.lerp(1f / maxOverlevel, 1f, Math.max(0f, odData.gauge) / overGaugeLevel);
         }
         float effectOverlevelSquared = effectOverlevel * effectOverlevel;
-        float redline = (effectOverlevel - 1f) * 0.5f;
+        float redline = Math.min(1f, Math.max(0f, (effectOverlevel - 1f) * 0.5f));
 
         if (!ship.getFluxTracker().isOverloaded()) {
             shutdown = false;
@@ -229,22 +234,18 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         /*
          * dynamic effects
          * range bonus
-         * this is a little snappy on activation and deactivation, but I think it'll do fine
          */
-        float RANGE_MULT = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
-        if ((state == State.IN) || (state == State.ACTIVE)) {
-            RANGE_MULT = PASSIVE_RANGE_BONUS + (ACTIVE_RANGE_BONUS * effectLevel);
-        }
-        if ((state == State.OUT) || (state == State.IDLE) || (state == State.COOLDOWN)) {
-            RANGE_MULT = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
-        }
+        float passiveRange = isBoss(ship) ? BOSS_PASSIVE_RANGE_BONUS : PASSIVE_RANGE_BONUS;
+        float activeRange = isBoss(ship) ? BOSS_ACTIVE_RANGE_BONUS : ACTIVE_RANGE_BONUS;
+        float passiveCur = passiveRange * (0.5f + (tempGauge * 0.5f));
+        float RANGE_MULT = shenUtils.lerp(passiveCur, activeRange, effectLevel);
 
         stats.getBallisticWeaponRangeBonus().modifyPercent(modId, RANGE_MULT);
         stats.getEnergyWeaponRangeBonus().modifyPercent(modId, RANGE_MULT);
 
         // projectile speed
-        stats.getBallisticProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
-        stats.getEnergyProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectOverlevel * effectLevel);
+        stats.getBallisticProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectLevel);
+        stats.getEnergyProjectileSpeedMult().modifyPercent(modId, PROJ_SPEED_BONUS * effectLevel);
 
         // weapon turn speed
         stats.getWeaponTurnRateBonus().modifyFlat(modId, TURN_BONUS * (redline * effectLevel));
@@ -290,7 +291,10 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             totalPeakTimeLoss += (CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
             stats.getCRLossPerSecondPercent().modifyMult(modId, shenUtils.lerp(1f, CR_LOSS_MULT, effectOverlevel * effectLevel));
         }
-        stats.getPeakCRDuration().modifyFlat(modId, -totalPeakTimeLoss / ship.getMutableStats().getPeakCRDuration().getMult());
+        float peakMult = ship.getMutableStats().getPeakCRDuration().getMult();
+        if (peakMult > 0f) {
+            stats.getPeakCRDuration().modifyFlat(modId, -totalPeakTimeLoss / peakMult);
+        }
 
         /*
          * sounds
@@ -364,7 +368,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     }
                 }
 
-                for (int i = 0; i < SPARKS_ON_OVERLOAD.get(ship.getHullSize()); i++) {
+                Integer overloadSparks = SPARKS_ON_OVERLOAD.get(ship.getHullSize());
+                int sparkCount = overloadSparks != null ? overloadSparks : SPARKS_ON_OVERLOAD.get(HullSize.DEFAULT);
+                for (int i = 0; i < sparkCount; i++) {
                     Vector2f targetPoint = MathUtils.getRandomPointInCircle(ship.getLocation(), (shipRadius * 0.75f + 15f) * effectOverlevel * sparkIntensity);
                     Vector2f anchorPoint = MathUtils.getRandomPointInCircle(ship.getLocation(), shipRadius);
                     AnchoredEntity anchor = new AnchoredEntity(ship, anchorPoint);
@@ -524,7 +530,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             }
 
             // sparks on system activation
-            if (Math.random() < (BASE_SPARK_CHANCE_PER_TICK.get(ship.getHullSize())) * effectLevelSquared * effectOverlevelSquared * sparkIntensity) {
+            Float sparkChance = BASE_SPARK_CHANCE_PER_TICK.get(ship.getHullSize());
+            float baseSparkChance = sparkChance != null ? sparkChance : BASE_SPARK_CHANCE_PER_TICK.get(HullSize.DEFAULT);
+            if (Math.random() < baseSparkChance * effectLevelSquared * effectOverlevelSquared * sparkIntensity) {
                 float targetAngle = (float) Math.random() * 360f;
                 Vector2f targetPointPre = MathUtils.getPointOnCircumference(ship.getLocation(), shipRadius * 2f, targetAngle);
                 Vector2f anchorPoint = CollisionUtils.getCollisionPoint(targetPointPre, ship.getLocation(), ship);
@@ -645,12 +653,11 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         if ((tempGauge < overGaugeLevel)) {
             effectOverlevel = 1f / shenUtils.lerp(1f / maxOverlevel, 1f, Math.max(0f, tempGauge) / overGaugeLevel);
         }
-        float redline = (effectOverlevel - 1f) * 0.5f;
+        float redline = Math.min(1f, Math.max(0f, (effectOverlevel - 1f) * 0.5f));
         float effectOverlevelSquared = effectOverlevel * effectOverlevel;
         float maneuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS, MANEUVERABILITY_BONUS, (redline * effectLevel));
         float combatReadinessMult = (shenUtils.lerp(1f, CR_LOSS_MULT, effectLevel * effectOverlevel) - 1f) * 100f;
-        float passiveRangeMult = (PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f))) + (ACTIVE_RANGE_BONUS * effectLevel);
-        float activeRangeMult = PASSIVE_RANGE_BONUS + (ACTIVE_RANGE_BONUS * effectLevel);
+        float rangeMult = shenUtils.lerp(PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f)), ACTIVE_RANGE_BONUS, effectLevel);
 
         // maneuverability
         if (index == 0) {
@@ -673,12 +680,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
         // range increase
         if (index == 2) {
-            if ((state == State.OUT) || (state == State.IDLE) || (state == State.COOLDOWN)) {
-                return new StatusData("range increase" + " +" + Math.round(passiveRangeMult) + "%", false);
-            }
-            else {
-                return new StatusData("range increase" + " +" + Math.round(activeRangeMult) + "%", false);
-            }
+            return new StatusData("range increase" + " +" + Math.round(rangeMult) + "%", false);
         }
 
         // time acceleration

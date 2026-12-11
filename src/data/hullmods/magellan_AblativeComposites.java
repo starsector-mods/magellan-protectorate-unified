@@ -16,7 +16,8 @@ import java.util.Map;
 public class magellan_AblativeComposites extends BaseHullMod {
     private static Map<ShipAPI.HullSize, Float> damage = new HashMap<>();
     private static final float DAMAGE_TAKEN_MULT = 0.85f;
-    public static final float MAX_ARMOR_REDUCTION_PENALTY = -0.15f; // Caps max armor damage reduction at 70% (down from default 85%)
+    public static final float EFFECTIVE_ARMOR_MULT = 0.25f; // Effective armor for DR calculation = 25% (-75%) of nominal armor
+    public static final float MAX_ARMOR_REDUCTION_PENALTY = -0.10f; // Caps max armor damage reduction at 75% (down from default 85%)
     private static final float SMOD_ARMOR_MULT = 1.1f;
     private static final float SMOD_EMP_TAKEN = 0.7f;
 
@@ -47,6 +48,9 @@ public class magellan_AblativeComposites extends BaseHullMod {
     }
 
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
+        if (stats.getEffectiveArmorBonus() != null) {
+            stats.getEffectiveArmorBonus().modifyMult(id, EFFECTIVE_ARMOR_MULT);
+        }
         stats.getMaxArmorDamageReduction().modifyFlat(id, MAX_ARMOR_REDUCTION_PENALTY);
         Float dmgMult = damage.get(hullSize);
         if (dmgMult != null && dmgMult < 1.0f) {
@@ -71,9 +75,12 @@ public class magellan_AblativeComposites extends BaseHullMod {
         Color mag = magellan_hullmodUtils.getMagellanHLColor();
         Color magbg = magellan_hullmodUtils.getMagellanBGColor();
         tooltip.addSectionHeading(this.getString("Effects"), mag, magbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- " + this.getString("ArmorDesc1"), 10.0f, h, new String[]{"15%", "70%"});
+        tooltip.addPara("- Effective armor for damage reduction calculations is reduced to %s (%s).", 10.0f, h, new String[]{"25%", "-75%"});
+        tooltip.addPara("- " + this.getString("ArmorDesc1"), 2.0f, h, new String[]{"10%", "75%"});
         if (ship == null || ship.getVariant() == null || !ship.getVariant().hasHullMod("magellan_herdmod")) {
             tooltip.addPara("- " + this.getString("ArmorDesc2"), 2.0f, h, new String[]{"15%", "20%", "25%"});
+        } else {
+            tooltip.addPara("- Weapon damage taken is reduced by %s/%s/%s, by hull size.", 2.0f, h, new String[]{"15%", "20%", "25%"});
         }
         tooltip.addPara("- " + this.getString("ArmorDesc3"), 2.0f, h, new String[]{"15%"});
     }

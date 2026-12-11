@@ -208,15 +208,15 @@
 			"magellan_trajectory_analyzer"
 		]
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships": 4,
 		"carriers": 2,
 		"phaseShips": 1,
-    "officerQuality": 3,
-    "shipQuality": 4,
-    "numShips": 4,
-    "shipSize": 4,
-    "aggression": 1,
+		"officerQuality": 3,
+		"shipQuality": 3,
+		"numShips": 3,
+		"shipSize": 2,
+		"aggression": 1,
     "combatFreighterProbability": 0.25,
     "combatFreighterCombatUseFraction": 0.5,
     "combatFreighterCombatUseFractionWhenPriority": 1,

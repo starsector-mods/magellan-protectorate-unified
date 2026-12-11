@@ -118,12 +118,12 @@
 			"surveying_equipment"
 		]
 	},
-	"doctrine":{
+	"factionDoctrine":{
 		"warships":5,
 		"carriers":0,
 		"phaseShips":0,
 
-		"officerQuality": 0,
+		"officerQuality": 2,
 		"shipQuality": 2,
 		"numShips": 3,
 

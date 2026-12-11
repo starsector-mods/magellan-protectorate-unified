@@ -58,7 +58,7 @@ public class magellan_NecksnapperManagerTest {
 
         magellan_NecksnapperManager.grantEscalationRewards(playerFleet, 3);
 
-        verify(creditsVal).add(150000f);
+        verify(creditsVal).add(200000f);
         verify(cargo).addWeapons(eq("magellan_electrolance_med"), eq(2));
         verify(cargo).addWeapons(eq("magellan_solenoidbattery"), eq(1));
         verify(cargo).addFighters(eq("magellan_mech_wing"), eq(1));
@@ -76,7 +76,7 @@ public class magellan_NecksnapperManagerTest {
 
         magellan_NecksnapperManager.grantEscalationRewards(playerFleet, 2);
 
-        verify(creditsVal).add(75000f);
+        verify(creditsVal).add(100000f);
         verify(cargo).addWeapons(eq("magellan_quenchgun"), eq(2));
         verify(cargo).addWeapons(eq("magellan_bonecracker"), eq(1));
         verify(cargo).addFighters(eq("magellan_corvette_blackcollar_wing"), eq(1));
@@ -93,7 +93,7 @@ public class magellan_NecksnapperManagerTest {
 
         magellan_NecksnapperManager.grantEscalationRewards(playerFleet, 1);
 
-        verify(creditsVal).add(35000f);
+        verify(creditsVal).add(50000f);
         verify(cargo).addWeapons(eq("magellan_medgatling"), eq(2));
         verify(cargo).addFighters(eq("magellan_corvette_startiger_wing"), eq(1));
     }
