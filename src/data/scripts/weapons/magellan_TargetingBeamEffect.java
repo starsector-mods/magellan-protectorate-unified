@@ -8,6 +8,7 @@ import java.awt.Color;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.fs.starfarer.api.input.InputEventAPI;
@@ -21,8 +22,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
 
     // Track actively painted targets and active target contact per source ship
     private static final String CLEANUP_PLUGIN_KEY = "magellan_targeting_beam_cleanup_plugin";
-    private static final Map<ShipAPI, ShipAPI> PAINTED_TARGETS = new WeakHashMap<>();
-    private static final Map<ShipAPI, Float> PAINTED_DURATIONS = new WeakHashMap<>();
+    private static final Map<ShipAPI, Map<ShipAPI, Float>> PAINTED_TARGETS = new WeakHashMap<>();
     private static final Map<ShipAPI, Float> SOURCE_BUFF_DURATIONS = new WeakHashMap<>();
     private static final Map<ShipAPI, Float> LAST_TICK_TIME = new WeakHashMap<>();
     private static final Map<ShipAPI, List<ShipAPI>> BUFFED_DRONES = new WeakHashMap<>();
@@ -33,7 +33,6 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
         CombatEngineAPI last = lastEngineRef != null ? lastEngineRef.get() : null;
         if (last != engine) {
             PAINTED_TARGETS.clear();
-            PAINTED_DURATIONS.clear();
             SOURCE_BUFF_DURATIONS.clear();
             LAST_TICK_TIME.clear();
             BUFFED_DRONES.clear();
@@ -44,11 +43,11 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     private static boolean isPaintedByAnyAliveSource(ShipAPI target) {
         if (target == null) return false;
         CombatEngineAPI eng = Global.getCombatEngine();
-        for (Map.Entry<ShipAPI, ShipAPI> entry : PAINTED_TARGETS.entrySet()) {
+        for (Map.Entry<ShipAPI, Map<ShipAPI, Float>> entry : PAINTED_TARGETS.entrySet()) {
             ShipAPI src = entry.getKey();
-            if (entry.getValue() == target && src != null && src.isAlive() && !src.isHulk()
+            if (entry.getValue().containsKey(target) && src != null && src.isAlive() && !src.isHulk()
                     && (eng == null || eng.isEntityInPlay(src))) {
-                Float d = PAINTED_DURATIONS.get(src);
+                Float d = entry.getValue().get(target);
                 if (d != null && d > 0f) {
                     return true;
                 }
@@ -78,12 +77,11 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
                     }
                 }
                 for (ShipAPI dead : deadSources) {
-                    PAINTED_DURATIONS.remove(dead);
                     SOURCE_BUFF_DURATIONS.remove(dead);
                     LAST_TICK_TIME.remove(dead);
-                    ShipAPI prevTarget = PAINTED_TARGETS.remove(dead);
-                    if (prevTarget != null && !isPaintedByAnyAliveSource(prevTarget)) {
-                        removeTargetDebuff(prevTarget);
+                    Map<ShipAPI, Float> targets = PAINTED_TARGETS.remove(dead);
+                    if (targets != null) for (ShipAPI target : targets.keySet()) {
+                        if (!isPaintedByAnyAliveSource(target)) removeTargetDebuff(target);
                     }
                     if (dead != null) {
                         removeSourceBuff(dead);
@@ -95,14 +93,12 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
 
     public static ShipAPI getPaintedTarget(ShipAPI source) {
         if (source == null) return null;
-        ShipAPI target = PAINTED_TARGETS.get(source);
-        if (target != null && target.isAlive()) {
-            Float dur = PAINTED_DURATIONS.get(source);
-            if (dur != null && dur > 0f) {
-                return target;
-            }
+        Map<ShipAPI, Float> targets = PAINTED_TARGETS.get(source);
+        ShipAPI result = null;
+        if (targets != null) for (Map.Entry<ShipAPI, Float> entry : targets.entrySet()) {
+            if (entry.getKey().isAlive() && entry.getValue() > 0f) result = entry.getKey();
         }
-        return null;
+        return result;
     }
 
     public static boolean isSourceBuffActive(ShipAPI source) {
@@ -130,18 +126,17 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
         }
 
         // Update painted duration timer
-        Float dur = PAINTED_DURATIONS.get(ship);
-        if (dur != null) {
-            dur -= amount;
-            if (dur <= 0f) {
-                PAINTED_DURATIONS.remove(ship);
-                ShipAPI prevTarget = PAINTED_TARGETS.remove(ship);
-                if (prevTarget != null && !isPaintedByAnyAliveSource(prevTarget)) {
-                    removeTargetDebuff(prevTarget);
-                }
-            } else {
-                PAINTED_DURATIONS.put(ship, dur);
+        Map<ShipAPI, Float> targets = PAINTED_TARGETS.get(ship);
+        if (targets != null) {
+            List<ShipAPI> expired = new ArrayList<>();
+            for (Map.Entry<ShipAPI, Float> entry : targets.entrySet()) {
+                float remaining = entry.getValue() - amount;
+                if (remaining <= 0f) expired.add(entry.getKey());
+                else entry.setValue(remaining);
             }
+            for (ShipAPI target : expired) targets.remove(target);
+            if (targets.isEmpty()) PAINTED_TARGETS.remove(ship);
+            for (ShipAPI target : expired) if (!isPaintedByAnyAliveSource(target)) removeTargetDebuff(target);
         }
 
         // Update source buff duration timer - only active while laser is in contact with enemy shield or hull
@@ -172,11 +167,9 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
             ShipAPI targetShip = (ShipAPI) targetEntity;
             if (targetShip.isAlive() && targetShip.getOwner() != source.getOwner()) {
                 ensureCleanupPlugin(engine);
-                ShipAPI prevTarget = PAINTED_TARGETS.put(source, targetShip);
-                if (prevTarget != null && prevTarget != targetShip && !isPaintedByAnyAliveSource(prevTarget)) {
-                    removeTargetDebuff(prevTarget);
-                }
-                PAINTED_DURATIONS.put(source, 0.25f);
+                Map<ShipAPI, Float> targets = PAINTED_TARGETS.computeIfAbsent(source, key -> new LinkedHashMap<>());
+                targets.remove(targetShip);
+                targets.put(targetShip, 0.25f);
                 SOURCE_BUFF_DURATIONS.put(source, 0.25f);
                 applySourceBuff(source);
                 applyTargetDebuff(targetShip);

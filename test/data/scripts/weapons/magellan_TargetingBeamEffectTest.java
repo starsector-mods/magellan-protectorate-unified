@@ -31,6 +31,55 @@ public class magellan_TargetingBeamEffectTest {
     }
 
     @Test
+    public void multipleTargetsExpireIndependently() {
+        magellan_TargetingBeamEffect effect = new magellan_TargetingBeamEffect();
+        ShipAPI source = mock(ShipAPI.class);
+        MutableShipStatsAPI sourceStats = mock(MutableShipStatsAPI.class);
+        StatBonus flux = mock(StatBonus.class);
+        when(source.getMutableStats()).thenReturn(sourceStats);
+        when(source.getOwner()).thenReturn(0);
+        when(source.isAlive()).thenReturn(true);
+        when(engineMock.isEntityInPlay(source)).thenReturn(true);
+        when(sourceStats.getEnergyWeaponFluxCostMod()).thenReturn(flux);
+        when(sourceStats.getBallisticWeaponFluxCostMod()).thenReturn(flux);
+        when(sourceStats.getMissileWeaponFluxCostMod()).thenReturn(flux);
+        ShipAPI first = mock(ShipAPI.class);
+        ShipAPI second = mock(ShipAPI.class);
+        MutableStat firstDamage = mock(MutableStat.class);
+        MutableStat secondDamage = mock(MutableStat.class);
+        for (ShipAPI target : new ShipAPI[]{first, second}) {
+            MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+            MutableStat damage = target == first ? firstDamage : secondDamage;
+            when(target.getOwner()).thenReturn(1);
+            when(target.isAlive()).thenReturn(true);
+            when(target.getMutableStats()).thenReturn(stats);
+            when(target.getVelocity()).thenReturn(new org.lwjgl.util.vector.Vector2f());
+            when(stats.getHullDamageTakenMult()).thenReturn(damage);
+            when(stats.getArmorDamageTakenMult()).thenReturn(damage);
+            when(stats.getShieldDamageTakenMult()).thenReturn(damage);
+            when(stats.getEmpDamageTakenMult()).thenReturn(damage);
+        }
+        BeamAPI beam = mock(BeamAPI.class);
+        WeaponAPI weapon = mock(WeaponAPI.class);
+        when(weapon.getShip()).thenReturn(source);
+        when(beam.getSource()).thenReturn(source);
+        when(beam.getBrightness()).thenReturn(1f);
+        when(beam.getTo()).thenReturn(new org.lwjgl.util.vector.Vector2f());
+        when(beam.getDamageTarget()).thenReturn(first, second, second);
+        effect.advance(0.1f, engineMock, beam);
+        effect.advance(0.1f, engineMock, beam);
+        verify(firstDamage, never()).unmodify(anyString());
+        when(engineMock.getTotalElapsedTime(false)).thenReturn(1f);
+        effect.advance(0.15f, engineMock, weapon);
+        effect.advance(0.1f, engineMock, beam);
+        when(engineMock.getTotalElapsedTime(false)).thenReturn(2f);
+        effect.advance(0.15f, engineMock, weapon);
+        verify(firstDamage, atLeastOnce()).unmodify(magellan_TargetingBeamEffect.DEBUFF_ID);
+        verify(secondDamage, never()).unmodify(anyString());
+        assertSame(second, magellan_TargetingBeamEffect.getPaintedTarget(source));
+    }
+
+    @Test
     public void testAdvanceBeam_WhenFiringIntoEmptySpace_DoesNotApplyBuff() {
         magellan_TargetingBeamEffect effect = new magellan_TargetingBeamEffect();
         BeamAPI beam = mock(BeamAPI.class);

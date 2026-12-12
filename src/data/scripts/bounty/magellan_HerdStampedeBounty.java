@@ -9,6 +9,10 @@ import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Terrain;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
+import com.fs.starfarer.api.impl.campaign.DerelictShipEntityPlugin;
+import com.fs.starfarer.api.impl.campaign.procgen.themes.BaseThemeGenerator;
+import com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner;
+import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial;
 import com.fs.starfarer.api.impl.campaign.terrain.DebrisFieldTerrainPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -57,10 +61,14 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
             return false;
         }
 
-        // Spawn Derelict (using an orbital habitat for visual representation of a massive pristine derelict)
-        derelict = loc.addCustomEntity(null, "Domain-era Derelict", "orbital_habitat", Factions.NEUTRAL);
+        DerelictShipEntityPlugin.DerelictShipData wreckData = new DerelictShipEntityPlugin.DerelictShipData(
+                new ShipRecoverySpecial.PerShipData("onslaught_xiv_Elite", ShipRecoverySpecial.ShipCondition.PRISTINE), false);
+        derelict = BaseThemeGenerator.addSalvageEntity(loc, "wreck", Factions.NEUTRAL, wreckData);
         if (derelict != null) {
             derelict.setLocation(spawnPos.x, spawnPos.y);
+            SalvageSpecialAssigner.ShipRecoverySpecialCreator creator =
+                    new SalvageSpecialAssigner.ShipRecoverySpecialCreator(null, 0, 0, false, null, null);
+            Misc.setSalvageSpecial(derelict, creator.createSpecial(derelict, null));
         }
 
         // Spawn Debris Field (Rule: Must name dynamically generated terrain)

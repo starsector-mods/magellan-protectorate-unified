@@ -29,6 +29,7 @@ implements OnHitEffectPlugin {
     public static int NUM_TICKS = 11;
     public static float TOTAL_DAMAGE = 100.0f;
     protected float totalDamage = TOTAL_DAMAGE;
+    protected boolean isFlamer;
     protected List<ParticleData> particles = new ArrayList<ParticleData>();
     protected DamagingProjectileAPI proj;
     protected ShipAPI target;
@@ -49,9 +50,6 @@ implements OnHitEffectPlugin {
             return;
         }
         boolean isFlamer = projectile.getProjectileSpecId() != null && projectile.getProjectileSpecId().contains("flamer");
-        if (isFlamer && (float)Math.random() > 0.35f) {
-            return;
-        }
         Vector2f offset = Vector2f.sub(point, target.getLocation(), new Vector2f());
         offset = Misc.rotateAroundOrigin(offset, -target.getFacing());
         magellan_RadFlamerOnHit effect = new magellan_RadFlamerOnHit(projectile, (ShipAPI)target, offset);
@@ -65,7 +63,8 @@ implements OnHitEffectPlugin {
         this.proj = proj;
         this.target = target;
         this.offset = offset;
-        this.totalDamage = TOTAL_DAMAGE;
+        this.isFlamer = proj.getProjectileSpecId() != null && proj.getProjectileSpecId().contains("flamer");
+        this.totalDamage = isFlamer ? 50f : TOTAL_DAMAGE;
         this.interval = new IntervalUtil(0.8f, 1.0f);
         this.interval.forceIntervalElapsed();
     }
@@ -105,7 +104,8 @@ implements OnHitEffectPlugin {
         }
         Global.getSoundPlayer().playLoop("disintegrator_loop", this.target, 1.0f, volume, loc, this.target.getVelocity());
         this.interval.advance(amount);
-        if (this.interval.intervalElapsed() && this.ticks < NUM_TICKS) {
+        if (this.interval.intervalElapsed() && this.ticks < NUM_TICKS && this.target.isAlive()
+                && Global.getCombatEngine().isEntityInPlay(this.target)) {
             this.dealDamage();
             ++this.ticks;
         }
@@ -152,7 +152,7 @@ implements OnHitEffectPlugin {
                 float effectiveArmor = Math.max(armorInCell, maxArmor * 0.05f);
                 float armorReduction = damage / (damage + effectiveArmor);
                 armorReduction = Math.max(0.15f, Math.min(1.0f, armorReduction));
-                float mitigatedDamage = damage * armorReduction;
+                float mitigatedDamage = isFlamer ? damage : damage * armorReduction;
 
                 if (mitigatedDamage <= 0.0f) continue;
                 mitigatedDamage = Math.min(mitigatedDamage, armorInCell);
