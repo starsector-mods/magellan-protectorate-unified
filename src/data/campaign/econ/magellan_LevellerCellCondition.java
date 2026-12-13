@@ -45,6 +45,11 @@ public class magellan_LevellerCellCondition extends BaseMarketConditionPlugin {
         this.durationDays = MIN_DURATION_DAYS + (float) Math.random() * (MAX_DURATION_DAYS - MIN_DURATION_DAYS);
     }
 
+    @Override
+    public boolean isTransient() {
+        return false;
+    }
+
     public static boolean isAuthoritarian(String factionId) {
         if (factionId == null) return false;
         return magellan_Factions.MG_PROTECTORATE.equals(factionId) ||

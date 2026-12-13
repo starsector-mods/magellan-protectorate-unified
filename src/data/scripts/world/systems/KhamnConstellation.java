@@ -687,6 +687,13 @@ public class KhamnConstellation {
     }
 
     private void addDerelict(StarSystemAPI system, SectorEntityToken focus, String variantId, ShipRecoverySpecial.ShipCondition condition, float orbitRadius, boolean recoverable) {
+        // Match vanilla's hand-placed Galatia wrecks in Survival Mode.
+        if (Misc.isExtended()) {
+            recoverable = false;
+            if (condition.ordinal() < ShipRecoverySpecial.ShipCondition.BATTERED.ordinal()) {
+                condition = ShipRecoverySpecial.ShipCondition.BATTERED;
+            }
+        }
         DerelictShipEntityPlugin.DerelictShipData params = new DerelictShipEntityPlugin.DerelictShipData(new ShipRecoverySpecial.PerShipData(variantId, condition), false);
         SectorEntityToken ship = BaseThemeGenerator.addSalvageEntity((LocationAPI)system, (String)"wreck", (String)"neutral", params);
         ship.setDiscoverable(Boolean.valueOf(true));

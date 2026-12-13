@@ -73,6 +73,11 @@ public class magellan_LevellerCellConditionTest {
     }
 
     @Test
+    public void conditionStateIsPersistedInSaves() {
+        assertFalse(cellCondition.isTransient());
+    }
+
+    @Test
     public void testStabilityPenaltyStandardFaction() {
         when(marketMock.getFactionId()).thenReturn(Factions.INDEPENDENT);
 

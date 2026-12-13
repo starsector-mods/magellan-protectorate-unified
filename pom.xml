@@ -17,7 +17,7 @@
         <lazylib.version>3.0.0</lazylib.version>
         <graphicslib.version>1.12.4</graphicslib.version>
         <nexerelin.version>0.12.3c</nexerelin.version>
-        <magiclib.version>1.6.3</magiclib.version>
+        <magiclib.dir>${starsector.dir}/mods/MagicLib</magiclib.dir>
         <console.version>4.0.9</console.version>
     </properties>
 
@@ -68,7 +68,7 @@
                         <additionalClasspathElement>${starsector.dir}/mods/LazyLib-${lazylib.version}/jars/LazyLib-Kotlin.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/zz GraphicsLib-${graphicslib.version}/jars/Graphics.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/Nexerelin-${nexerelin.version}/jars/ExerelinCore.jar</additionalClasspathElement>
-                        <additionalClasspathElement>${starsector.dir}/mods/MagicLib-${magiclib.version}/jars/MagicLib.jar</additionalClasspathElement>
+                        <additionalClasspathElement>${magiclib.dir}/jars/MagicLib.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/Console Commands-${console.version}/jars/lw_Console.jar</additionalClasspathElement>
                     </additionalClasspathElements>
                 </configuration>
@@ -274,7 +274,7 @@
             <artifactId>MagicLib</artifactId>
             <version>1.0</version>
             <scope>system</scope>
-            <systemPath>${starsector.dir}/mods/MagicLib-${magiclib.version}/jars/MagicLib.jar</systemPath>
+            <systemPath>${magiclib.dir}/jars/MagicLib.jar</systemPath>
         </dependency>
 
         <!-- Jqwik for property-based testing -->

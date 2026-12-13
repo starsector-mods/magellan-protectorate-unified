@@ -54,7 +54,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				else if (p.getId().equals("magellan_planet_jeshad")) jeshad = p;
 				else if (p.getId().equals("magellan_planet_pariya")) pariya = p;
 			}
-			if (annore != null && isLiveColonizedMarket(annore.getMarket())) {
+			if (annore != null && isProtectorateMarket(annore.getMarket())) {
 				if (!annore.getMarket().hasIndustry("magellan_startigerhq")) {
 					annore.getMarket().addIndustry("magellan_startigerhq");
 				}
@@ -63,7 +63,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				}
 				annore.setInteractionImage("illustrations", "magellan_ocean");
 			}
-			if (jeshad != null && isLiveColonizedMarket(jeshad.getMarket())) {
+			if (jeshad != null && isProtectorateMarket(jeshad.getMarket())) {
 				if (jeshad.getMarket().hasIndustry(Industries.HIGHCOMMAND)) {
 					jeshad.getMarket().removeIndustry(Industries.HIGHCOMMAND, null, false);
 				}
@@ -75,18 +75,9 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				}
 				jeshad.setInteractionImage("illustrations", "magellan_desert");				
 			}
-			if (pariya != null && isLiveColonizedMarket(pariya.getMarket())) {
+			if (pariya != null && isProtectorateMarket(pariya.getMarket())) {
 				if (!pariya.getMarket().hasIndustry("magellan_tichelhq")) {
 					pariya.getMarket().addIndustry("magellan_tichelhq");
-				}
-				if (pariya.getMarket().getSize() < 4) {
-					if (pariya.getMarket().hasCondition(Conditions.POPULATION_3)) {
-						pariya.getMarket().removeCondition(Conditions.POPULATION_3);
-					}
-					if (!pariya.getMarket().hasCondition(Conditions.POPULATION_4)) {
-						pariya.getMarket().addCondition(Conditions.POPULATION_4);
-					}
-					pariya.getMarket().setSize(4);
 				}
 				if (!pariya.getMarket().hasSubmarket("magellan_yellowtail_market")) {
 					pariya.getMarket().addSubmarket("magellan_yellowtail_market");
@@ -160,6 +151,10 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (market.isPlanetConditionMarketOnly()) return false;
 		if (market.hasCondition(Conditions.DECIVILIZED) || market.hasCondition("decivilized")) return false;
 		return true;
+	}
+
+	static boolean isProtectorateMarket(MarketAPI market) {
+		return isLiveColonizedMarket(market) && "magellan_protectorate".equals(market.getFactionId());
 	}
 
 	private static void ensureProtectoratePersonBounties() {
