@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 10,
 	"baseHullId":"magellan_lightcruiser",
 	"skinHullId":"magellan_lightcruiser_yellowtail",
 	"hullName":"Chenel [TMC]",

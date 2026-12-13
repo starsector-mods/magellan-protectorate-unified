@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 2,
 	"baseHullId":"magellan_cbtfreight",
 	"skinHullId":"magellan_cbtfreight_civ",
 	"hullName":"Talley [CIV]",

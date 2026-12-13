@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 2,
 	"baseHullId":"magellan_linedestroyer",
 	"skinHullId":"magellan_linedestroyer_theherd",
 	"hullName":"Graff [Herd]",

@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 4,
 	"baseHullId":"magellan_supply",
 	"skinHullId":"magellan_supply_civ",
 	"hullName":"Hager [CIV]",

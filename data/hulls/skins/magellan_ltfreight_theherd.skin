@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 3,
 	"baseHullId":"magellan_ltfreight_cbt",
 	"skinHullId":"magellan_ltfreight_theherd",
 	"hullName":"Phillips [Herd]",

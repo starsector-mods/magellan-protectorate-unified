@@ -1,5 +1,6 @@
 {
 
+	"parts/dmod": 1,
 	"baseHullId":"magellan_fastdestroyerarmor",
 	"skinHullId":"magellan_fastdestroyerarmor_blackcollar",
 	"hullName":"Armor",

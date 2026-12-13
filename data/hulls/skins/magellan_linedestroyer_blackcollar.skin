@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 4,
 	"baseHullId":"magellan_linedestroyer",
 	"skinHullId":"magellan_linedestroyer_blackcollar",
 	"hullName":"Graff [BCR]",

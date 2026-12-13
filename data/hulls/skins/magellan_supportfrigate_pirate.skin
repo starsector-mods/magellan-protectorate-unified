@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 1,
 	"baseHullId":"magellan_supportfrigate",
 	"skinHullId":"magellan_supportfrigate_pirate",
 	"hullName":"Dekker (P)",

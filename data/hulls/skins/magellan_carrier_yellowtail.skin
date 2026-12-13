@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 10,
 	"baseHullId":"magellan_carrier",
 	"skinHullId":"magellan_carrier_yellowtail",
 	"hullName":"Edger [TMC]",

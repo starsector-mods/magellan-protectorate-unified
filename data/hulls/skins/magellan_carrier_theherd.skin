@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 8,
 	"baseHullId":"magellan_carrier",
 	"skinHullId":"magellan_carrier_theherd",
 	"hullName":"Edger [Herd]",

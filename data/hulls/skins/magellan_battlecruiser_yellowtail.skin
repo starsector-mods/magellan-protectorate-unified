@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 24,
 	"baseHullId":"magellan_battlecruiser",
 	"skinHullId":"magellan_battlecruiser_yellowtail",
 	"hullName":"Porey [TMC]",

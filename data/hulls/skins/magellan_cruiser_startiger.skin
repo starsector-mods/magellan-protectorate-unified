@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 11,
 	"baseHullId":"magellan_cruiser",
 	"skinHullId":"magellan_cruiser_startiger",
 	"hullName":"Kreshov [SKT]",

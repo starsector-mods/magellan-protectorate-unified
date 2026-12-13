@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 4,
 	"baseHullId":"magellan_supportdestroyer",
 	"skinHullId":"magellan_supportdestroyer_yellowtail",
 	"hullName":"Pollard [TMC]",

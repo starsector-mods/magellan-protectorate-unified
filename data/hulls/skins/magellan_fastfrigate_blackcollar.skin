@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 2,
 	"baseHullId":"magellan_fastfrigate",
 	"skinHullId":"magellan_fastfrigate_blackcollar",
 	"hullName":"Almarshad [BCR]",

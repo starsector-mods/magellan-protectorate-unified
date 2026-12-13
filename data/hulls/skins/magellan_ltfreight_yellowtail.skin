@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 2,
 	"baseHullId":"magellan_ltfreight",
 	"skinHullId":"magellan_ltfreight_yellowtail",
 	"hullName":"Phillips [TMC]",

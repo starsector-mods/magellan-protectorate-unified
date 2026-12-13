@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 1,
 	"baseHullId":"magellan_modularfrigate",
 	"skinHullId":"magellan_modularfrigate_defense_yellowtail",
 	"hullName":"Terschad-D [TMC]",

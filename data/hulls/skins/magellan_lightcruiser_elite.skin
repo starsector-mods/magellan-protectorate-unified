@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 12,
 	"baseHullId":"magellan_lightcruiser",
 	"skinHullId":"magellan_lightcruiser_elite",
 	"hullName":"Chenel [SKT]",

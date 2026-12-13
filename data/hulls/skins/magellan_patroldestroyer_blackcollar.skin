@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 5,
 	"baseHullId":"magellan_patroldestroyer",
 	"skinHullId":"magellan_patroldestroyer_blackcollar",
 	"hullName":"Kant [BCR]",

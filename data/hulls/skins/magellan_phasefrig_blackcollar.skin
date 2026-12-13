@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 4,
 	"baseHullId":"magellan_phasefrig",
 	"skinHullId":"magellan_phasefrig_blackcollar",
 	"hullName":"Yeager [BCR]",

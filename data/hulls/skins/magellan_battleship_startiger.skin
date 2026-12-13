@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 40,
 	"baseHullId":"magellan_battleship",
 	"skinHullId":"magellan_battleship_startiger",
 	"hullName":"Mazian [SKT]",

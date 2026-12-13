@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 30,
 	"baseHullId":"magellan_battlecruiser",
 	"skinHullId":"magellan_battlecruiser_blackcollar",
 	"hullName":"Porey [BCR]",

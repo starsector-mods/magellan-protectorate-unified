@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 6,
 	"baseHullId":"magellan_carrierconverted",
 	"skinHullId":"magellan_carrierconverted_blackcollar",
 	"hullName":"Ayres [BCR]",

@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 6,
 	"baseHullId":"magellan_schooner",
 	"skinHullId":"magellan_schooner_yellowtail",
 	"hullName":"Musa [TMC]",

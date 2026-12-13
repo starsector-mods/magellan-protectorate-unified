@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 5,
 	"baseHullId":"magellan_supportdestroyer",
 	"skinHullId":"magellan_supportdestroyer_blackcollar",
 	"hullName":"Pollard [BCR]",

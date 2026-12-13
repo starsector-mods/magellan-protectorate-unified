@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 13,
 	"baseHullId":"magellan_carrier",
 	"skinHullId":"magellan_carrier_startiger",
 	"hullName":"Edger [SKT]",

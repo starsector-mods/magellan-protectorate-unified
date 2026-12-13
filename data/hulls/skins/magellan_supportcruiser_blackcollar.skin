@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 14,
 	"baseHullId":"magellan_supportcruiser",
 	"skinHullId":"magellan_supportcruiser_blackcollar",
 	"hullName":"Sung [BCR]",

@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 1,
 	"baseHullId":"magellan_linefrigate",
 	"skinHullId":"magellan_linefrigate_civ",
 	"hullName":"Janz [CIV]",

@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 8,
 	"baseHullId":"magellan_supportcruiser",
 	"skinHullId":"magellan_supportcruiser_theherd",
 	"hullName":"Sung [Herd]",

@@ -1,5 +1,6 @@
 {
 
+	"parts/dmod": 6,
 	"baseHullId":"magellan_fastdestroyer",
 	"skinHullId":"magellan_fastdestroyer_blackcollar",
 	"hullName":"Capella [BCR]",

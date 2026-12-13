@@ -1,4 +1,5 @@
 {
+	"parts/dmod": 40,
 	"baseHullId":"magellan_battleship",
 	"skinHullId":"magellan_battlecarrier_blackcollar",
 	"hullName":"Mazian [BCR]",
