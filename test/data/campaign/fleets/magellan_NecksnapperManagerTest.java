@@ -248,4 +248,110 @@ public class magellan_NecksnapperManagerTest {
         verify(hunterFleet).clearAssignments();
         verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(220f));
     }
+
+    @Test
+    public void testReportBattleFinished_Stage2HunterAtHighThreatDoesNotTriggerClimaxTruce() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI playerFleet = mock(CampaignFleetAPI.class);
+        CargoAPI playerCargo = mock(CargoAPI.class);
+        com.fs.starfarer.api.util.MutableValue creditsVal = mock(com.fs.starfarer.api.util.MutableValue.class);
+        when(playerFleet.getCargo()).thenReturn(playerCargo);
+        when(playerCargo.getCredits()).thenReturn(creditsVal);
+
+        CampaignFleetAPI hunterFleet = mock(CampaignFleetAPI.class);
+        MemoryAPI hunterMem = mock(MemoryAPI.class);
+        BattleAPI battle = mock(BattleAPI.class);
+
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleet);
+        when(battle.isPlayerInvolved()).thenReturn(true);
+        when(battle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(battle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(hunterFleet));
+
+        when(hunterFleet.isAlive()).thenReturn(false);
+        when(hunterFleet.getMemoryWithoutUpdate()).thenReturn(hunterMem);
+        when(hunterMem.is("$magellan_necksnapper_fleet", true)).thenReturn(true);
+        when(hunterMem.getInt(magellan_NecksnapperManager.HUNTER_FLEET_STAGE_KEY)).thenReturn(2);
+
+        // Even though threat already exceeded 300 while Stage 2 hunter was en route,
+        // defeating a Stage 2 hunter must NOT trigger the 180-day post-Climax truce!
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(320f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+
+        manager.reportBattleFinished(playerFleet, battle);
+
+        verify(creditsVal).add(100000f);
+        verify(memoryMock, never()).set(eq(magellan_NecksnapperManager.COOLDOWN_KEY), anyFloat());
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(420f));
+    }
+
+    @Test
+    public void testReportBattleFinished_Stage3HunterTriggers180DayClimaxTruce() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI playerFleet = mock(CampaignFleetAPI.class);
+        CargoAPI playerCargo = mock(CargoAPI.class);
+        com.fs.starfarer.api.util.MutableValue creditsVal = mock(com.fs.starfarer.api.util.MutableValue.class);
+        when(playerFleet.getCargo()).thenReturn(playerCargo);
+        when(playerCargo.getCredits()).thenReturn(creditsVal);
+
+        CampaignFleetAPI hunterFleet = mock(CampaignFleetAPI.class);
+        MemoryAPI hunterMem = mock(MemoryAPI.class);
+        BattleAPI battle = mock(BattleAPI.class);
+
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleet);
+        when(battle.isPlayerInvolved()).thenReturn(true);
+        when(battle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(battle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(hunterFleet));
+
+        when(hunterFleet.isAlive()).thenReturn(false);
+        when(hunterFleet.getMemoryWithoutUpdate()).thenReturn(hunterMem);
+        when(hunterMem.is("$magellan_necksnapper_fleet", true)).thenReturn(true);
+        when(hunterMem.getInt(magellan_NecksnapperManager.HUNTER_FLEET_STAGE_KEY)).thenReturn(3);
+
+        // Defeating the Stage 3 Grand Armada triggers 180-day truce and resets threat to 0
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(290f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+
+        manager.reportBattleFinished(playerFleet, battle);
+
+        verify(creditsVal).add(200000f);
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.COOLDOWN_KEY), eq(180f));
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(0f));
+    }
+
+    @Test
+    public void testReportBattleFinished_LegacyHunterWithoutStageFlagFallsBackToThreat() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI playerFleet = mock(CampaignFleetAPI.class);
+        CargoAPI playerCargo = mock(CargoAPI.class);
+        com.fs.starfarer.api.util.MutableValue creditsVal = mock(com.fs.starfarer.api.util.MutableValue.class);
+        when(playerFleet.getCargo()).thenReturn(playerCargo);
+        when(playerCargo.getCredits()).thenReturn(creditsVal);
+
+        CampaignFleetAPI hunterFleet = mock(CampaignFleetAPI.class);
+        MemoryAPI hunterMem = mock(MemoryAPI.class);
+        BattleAPI battle = mock(BattleAPI.class);
+
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleet);
+        when(battle.isPlayerInvolved()).thenReturn(true);
+        when(battle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(battle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(hunterFleet));
+
+        when(hunterFleet.isAlive()).thenReturn(false);
+        when(hunterFleet.getMemoryWithoutUpdate()).thenReturn(hunterMem);
+        when(hunterMem.is("$magellan_necksnapper_fleet", true)).thenReturn(true);
+        when(hunterMem.getInt(magellan_NecksnapperManager.HUNTER_FLEET_STAGE_KEY)).thenReturn(0);
+        when(hunterMem.getInt("$magellan_necksnapper_stage")).thenReturn(0);
+
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(310f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+
+        manager.reportBattleFinished(playerFleet, battle);
+
+        verify(creditsVal).add(200000f);
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.COOLDOWN_KEY), eq(180f));
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(0f));
+    }
 }

@@ -34,6 +34,7 @@ import data.campaign.fleets.magellan_NecksnapperManager;
 import data.scripts.campaign.intel.magellan_NecksnapperIntel;
 import data.hullmods.MagellanBlockedHullmodDisplayScript;
 import data.scripts.campaign.intel.magellan_DiscoverEntityListener;
+import data.scripts.magellan.listeners.MagellanIndieSubmarketListener;
 import data.scripts.magellan.listeners.MagellanReplinkerListener;
 import data.scripts.world.MagellanGen;
 
@@ -245,6 +246,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		setupLogisticsNetwork();
 		setUpPlanets();
 		addMagellanExileBeaconListener();
+		ensureIndieSubmarketListener(sector);
 		registerBarEvents();
 		MagellanReplinkerListener.initRepToMagellan();
 		if (sector.getMemoryWithoutUpdate() != null) {
@@ -265,6 +267,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		setupNecksnapperManager();
 		setupLogisticsNetwork();
 		addMagellanExileBeaconListener();
+		ensureIndieSubmarketListener(sector);
 		registerBarEvents();
 		syncPersistentQuestUnlocks(sector);
 	
@@ -302,6 +305,15 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (!sector.getListenerManager().hasListenerOfClass(magellan_DiscoverEntityListener.class)) {
 			sector.getListenerManager().addListener(new magellan_DiscoverEntityListener()); 
 		}
+	}
+
+	private void ensureIndieSubmarketListener(SectorAPI sector) {
+		if (sector == null) return;
+		if (sector.getListenerManager() != null
+				&& !sector.getListenerManager().hasListenerOfClass(MagellanIndieSubmarketListener.class)) {
+			sector.getListenerManager().addListener(new MagellanIndieSubmarketListener(), true);
+		}
+		MagellanIndieSubmarketListener.syncAllMarkets();
 	}
 
 	private void registerBarEvents() {
@@ -366,6 +378,9 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (sector.getIntelManager() != null) {
 			if (sector.getIntelManager().hasIntelOfClass(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.class)) {
 				IntelInfoPlugin existing = sector.getIntelManager().getFirstIntel(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.class);
+				if (existing instanceof data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel) {
+					((data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel) existing).ensureInitializedAndRegistered();
+				}
 				if (existing != null && sector.getMemoryWithoutUpdate() != null) {
 					sector.getMemoryWithoutUpdate().set(data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.INTEL_KEY, existing);
 				}
@@ -395,6 +410,9 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		if (sector.getIntelManager() != null) {
 			if (sector.getIntelManager().hasIntelOfClass(magellan_NecksnapperIntel.class)) {
 				IntelInfoPlugin existing = sector.getIntelManager().getFirstIntel(magellan_NecksnapperIntel.class);
+				if (existing instanceof magellan_NecksnapperIntel) {
+					((magellan_NecksnapperIntel) existing).ensureInitializedAndRegistered();
+				}
 				if (existing != null && sector.getMemoryWithoutUpdate() != null) {
 					sector.getMemoryWithoutUpdate().set(magellan_NecksnapperIntel.INTEL_KEY, existing);
 				}

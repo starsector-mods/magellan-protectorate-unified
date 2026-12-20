@@ -16,6 +16,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
     public static final String KEY = "$magellan_threat_level";
     public static final String MANAGER_KEY = "$magellan_necksnapper_manager";
     public static final String HUNTER_FLEET_KEY = "$magellan_necksnapper_hunter_fleet";
+    public static final String HUNTER_FLEET_STAGE_KEY = "$magellan_necksnapper_fleet_stage";
     public static final String COOLDOWN_KEY = "$magellan_necksnapper_cooldown";
     public static final float PASSIVE_DECAY_PER_DAY = 0.5f;
     
@@ -239,6 +240,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         } else {
             hunter.setName("Magellan Pursuit Squadron");
         }
+        hunter.getMemoryWithoutUpdate().set(HUNTER_FLEET_STAGE_KEY, stage);
         hunter.getMemoryWithoutUpdate().set("$magellan_necksnapper_stage", stage);
 
         hunter.getFleetData().sort();
@@ -323,7 +325,10 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                     if (eliminated || brokenInDefeat) {
                         hunterDefeated = true;
                         defeatedHunterFleet = fleet;
-                        defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
+                        defeatedStage = fleet.getMemoryWithoutUpdate().getInt(HUNTER_FLEET_STAGE_KEY);
+                        if (defeatedStage <= 0) {
+                            defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
+                        }
                         if (defeatedStage <= 0) {
                             float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
                             defeatedStage = (currentT >= 300) ? 3 : ((currentT >= 200) ? 2 : 1);
@@ -370,7 +375,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                     defeatedHunterFleet.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, retreatTarget, 1000f, "Retreating to regroup");
                 }
             }
-            if (threat >= 300) {
+            if (defeatedStage >= 3) {
                 Global.getSector().getMemoryWithoutUpdate().set(COOLDOWN_KEY, 180f);
                 Global.getSector().getMemoryWithoutUpdate().set(KEY, 0f);
                 threatIncrease = 0f;

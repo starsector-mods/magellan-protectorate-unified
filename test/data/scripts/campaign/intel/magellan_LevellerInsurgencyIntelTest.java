@@ -10,11 +10,17 @@ import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin.ArrowData;
 import com.fs.starfarer.api.campaign.comm.IntelManagerAPI;
 import com.fs.starfarer.api.campaign.econ.EconomyAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.impl.campaign.intel.events.BaseEventIntel;
+import com.fs.starfarer.api.impl.campaign.intel.events.BaseEventIntel.EventStageData;
+import com.fs.starfarer.api.impl.campaign.intel.events.BaseEventIntel.StageIconSize;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI.TooltipCreator;
 import data.campaign.ids.magellan_Factions;
 import data.campaign.ids.magellan_Tags;
 import data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.LevellerOperation;
+import data.scripts.campaign.intel.magellan_LevellerInsurgencyIntel.Stage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -34,6 +40,7 @@ public class magellan_LevellerInsurgencyIntelTest {
     private EconomyAPI economyMock;
     private SettingsAPI settingsMock;
     private FactionAPI factionMock;
+    private ListenerManagerAPI listenerManagerMock;
 
     @BeforeEach
     public void setUp() {
@@ -42,9 +49,9 @@ public class magellan_LevellerInsurgencyIntelTest {
         economyMock = mock(EconomyAPI.class);
         settingsMock = mock(SettingsAPI.class);
         factionMock = mock(FactionAPI.class);
+        listenerManagerMock = mock(ListenerManagerAPI.class);
 
         com.fs.starfarer.api.campaign.CampaignClockAPI clockMock = mock(com.fs.starfarer.api.campaign.CampaignClockAPI.class);
-        com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI listenerManagerMock = mock(com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class);
         com.fs.starfarer.api.campaign.rules.MemoryAPI memoryMock = mock(com.fs.starfarer.api.campaign.rules.MemoryAPI.class);
 
         when(sectorMock.getClock()).thenReturn(clockMock);
@@ -56,10 +63,55 @@ public class magellan_LevellerInsurgencyIntelTest {
         when(sectorMock.getFaction(magellan_Factions.MG_LEVELLERS)).thenReturn(factionMock);
         when(sectorMock.getPlayerFaction()).thenReturn(factionMock);
         when(factionMock.getBaseUIColor()).thenReturn(Color.WHITE);
+        when(factionMock.getDarkUIColor()).thenReturn(Color.DARK_GRAY);
+        when(factionMock.getCrest()).thenReturn("graphics/Magellan/factions/crest_levellers.png");
         when(settingsMock.getSpriteName(anyString(), anyString())).thenAnswer(inv -> inv.getArgument(1));
         when(settingsMock.getColor(anyString())).thenReturn(Color.WHITE);
         when(settingsMock.getFloat(anyString())).thenReturn(1.0f);
         when(settingsMock.getString(anyString())).thenReturn("test");
+    }
+
+    @Test
+    public void testBaseEventIntelStagesAndFlags() {
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
+
+            assertTrue(intel instanceof BaseEventIntel);
+            assertEquals(magellan_LevellerInsurgencyIntel.MAX_LOGISTICS, intel.getMaxProgress());
+            assertFalse(intel.hasSmallDescription());
+            assertTrue(intel.hasLargeDescription());
+            assertFalse(intel.withMonthlyFactors());
+            assertFalse(intel.withOneTimeFactors());
+
+            EventStageData agitation = intel.getDataFor(Stage.AGITATION);
+            EventStageData insurgency = intel.getDataFor(Stage.INSURGENCY);
+            EventStageData revolution = intel.getDataFor(Stage.REVOLUTION);
+
+            assertNotNull(agitation);
+            assertEquals(0, agitation.progress);
+            assertEquals(StageIconSize.SMALL, agitation.iconSize);
+            assertFalse(agitation.showIconIfFirstStage);
+            assertFalse(agitation.sendIntelUpdateOnReaching);
+
+            assertNotNull(insurgency);
+            assertEquals(100, insurgency.progress);
+            assertEquals(StageIconSize.MEDIUM, insurgency.iconSize);
+            assertFalse(insurgency.sendIntelUpdateOnReaching);
+
+            assertNotNull(revolution);
+            assertEquals(200, revolution.progress);
+            assertEquals(StageIconSize.LARGE, revolution.iconSize);
+            assertFalse(revolution.sendIntelUpdateOnReaching);
+
+            assertNotNull(intel.getBarColor());
+            assertNotNull(intel.getBarBracketColor());
+            assertNotNull(intel.getStageIconImpl(Stage.AGITATION));
+            assertNotNull(intel.getStageIconImpl(Stage.INSURGENCY));
+            assertNotNull(intel.getStageIconImpl(Stage.REVOLUTION));
+        }
     }
 
     @Test
@@ -71,9 +123,10 @@ public class magellan_LevellerInsurgencyIntelTest {
             magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
             Set<String> tags = intel.getIntelTags(null);
 
-            assertFalse(tags.contains(Tags.INTEL_MAJOR_EVENT));
+            assertTrue(tags.contains(Tags.INTEL_MAJOR_EVENT));
             assertTrue(tags.contains(Tags.INTEL_MILITARY));
             assertTrue(tags.contains(Tags.INTEL_HOSTILITIES));
+            assertTrue(tags.contains("Magellan"));
             assertFalse(tags.contains(magellan_Tags.INTEL_FACTIONS));
             assertFalse(tags.contains("factions"));
             assertTrue(tags.contains(magellan_Factions.MG_LEVELLERS));
@@ -82,7 +135,7 @@ public class magellan_LevellerInsurgencyIntelTest {
     }
 
     @Test
-    public void testLogisticsRating() {
+    public void testLogisticsRatingAndProgressSync() {
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
@@ -96,20 +149,92 @@ public class magellan_LevellerInsurgencyIntelTest {
             when(mem.get(anyString())).thenAnswer(inv -> store.get(inv.getArgument(0)));
 
             magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
+            assertEquals(0, intel.getProgress());
+            assertEquals(0.0f, intel.getProgressFraction(), 0.01f);
             assertEquals(0.0f, intel.getLogisticsRating(), 0.01f);
 
             magellan_LevellerInsurgencyIntel.setLogisticsScore(150);
+            assertEquals(150, intel.getProgress());
+            assertEquals(0.50f, intel.getProgressFraction(), 0.01f);
             assertEquals(0.50f, intel.getLogisticsRating(), 0.01f);
+
+            // Economy tick syncs progress without mutating memory
+            intel.reportEconomyTick(0);
+            assertEquals(150, intel.getProgress());
 
             intel.setLogisticsRating(0.85f);
             assertEquals(0.85f, intel.getLogisticsRating(), 0.01f);
+            assertEquals(255, intel.getProgress());
 
             // Clamping bounds
             intel.setLogisticsRating(1.5f);
             assertEquals(1.0f, intel.getLogisticsRating(), 0.01f);
+            assertEquals(300, intel.getProgress());
 
             intel.setLogisticsRating(-0.2f);
             assertEquals(0.0f, intel.getLogisticsRating(), 0.01f);
+            assertEquals(0, intel.getProgress());
+        }
+    }
+
+    private static void setField(Object target, String fieldName, Object value) throws Exception {
+        Class<?> c = target.getClass();
+        while (c != null) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(fieldName);
+                f.setAccessible(true);
+                f.set(target, value);
+                return;
+            } catch (NoSuchFieldException e) {
+                c = c.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(fieldName);
+    }
+
+    @Test
+    public void testReadResolveRecoversPreUpgradeSaveState() throws Exception {
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            com.fs.starfarer.api.campaign.rules.MemoryAPI mem = sectorMock.getMemoryWithoutUpdate();
+            when(mem.get("$" + magellan_LevellerInsurgencyIntel.MEMORY_KEY_LOGISTICS_SCORE)).thenReturn(175);
+
+            magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
+            // Simulate legacy save deserializing into BaseEventIntel with null fields
+            setField(intel, "stages", null);
+            setField(intel, "factors", null);
+            setField(intel, "random", null);
+            setField(intel, "maxProgress", 0);
+            intel.sortieLocations = null;
+            intel.targetMarkets = null;
+            intel.operations = null;
+
+            when(sectorMock.hasScript(magellan_LevellerInsurgencyIntel.class)).thenReturn(false);
+            when(listenerManagerMock.hasListener(intel)).thenReturn(false);
+            clearInvocations(sectorMock, listenerManagerMock);
+
+            assertSame(intel, intel.readResolve());
+
+            assertNotNull(intel.getStages());
+            assertEquals(3, intel.getStages().size());
+            assertEquals(magellan_LevellerInsurgencyIntel.MAX_LOGISTICS, intel.getMaxProgress());
+            assertNotNull(intel.getFactors());
+            assertNotNull(intel.getRandom());
+            assertEquals(175, intel.getProgress());
+            verify(sectorMock).addScript(intel);
+            verify(listenerManagerMock).addListener(intel);
+
+            // Also safe when Global.getSector() is null during XStream deserialization
+            globalMock.when(Global::getSector).thenReturn(null);
+            setField(intel, "stages", null);
+            setField(intel, "factors", null);
+            setField(intel, "random", null);
+            setField(intel, "maxProgress", 0);
+            assertSame(intel, intel.readResolve());
+            assertEquals(3, intel.getStages().size());
+            assertEquals(magellan_LevellerInsurgencyIntel.MAX_LOGISTICS, intel.getMaxProgress());
         }
     }
 
@@ -128,7 +253,6 @@ public class magellan_LevellerInsurgencyIntelTest {
             intel.addTargetMarket(marketMock);
             assertTrue(intel.getTargetMarkets().contains(marketMock));
             assertTrue(intel.getActiveTargetColonies().contains(marketMock));
-            // Active sortie locations should NOT count subverted target colonies
             assertFalse(intel.getActiveSortieLocations().contains(entityMock));
 
             SectorEntityToken sortieEntityMock = mock(SectorEntityToken.class);
@@ -162,12 +286,6 @@ public class magellan_LevellerInsurgencyIntelTest {
             when(mem.get(magellan_LevellerInsurgencyIntel.MEMORY_KEY_LOGISTICS_SCORE)).thenReturn(50);
 
             assertEquals(225, magellan_LevellerInsurgencyIntel.getLogisticsScore());
-
-            // readResolve must not touch Global.getSector()
-            magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
-            clearInvocations(sectorMock);
-            assertSame(intel, intel.readResolve());
-            verifyNoInteractions(sectorMock);
         }
     }
 
@@ -204,10 +322,13 @@ public class magellan_LevellerInsurgencyIntelTest {
     }
 
     @Test
-    public void testCreateIntelInfoAndAfterStageDescriptions() {
+    public void testCreateIntelInfoStageDescriptionsAndTooltips() {
         try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            com.fs.starfarer.api.campaign.rules.MemoryAPI mem = sectorMock.getMemoryWithoutUpdate();
+            when(mem.get("$" + magellan_LevellerInsurgencyIntel.MEMORY_KEY_LOGISTICS_SCORE)).thenReturn(140);
 
             magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
             TooltipMakerAPI infoMock = mock(TooltipMakerAPI.class);
@@ -215,8 +336,37 @@ public class magellan_LevellerInsurgencyIntelTest {
             intel.createIntelInfo(infoMock, IntelInfoPlugin.ListInfoMode.INTEL);
             verify(infoMock, atLeastOnce()).addPara(eq(intel.getName()), any(), anyFloat());
 
-            intel.createSmallDescription(infoMock, 600f, 400f);
-            verify(infoMock, atLeastOnce()).addSectionHeading(contains("Insurgency Logistics"), any(), anyFloat());
+            // Only active stage (INSURGENCY for score=140) writes stage description
+            TooltipMakerAPI inactiveMock = mock(TooltipMakerAPI.class);
+            intel.addStageDescriptionText(inactiveMock, 600f, Stage.AGITATION);
+            verifyNoInteractions(inactiveMock);
+
+            TooltipMakerAPI activeMock = mock(TooltipMakerAPI.class);
+            intel.addStageDescriptionText(activeMock, 600f, Stage.INSURGENCY);
+            verify(activeMock, atLeastOnce()).addPara(contains("Operational Readiness:"), anyFloat(), any(), any(), any(String[].class));
+
+            // afterStageDescriptions renders headings without ASCII progress bar
+            TooltipMakerAPI afterMock = mock(TooltipMakerAPI.class);
+            intel.afterStageDescriptions(afterMock);
+            verify(afterMock, atLeastOnce()).addSectionHeading(contains("Infiltrated Colonies"), any(), anyFloat());
+            verify(afterMock, atLeastOnce()).addSectionHeading(contains("Active Partisan Sorties"), any(), anyFloat());
+            verify(afterMock, atLeastOnce()).addSectionHeading(contains("Dual-Path Strategic Guidance"), any(), anyFloat());
+            verify(afterMock, never()).addPara(contains("[ |"), anyFloat(), any(), any(), any(String[].class));
+
+            // Bar and stage tooltips render cleanly
+            TooltipCreator barTip = intel.getBarTooltip();
+            assertNotNull(barTip);
+            TooltipMakerAPI tipMock = mock(TooltipMakerAPI.class);
+            barTip.createTooltip(tipMock, false, null);
+            verify(tipMock, atLeastOnce()).addPara(contains("Insurgency logistics:"), anyFloat(), any(Color.class), any(String[].class));
+
+            for (Stage s : Stage.values()) {
+                TooltipCreator stageTip = intel.getStageTooltipImpl(s);
+                assertNotNull(stageTip);
+                TooltipMakerAPI stageTipMock = mock(TooltipMakerAPI.class);
+                stageTip.createTooltip(stageTipMock, false, null);
+                verify(stageTipMock, atLeastOnce()).addTitle(anyString(), any());
+            }
         }
     }
 
@@ -226,16 +376,13 @@ public class magellan_LevellerInsurgencyIntelTest {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
 
-            // Initially null
             when(intelManagerMock.getFirstIntel(magellan_LevellerInsurgencyIntel.class)).thenReturn(null);
             assertNull(magellan_LevellerInsurgencyIntel.get());
 
-            // Create or get
             magellan_LevellerInsurgencyIntel created = magellan_LevellerInsurgencyIntel.getOrCreate();
             assertNotNull(created);
             verify(intelManagerMock).addIntel(created);
 
-            // Once in manager
             when(intelManagerMock.getFirstIntel(magellan_LevellerInsurgencyIntel.class)).thenReturn(created);
             assertSame(created, magellan_LevellerInsurgencyIntel.get());
             assertSame(created, magellan_LevellerInsurgencyIntel.getInstance());

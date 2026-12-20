@@ -142,7 +142,7 @@ $hasStation",SalvageDefenderInteraction,"As your $shipOrFleet moves in closer, y
 #Exile Mothership,,,,,,
 MothershipFleetOpenDefault,BeginFleetEncounter,"$isStation
 $faction.id == magellan_derelict
-$customType == magellan_mothership_wreck
+magellan_isMothershipFleet
 !$printedDesc",$printedDesc = true 0,"The massive, triangular shape of the mothership fills your viewscreen. A bridge officer re-scales the tactical target display so that its entire mass can be seen at once. 
 The ancient, pitted form of the exile craft is striking; it embodies the hope and the desperation of the founding Magellan exiles, to trust their survival to this mote of dust in a journey that spanned light-years. What relics does this ship contain? What secrets of the long, forgotten history of the Magellan people are buried deep within some bay or alcove?
 Your combat computer indicates that the mothership is under emergency AI control; the ship itself appears to be fully operational. Attempts at communication are met with no response.",,

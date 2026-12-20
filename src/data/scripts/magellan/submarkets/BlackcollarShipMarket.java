@@ -98,6 +98,7 @@ public class BlackcollarShipMarket extends MilitarySubmarketPlugin {
 		
 		RepLevel req = getRequiredLevelAssumingLegal(member, action);
 		if (req == null) return false;
+		if (this.submarket == null || this.submarket.getFaction() == null) return true;
 		
 		RepLevel level = this.submarket.getFaction().getRelationshipLevel(Global.getSector().getFaction("player"));
 		
@@ -113,6 +114,9 @@ public class BlackcollarShipMarket extends MilitarySubmarketPlugin {
 		else {
 			RepLevel req = getRequiredLevelAssumingLegal(member, action);
 			String str = "";
+			if (this.submarket == null || this.submarket.getFaction() == null || req == null) {
+				return str;
+			}
 			RepLevel level = this.submarket.getFaction().getRelationshipLevel(Global.getSector().getFaction("player"));
 			if (!level.isAtWorst(req)) {
 				str += "Req: " + this.submarket.getFaction().getDisplayName() + " - " + req.getDisplayName().toLowerCase();				
@@ -129,10 +133,12 @@ public class BlackcollarShipMarket extends MilitarySubmarketPlugin {
 	
 	@Override
 	public String getTooltipAppendix(CoreUIAPI ui) {
-		RepLevel level = this.submarket.getFaction().getRelationshipLevel(Global.getSector().getFaction("player"));
+		if (this.submarket != null && this.submarket.getFaction() != null) {
+			RepLevel level = this.submarket.getFaction().getRelationshipLevel(Global.getSector().getFaction("player"));
 			if (!level.isAtWorst(MIN_REPUTATION)) {
 				return "Requires: " + this.submarket.getFaction().getDisplayName() + " - " + MIN_REPUTATION.getDisplayName().toLowerCase(); 
 			}
+		}
 		if (Global.getSector().getPlayerFleet() != null && !Global.getSector().getPlayerFleet().isTransponderOn())
 			return "Black market trade is not permitted"; 
 		return super.getTooltipAppendix(ui);
@@ -141,6 +147,7 @@ public class BlackcollarShipMarket extends MilitarySubmarketPlugin {
 	@Override
 	public boolean isEnabled(CoreUIAPI ui) {
 		if (Global.getSector().getPlayerFleet() != null && !Global.getSector().getPlayerFleet().isTransponderOn()) return false; 
+		if (this.submarket == null || this.submarket.getFaction() == null) return false;
 		RepLevel level = this.submarket.getFaction().getRelationshipLevel(Global.getSector().getFaction("player"));
 		return level.isAtWorst(MIN_REPUTATION);
 	}

@@ -4,35 +4,37 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
-import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin.ArrowData;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.impl.campaign.fleets.RouteLocationCalculator;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
-import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
+import com.fs.starfarer.api.impl.campaign.intel.events.BaseEventIntel;
 import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.BaseTooltipCreator;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI.TooltipCreator;
 import com.fs.starfarer.api.util.Misc;
 import data.campaign.econ.magellan_LevellerCellCondition;
 import data.campaign.fleets.magellan_LevellerInsurgencyManager;
 import data.campaign.ids.magellan_Factions;
-import data.campaign.ids.magellan_Tags;
 import data.hullmods.magellan_hullmodUtils;
 
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 /**
- * Strictly text-only Major Intel tracker for the sector-wide Leveller Dynamic Insurgents system.
- * Built on standard BaseIntelPlugin following Orbiting Spoons and vanilla Starsector UI conventions.
+ * Major Event Intel tracker for the sector-wide Leveller Dynamic Insurgents system.
+ * Uses Starsector's native BaseEventIntel graphical progress bar and stage marker system
+ * while keeping sector memory as the single source of truth for logistics progression.
  */
-public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
+public class magellan_LevellerInsurgencyIntel extends BaseEventIntel {
 
     public static final String INTEL_KEY = "$magellan_LevellerInsurgencyIntel";
     public static final String MEMORY_KEY_LOGISTICS_SCORE = "magellan_leveller_logistics_score";
@@ -83,14 +85,111 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
 
     public magellan_LevellerInsurgencyIntel() {
         super();
-        this.logisticsRating = computeLogisticsRatingFromScore();
+        setupStages();
+        syncProgressFromMemory();
         if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
             Global.getSector().getMemoryWithoutUpdate().set(INTEL_KEY, this);
         }
     }
 
+    protected void setupStages() {
+        this.maxProgress = MAX_LOGISTICS;
+        if (this.stages == null) {
+            this.stages = new ArrayList<>();
+        } else {
+            this.stages.clear();
+        }
+
+        addStage(Stage.AGITATION, 0, StageIconSize.SMALL);
+        EventStageData agitation = getDataFor(Stage.AGITATION);
+        if (agitation != null) {
+            agitation.showIconIfFirstStage = false;
+            agitation.sendIntelUpdateOnReaching = false;
+        }
+
+        addStage(Stage.INSURGENCY, 100, StageIconSize.MEDIUM);
+        EventStageData insurgency = getDataFor(Stage.INSURGENCY);
+        if (insurgency != null) {
+            insurgency.sendIntelUpdateOnReaching = false;
+        }
+
+        addStage(Stage.REVOLUTION, 200, StageIconSize.LARGE);
+        EventStageData revolution = getDataFor(Stage.REVOLUTION);
+        if (revolution != null) {
+            revolution.sendIntelUpdateOnReaching = false;
+        }
+    }
+
+    /**
+     * Ensures BaseEventIntel superclass fields, stage definitions, progress sync,
+     * and script/listener registrations are intact (critical for pre-upgrade saves).
+     */
+    public void ensureInitializedAndRegistered() {
+        if (this.stages == null) {
+            this.stages = new ArrayList<>();
+        }
+        if (this.factors == null) {
+            this.factors = new ArrayList<>();
+        }
+        if (this.random == null) {
+            this.random = new Random();
+        }
+        if (this.sortTier == null) {
+            this.sortTier = IntelSortTier.TIER_2;
+        }
+        if (this.sortieLocations == null) {
+            this.sortieLocations = new ArrayList<>();
+        }
+        if (this.targetMarkets == null) {
+            this.targetMarkets = new ArrayList<>();
+        }
+        if (this.operations == null) {
+            this.operations = new ArrayList<>();
+        }
+        if (this.maxProgress != MAX_LOGISTICS || this.stages.isEmpty()
+                || getDataFor(Stage.AGITATION) == null
+                || getDataFor(Stage.INSURGENCY) == null
+                || getDataFor(Stage.REVOLUTION) == null) {
+            setupStages();
+        }
+        syncProgressFromMemory();
+        if (Global.getSector() != null) {
+            if (!Global.getSector().hasScript(getClass())) {
+                Global.getSector().addScript(this);
+            }
+            if (Global.getSector().getListenerManager() != null
+                    && !Global.getSector().getListenerManager().hasListener(this)) {
+                Global.getSector().getListenerManager().addListener(this);
+            }
+        }
+    }
+
+    protected Object readResolve() {
+        ensureInitializedAndRegistered();
+        return this;
+    }
+
+    /**
+     * Synchronizes BaseEventIntel.progress directly from sector memory without emitting
+     * duplicate stage-reached notifications (LevellerInsurgencyManager is the single source of truth).
+     */
+    public void syncProgressFromMemory() {
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) {
+            return;
+        }
+        int clamped = Math.max(0, Math.min(MAX_LOGISTICS, getLogisticsScore()));
+        this.progress = clamped;
+        this.logisticsRating = clamped / (float) MAX_LOGISTICS;
+    }
+
     private static float computeLogisticsRatingFromScore() {
         return Math.max(0f, Math.min(1.0f, getLogisticsScore() / (float) MAX_LOGISTICS));
+    }
+
+    public static Stage getStageForScore(int score) {
+        if (score >= 200) return Stage.REVOLUTION;
+        if (score >= 100) return Stage.INSURGENCY;
+        return Stage.AGITATION;
     }
 
     public static magellan_LevellerInsurgencyIntel get() {
@@ -122,19 +221,6 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
 
     public static magellan_LevellerInsurgencyIntel addOrUpdate() {
         return getOrCreate();
-    }
-
-    protected Object readResolve() {
-        if (this.sortieLocations == null) {
-            this.sortieLocations = new ArrayList<>();
-        }
-        if (this.targetMarkets == null) {
-            this.targetMarkets = new ArrayList<>();
-        }
-        if (this.operations == null) {
-            this.operations = new ArrayList<>();
-        }
-        return this;
     }
 
     public static int getLogisticsScore() {
@@ -196,6 +282,40 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
     }
 
     @Override
+    protected void advanceImpl(float amount) {
+        syncProgressFromMemory();
+        super.advanceImpl(amount);
+    }
+
+    @Override
+    public void reportEconomyTick(int iterIndex) {
+        // Sync only: magellan_LevellerInsurgencyManager is the single source of truth for logistics progression.
+        syncProgressFromMemory();
+    }
+
+    @Override
+    public int getProgress() {
+        syncProgressFromMemory();
+        return super.getProgress();
+    }
+
+    @Override
+    public float getProgressFraction() {
+        syncProgressFromMemory();
+        return super.getProgressFraction();
+    }
+
+    @Override
+    public boolean withMonthlyFactors() {
+        return false;
+    }
+
+    @Override
+    public boolean withOneTimeFactors() {
+        return false;
+    }
+
+    @Override
     public String getName() {
         return "Leveller Insurgency Network";
     }
@@ -210,15 +330,299 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         if (Global.getSector() != null && Global.getSector().getFaction(magellan_Factions.MG_LEVELLERS) != null) {
             return Global.getSector().getFaction(magellan_Factions.MG_LEVELLERS).getCrest();
         }
-        return "graphics/icons/markets/hostile_activity.png";
+        return "graphics/Magellan/factions/crest_levellers.png";
     }
 
     @Override
     public FactionAPI getFactionForUIColors() {
         if (Global.getSector() != null) {
-            return Global.getSector().getFaction(magellan_Factions.MG_LEVELLERS);
+            FactionAPI levellers = Global.getSector().getFaction(magellan_Factions.MG_LEVELLERS);
+            if (levellers != null) {
+                return levellers;
+            }
         }
-        return null;
+        return super.getFactionForUIColors();
+    }
+
+    @Override
+    public Color getBarColor() {
+        Color base = magellan_hullmodUtils.getLevellerHLColor();
+        return Misc.interpolateColor(base, Color.black, 0.25f);
+    }
+
+    @Override
+    public Color getBarBracketColor() {
+        return magellan_hullmodUtils.getLevellerHLColor();
+    }
+
+    @Override
+    protected Color getBaseStageColor(Object stageId) {
+        if (stageId == Stage.REVOLUTION) {
+            return Misc.getNegativeHighlightColor();
+        }
+        if (stageId == Stage.INSURGENCY) {
+            return Misc.getHighlightColor();
+        }
+        return magellan_hullmodUtils.getLevellerHLColor();
+    }
+
+    @Override
+    protected String getStageIconImpl(Object stageId) {
+        if (stageId == Stage.AGITATION) {
+            if (Global.getSettings() != null) {
+                String sprite = Global.getSettings().getSpriteName("intel", "sleeper_cells");
+                if (sprite != null && !sprite.isEmpty()) return sprite;
+            }
+            return getIcon();
+        }
+        if (stageId == Stage.INSURGENCY) {
+            if (Global.getSettings() != null) {
+                String sprite = Global.getSettings().getSpriteName("intel", "active_cells");
+                if (sprite != null && !sprite.isEmpty()) return sprite;
+            }
+            return getIcon();
+        }
+        if (stageId == Stage.REVOLUTION) {
+            return getIcon();
+        }
+        return getIcon();
+    }
+
+    @Override
+    public TooltipCreator getBarTooltip() {
+        return new BaseTooltipCreator() {
+            @Override
+            public float getTooltipWidth(Object tooltipParam) {
+                return 450f;
+            }
+
+            @Override
+            public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                syncProgressFromMemory();
+                float opad = 10f;
+                int score = getProgress();
+                String tier = getReadinessTier(score);
+                Color tierColor = getReadinessColor(score);
+                Color hl = Misc.getHighlightColor();
+
+                tooltip.addPara("Insurgency logistics: %s out of %s points.", 0f, hl,
+                        "" + score, "" + MAX_LOGISTICS);
+                tooltip.addPara("Current operational tier: %s (%s operational readiness).", opad,
+                        Misc.getTextColor(), tierColor, tier, String.format("%.0f%%", getLogisticsRating() * 100f));
+                tooltip.addPara(
+                        "Logistics grows as Leveller partisans smuggle arms, raid Protectorate shipping, or receive deliveries at Rosebriar Station, and decays by ~1 point per day when no active sorties are deployed.",
+                        opad);
+            }
+        };
+    }
+
+    @Override
+    public TooltipCreator getStageTooltipImpl(final Object stageId) {
+        final EventStageData esd = getDataFor(stageId);
+        if (esd == null) return null;
+
+        return new BaseTooltipCreator() {
+            @Override
+            public float getTooltipWidth(Object tooltipParam) {
+                return 420f;
+            }
+
+            @Override
+            public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                float opad = 10f;
+                Color hl = Misc.getHighlightColor();
+                Color lev = magellan_hullmodUtils.getLevellerHLColor();
+
+                if (stageId == Stage.AGITATION) {
+                    tooltip.addTitle("Stage 1: Underground Agitation", lev);
+                    tooltip.addPara("Threshold: %s - %s Logistics Points.", opad, hl, "0", "99");
+                    tooltip.addPara(
+                            "Clandestine sleeper cells infiltrate vulnerable worlds across Protectorate space, probing defenses and establishing covert supply conduits.",
+                            opad);
+                } else if (stageId == Stage.INSURGENCY) {
+                    tooltip.addTitle("Stage 2: Coordinated Insurgency", Misc.getHighlightColor());
+                    tooltip.addPara("Threshold: %s - %s Logistics Points.", opad, hl, "100", "199");
+                    tooltip.addPara(
+                            "Partisan squadrons escalate to organized blockade runners, commerce raiders, and sustained logistical resupply of infiltrated colonies.",
+                            opad);
+                } else if (stageId == Stage.REVOLUTION) {
+                    tooltip.addTitle("Stage 3: Sector-Wide Revolution", Misc.getNegativeHighlightColor());
+                    tooltip.addPara("Threshold: %s - %s Logistics Points.", opad, hl, "200", "" + MAX_LOGISTICS);
+                    tooltip.addPara(
+                            "Rosebriar Station deploys full-strength revolutionary strike wings and multi-pronged insurrection sorties across Protectorate core worlds.",
+                            opad);
+                }
+            }
+        };
+    }
+
+    @Override
+    public void addStageDescriptionText(TooltipMakerAPI info, float width, Object stageId) {
+        syncProgressFromMemory();
+        int score = getProgress();
+        Stage activeStage = getStageForScore(score);
+        if (stageId != activeStage) {
+            return;
+        }
+
+        float opad = 10f;
+        float spad = 3f;
+        Color tc = Misc.getTextColor();
+        Color hl = Misc.getHighlightColor();
+        Color pos = Misc.getPositiveHighlightColor();
+        String tier = getReadinessTier(score);
+        Color tierColor = getReadinessColor(score);
+        String ratingPct = String.format("%.0f%%", getLogisticsRating() * 100f);
+
+        LabelAPI header = info.addPara("Operational Readiness: %s (%s / %s Logistics | %s Efficiency)",
+                0f, tc, tierColor, tier, "" + score, "" + MAX_LOGISTICS, ratingPct);
+        if (header != null) {
+            header.setHighlight(tier, "" + score, "" + MAX_LOGISTICS, ratingPct);
+            header.setHighlightColors(tierColor, hl, hl, pos);
+        }
+
+        info.addPara(
+                "The Leveller Movement is a radical egalitarian revolutionary network waging an asymmetric guerrilla war against the autocratic rule of the Magellan Protectorate from Rosebriar Station in the Rose Nebula.",
+                spad);
+
+        if (activeStage == Stage.REVOLUTION) {
+            info.addPara(
+                    "Revolutionary supply reserves are fully mobilized. Heavy partisan task forces and strike wings are operating at peak sortie tempo.",
+                    tierColor, opad);
+        } else if (activeStage == Stage.INSURGENCY) {
+            info.addPara(
+                    "Coordinated insurgency is underway. Armed blockade runners and raiding detachments are actively reinforcing sleeper cells across the sector.",
+                    tierColor, opad);
+        } else {
+            info.addPara(
+                    "Underground agitation persists across Protectorate frontiers. Covert cells are gathering materiel and probing garrison coverage.",
+                    tierColor, opad);
+        }
+    }
+
+    @Override
+    public void afterStageDescriptions(TooltipMakerAPI info) {
+        syncProgressFromMemory();
+        float opad = 10f;
+        float spad = 3f;
+        Color tc = Misc.getTextColor();
+        Color hl = Misc.getHighlightColor();
+        Color pos = Misc.getPositiveHighlightColor();
+        Color lev = magellan_hullmodUtils.getLevellerHLColor();
+        Color mag = magellan_hullmodUtils.getMagellanHLColor();
+
+        TooltipMakerAPI sub = info.beginSubTooltip(getBarWidth());
+        TooltipMakerAPI target = (sub != null) ? sub : info;
+
+        // Subverted Colonies & Cell Activity
+        target.addSectionHeading("Infiltrated Colonies & Sleeper Cells", Alignment.MID, opad);
+
+        List<MarketAPI> targets = getActiveTargetColonies();
+        if (targets.isEmpty()) {
+            target.addPara("No active target colonies are currently under insurgent cell subversion.", Misc.getGrayColor(), opad);
+        } else {
+            target.addPara("Colonies actively harboring clandestine Leveller partisan cells:", opad);
+            bullet(target);
+            for (MarketAPI m : targets) {
+                if (m == null) continue;
+                String factionName = m.getFaction() != null ? m.getFaction().getDisplayName() : "Unknown";
+                LabelAPI row = target.addPara("%s (%s, Size %s)", spad, tc, hl, m.getName(), factionName, String.valueOf(m.getSize()));
+                if (row != null) {
+                    row.setHighlight(m.getName(), factionName);
+                    row.setHighlightColors(hl, m.getFaction() != null ? m.getFaction().getBaseUIColor() : hl);
+                }
+            }
+            unindent(target);
+        }
+
+        // Active Partisan Sorties & Field Operations
+        target.addSectionHeading("Active Partisan Sorties & Telemetry", Alignment.MID, opad);
+
+        magellan_LevellerInsurgencyManager manager = magellan_LevellerInsurgencyManager.getInstance();
+        List<CampaignFleetAPI> activeFleets = (manager != null) ? manager.getActiveFleets() : null;
+
+        if (activeFleets == null || activeFleets.isEmpty()) {
+            target.addPara("No partisan task forces or blockade runners are currently in transit.", Misc.getGrayColor(), opad);
+        } else {
+            bullet(target);
+            for (CampaignFleetAPI fleet : activeFleets) {
+                if (fleet == null || !fleet.isAlive() || fleet.getMemoryWithoutUpdate() == null) continue;
+
+                String fleetName = fleet.getName() != null ? fleet.getName() : "Unknown Fleet";
+                String locationName = fleet.getContainingLocation() != null
+                        ? fleet.getContainingLocation().getName() : "Hyperspace";
+
+                String sortieTypeRaw = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_SORTIE_TYPE);
+                String sortieType = sortieTypeRaw != null ? sortieTypeRaw.replace("_", " ") : "Sortie";
+
+                String marketId = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_MARKET);
+                MarketAPI targetMarket = (marketId != null && Global.getSector() != null && Global.getSector().getEconomy() != null)
+                        ? Global.getSector().getEconomy().getMarket(marketId) : null;
+                String targetName = targetMarket != null ? targetMarket.getName() : "Core Space";
+
+                String distStr = "N/A";
+                String etaStr = "N/A";
+                if (targetMarket != null && targetMarket.getPrimaryEntity() != null
+                        && fleet.getLocationInHyperspace() != null
+                        && targetMarket.getPrimaryEntity().getLocationInHyperspace() != null) {
+                    float distLY = Misc.getDistanceLY(
+                            fleet.getLocationInHyperspace(),
+                            targetMarket.getPrimaryEntity().getLocationInHyperspace()
+                    );
+                    distStr = String.format("%.1f", distLY);
+                    SectorEntityToken targetEntity = targetMarket.getPrimaryEntity();
+                    try {
+                        float etaDays = RouteLocationCalculator.getTravelDays(fleet, targetEntity);
+                        if (!Float.isNaN(etaDays) && !Float.isInfinite(etaDays) && etaDays >= 0) {
+                            etaStr = String.format("%.0f", etaDays);
+                        }
+                    } catch (Throwable t) {
+                        etaStr = "N/A";
+                    }
+                }
+
+                LabelAPI fleetRow = target.addPara("%s (%s) | Target: %s | Mission: %s | Distance: %s LY (ETA: ~%s days)",
+                        spad, tc, lev, fleetName, locationName, targetName, sortieType, distStr, etaStr);
+                if (fleetRow != null) {
+                    fleetRow.setHighlight(fleetName, targetName, sortieType, distStr, etaStr);
+                    fleetRow.setHighlightColors(lev, hl, pos, hl, hl);
+                }
+            }
+            unindent(target);
+        }
+
+        target.addPara("Network Attrition: Logistics score passively decreases by ~1 point per day when no active sorties are deployed.", pos, opad);
+
+        // Dual-Path Strategic Guidance
+        target.addSectionHeading("Dual-Path Strategic Guidance", Alignment.MID, opad);
+
+        target.addPara("Path I: Allied Revolutionary Support (Pro-Leveller)", lev, opad);
+        bullet(target);
+        target.addPara("Smuggle Hand Weapons and Supplies to colonies infiltrated by Leveller cells to reinforce underground partisans.", spad);
+        target.addPara("Deliver Heavy Machinery and Munitions to Rosebriar Station in the Rose Nebula to replenish sortie logistics.", spad);
+        target.addPara("Escort Leveller commerce raiders, blockade runners, and strike wings operating in Protectorate systems.", spad);
+        unindent(target);
+
+        target.addPara("Path II: Protectorate Counter-Insurgency (Pro-Protectorate)", mag, opad);
+        bullet(target);
+        target.addPara("Construct Military Bases or High Commands on vulnerable colonies to suppress cell activity.", spad);
+        target.addPara("Maintain colony stability at 8 or higher to starve out insurgent agitators and eradicate sleeper cells within 15 days.", spad);
+        target.addPara("Intercept and destroy Leveller arms smugglers and raiding fleets before they reach target colonies.", spad);
+        unindent(target);
+
+        if (sub != null) {
+            info.endSubTooltip();
+            if (sub.getPosition() != null) {
+                sub.getPosition().setHeight(sub.getHeightSoFar());
+            }
+            info.addCustom(sub, opad);
+        }
+    }
+
+    @Override
+    public void createLargeDescription(CustomPanelAPI panel, float width, float height) {
+        ensureInitializedAndRegistered();
+        super.createLargeDescription(panel, width, height);
     }
 
     @Override
@@ -389,9 +793,8 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
 
     @Override
     public void createIntelInfo(TooltipMakerAPI info, ListInfoMode mode) {
-        Color c = getTitleColor(mode);
-        info.addPara(getName(), c, 0f);
-        addBulletPoints(info, mode);
+        syncProgressFromMemory();
+        super.createIntelInfo(info, mode);
     }
 
     @Override
@@ -421,166 +824,6 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
     }
 
     @Override
-    public boolean hasSmallDescription() {
-        return true;
-    }
-
-    @Override
-    public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
-        info.addSpacer(24f); // Clear top-right "Show on map" button
-        createDescriptionContent(info, width - 12f, height, false);
-    }
-
-    @Override
-    public boolean hasLargeDescription() {
-        return true;
-    }
-
-    @Override
-    public void createLargeDescription(CustomPanelAPI panel, float width, float height) {
-        float scrollbarPad = 14f;
-        TooltipMakerAPI desc = panel.createUIElement(width, height, true);
-        createDescriptionContent(desc, width - scrollbarPad, height, true);
-        panel.addUIElement(desc).inTL(0, 0);
-    }
-
-    protected void createDescriptionContent(TooltipMakerAPI info, float width, float height, boolean isExpanded) {
-        float opad = 10f;
-        float spad = 3f;
-        Color tc = Misc.getTextColor();
-        Color hl = Misc.getHighlightColor();
-        Color pos = Misc.getPositiveHighlightColor();
-        Color neg = Misc.getNegativeHighlightColor();
-        Color lev = magellan_hullmodUtils.getLevellerHLColor();
-        Color mag = magellan_hullmodUtils.getMagellanHLColor();
-
-        int score = getLogisticsScore();
-        String tier = getReadinessTier(score);
-        Color tierColor = getReadinessColor(score);
-        float rating = getLogisticsRating();
-
-        // Introductory Narrative
-        info.addPara(
-            "The Leveller Movement is a radical egalitarian revolutionary network waging an asymmetric guerrilla war against the autocratic rule of the Magellan Protectorate. Operating from the sanctuary of Rosebriar Station within the turbulent dust clouds of the Rose Nebula, the movement relies on clandestine sleeper cells, weapon smuggling conduits, and automated drone raiding squadrons.",
-            opad
-        );
-
-        // Insurgency Logistics & Readiness Telemetry
-        info.addSectionHeading("Insurgency Logistics & Readiness", Alignment.MID, opad);
-
-        LabelAPI tierLabel = info.addPara("Operational Readiness: %s", opad, tc, tierColor, tier);
-        if (tierLabel != null) {
-            tierLabel.setHighlight(tier);
-            tierLabel.setHighlightColors(tierColor);
-        }
-
-        String progressStr = getProgressBar(score, MAX_LOGISTICS, 40);
-        LabelAPI barLabel = info.addPara("Logistics Score: %s / %s Points\n%s", spad + 2f, tc, hl, "" + score, "" + MAX_LOGISTICS, progressStr);
-        if (barLabel != null) {
-            barLabel.setHighlight("" + score, "" + MAX_LOGISTICS, progressStr);
-            barLabel.setHighlightColors(tierColor, hl, tierColor);
-        }
-
-        LabelAPI ratLabel = info.addPara("Fleet Logistics Efficiency: %s Operational Readiness", spad, tc, hl, String.format("%.0f%%", rating * 100f));
-        if (ratLabel != null) {
-            ratLabel.setHighlight(String.format("%.0f%%", rating * 100f));
-            ratLabel.setHighlightColors(pos);
-        }
-
-        // Subverted Colonies & Cell Activity
-        info.addSectionHeading("Infiltrated Colonies & Sleeper Cells", Alignment.MID, opad);
-
-        List<MarketAPI> targets = getActiveTargetColonies();
-        if (targets.isEmpty()) {
-            info.addPara("No active target colonies are currently under insurgent cell subversion.", Misc.getGrayColor(), opad);
-        } else {
-            info.addPara("Colonies actively harboring clandestine Leveller partisan cells:", opad);
-            bullet(info);
-            for (MarketAPI m : targets) {
-                if (m == null) continue;
-                String factionName = m.getFaction() != null ? m.getFaction().getDisplayName() : "Unknown";
-                LabelAPI row = info.addPara("%s (%s, Size %s)", spad, tc, hl, m.getName(), factionName, String.valueOf(m.getSize()));
-                row.setHighlight(m.getName(), factionName);
-                row.setHighlightColors(hl, m.getFaction() != null ? m.getFaction().getBaseUIColor() : hl);
-            }
-            unindent(info);
-        }
-
-        // Active Partisan Sorties & Field Operations
-        info.addSectionHeading("Active Partisan Sorties & Telemetry", Alignment.MID, opad);
-
-        magellan_LevellerInsurgencyManager manager = magellan_LevellerInsurgencyManager.getInstance();
-        List<CampaignFleetAPI> activeFleets = (manager != null) ? manager.getActiveFleets() : null;
-
-        if (activeFleets == null || activeFleets.isEmpty()) {
-            info.addPara("No partisan task forces or blockade runners are currently in transit.", Misc.getGrayColor(), opad);
-        } else {
-            bullet(info);
-            for (CampaignFleetAPI fleet : activeFleets) {
-                if (fleet == null || !fleet.isAlive() || fleet.getMemoryWithoutUpdate() == null) continue;
-
-                String fleetName = fleet.getName() != null ? fleet.getName() : "Unknown Fleet";
-                String locationName = fleet.getContainingLocation() != null
-                        ? fleet.getContainingLocation().getName() : "Hyperspace";
-
-                String sortieTypeRaw = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_SORTIE_TYPE);
-                String sortieType = sortieTypeRaw != null ? sortieTypeRaw.replace("_", " ") : "Sortie";
-
-                String marketId = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_MARKET);
-                MarketAPI targetMarket = (marketId != null && Global.getSector() != null && Global.getSector().getEconomy() != null)
-                        ? Global.getSector().getEconomy().getMarket(marketId) : null;
-                String targetName = targetMarket != null ? targetMarket.getName() : "Core Space";
-
-                String distStr = "N/A";
-                String etaStr = "N/A";
-                if (targetMarket != null && targetMarket.getPrimaryEntity() != null
-                        && fleet.getLocationInHyperspace() != null
-                        && targetMarket.getPrimaryEntity().getLocationInHyperspace() != null) {
-                    float distLY = Misc.getDistanceLY(
-                            fleet.getLocationInHyperspace(),
-                            targetMarket.getPrimaryEntity().getLocationInHyperspace()
-                    );
-                    distStr = String.format("%.1f", distLY);
-                    SectorEntityToken targetEntity = targetMarket.getPrimaryEntity();
-                    try {
-                        float etaDays = RouteLocationCalculator.getTravelDays(fleet, targetEntity);
-                        if (!Float.isNaN(etaDays) && !Float.isInfinite(etaDays) && etaDays >= 0) {
-                            etaStr = String.format("%.0f", etaDays);
-                        }
-                    } catch (Throwable t) {
-                        etaStr = "N/A";
-                    }
-                }
-
-                LabelAPI fleetRow = info.addPara("%s (%s) | Target: %s | Mission: %s | Distance: %s LY (ETA: ~%s days)",
-                        spad, tc, lev, fleetName, locationName, targetName, sortieType, distStr, etaStr);
-                fleetRow.setHighlight(fleetName, targetName, sortieType, distStr, etaStr);
-                fleetRow.setHighlightColors(lev, hl, pos, hl, hl);
-            }
-            unindent(info);
-        }
-
-        info.addPara("• Network Attrition: Logistics score passively decreases by ~1 point per day when no active sorties are deployed.", pos, spad);
-
-        // Dual-Path Strategic Guidance
-        info.addSectionHeading("Dual-Path Strategic Guidance", Alignment.MID, opad);
-
-        info.addPara("Path I: Allied Revolutionary Support (Pro-Leveller)", lev, opad);
-        bullet(info);
-        info.addPara("Smuggle Hand Weapons and Supplies to colonies infiltrated by Leveller cells to reinforce underground partisans.", spad);
-        info.addPara("Deliver Heavy Machinery and Munitions to Rosebriar Station in the Rose Nebula to replenish sortie logistics.", spad);
-        info.addPara("Escort Leveller commerce raiders, blockade runners, and strike wings operating in Protectorate systems.", spad);
-        unindent(info);
-
-        info.addPara("Path II: Protectorate Counter-Insurgency (Pro-Protectorate)", mag, opad);
-        bullet(info);
-        info.addPara("Construct Military Bases or High Commands on vulnerable colonies to suppress cell activity.", spad);
-        info.addPara("Maintain colony stability at 8 or higher to starve out insurgent agitators and eradicate sleeper cells within 15 days.", spad);
-        info.addPara("Intercept and destroy Leveller arms smugglers and raiding fleets before they reach target colonies.", spad);
-        unindent(info);
-    }
-
-    @Override
     public boolean shouldRemoveIntel() {
         return false;
     }
@@ -597,6 +840,7 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         this.logisticsRating = Math.max(0f, Math.min(1.0f, logisticsRating));
         if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
             setLogisticsScore(Math.round(this.logisticsRating * MAX_LOGISTICS));
+            syncProgressFromMemory();
         }
     }
 

@@ -226,7 +226,7 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
 
     @Override
     public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
-        info.addPara("An aristocratic fixer representing the Voscune family has contracted you for a covert liquidation. The family's youngest heir defected to the Levellers, taking high-tech military hardware, prototype strike fighters, and a custom strike corvette. The family requires his permanent elimination in deep space.", 10f);
+        info.addPara("An aristocratic fixer representing the Voscune family has contracted you for a covert liquidation. The family's youngest heir defected to the Levellers, taking high-tech military hardware, prototype strike fighters, and a heavily modified prototype destroyer. The family requires his permanent elimination in deep space.", 10f);
         info.addPara("Reward: 200,000 credits, salvaged weaponry, fighter prototypes, and a custom corvette blueprint.", 10f);
         String locName = (hideout != null && hideout.getStarSystem() != null) ? hideout.getStarSystem().getName() : "deep space";
         info.addPara("Last known position: " + locName, 10f);

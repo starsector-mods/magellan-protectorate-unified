@@ -8,8 +8,11 @@ import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.impl.campaign.fleets.DisposableFleetManager;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
+import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.intel.bases.PirateBaseManager;
 import com.fs.starfarer.api.util.Misc;
+
+import java.util.List;
 
 public class magellan_DisposableLevellerFleetManager
 extends DisposableFleetManager {
@@ -22,7 +25,33 @@ extends DisposableFleetManager {
         return "magellan_leveller_spawnID";
     }
 
+    protected boolean hasLivingLevellerMarket() {
+        if (Global.getSector() == null || Global.getSector().getEconomy() == null) {
+            return false;
+        }
+        List<MarketAPI> markets = Global.getSector().getEconomy().getMarketsCopy();
+        if (markets == null) {
+            return false;
+        }
+        for (MarketAPI market : markets) {
+            if (market == null || market.isHidden() || market.isPlanetConditionMarketOnly()) {
+                continue;
+            }
+            if (!"magellan_leveller".equals(market.getFactionId())) {
+                continue;
+            }
+            if (market.hasCondition(Conditions.DECIVILIZED) || market.hasCondition("decivilized")) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
     protected int getDesiredNumFleetsForSpawnLocation() {
+        if (!hasLivingLevellerMarket()) {
+            return 0;
+        }
         MarketAPI player;
         MarketAPI mags = this.getLargestMarket("magellan_protectorate");
         String commission = Misc.getCommissionFactionId();
@@ -32,7 +61,7 @@ extends DisposableFleetManager {
         if (mags == null) {
             return 0;
         }
-        return mags.getSize();
+        return Math.min(3, Math.max(1, (mags.getSize() + 1) / 2));
     }
 
     protected MarketAPI getLargestMarket(String faction) {
