@@ -42,6 +42,7 @@ public class shenUtils {
 
 
     public static float getEngineFractionDisabled(ShipAPI ship) {
+        if (ship == null || ship.getEngineController() == null) return 0f;
         float maxThrust = 0;
         float onlineThrust = 0;
 
@@ -119,6 +120,7 @@ public class shenUtils {
         return retVal;
     }
     public static void blink(Vector2f at) {
+        if (at == null || Global.getCombatEngine() == null) return;
         Global.getCombatEngine().addHitParticle(at, new Vector2f(), 30, 1, 0.1f, Color.RED);
     }
     public static List<ShipAPI> getShipsOnSegment(Vector2f from, Vector2f to) {
@@ -180,6 +182,7 @@ public class shenUtils {
         return getFirstShipOnSegment(weapon.getLocation(), endPoint, weapon.getShip());
     }
     public static float getArmorPercent(ShipAPI ship) {
+        if (ship == null || ship.getArmorGrid() == null || ship.getArmorGrid().getGrid() == null || ship.getArmorGrid().getGrid().length == 0) return 0f;
         float acc = 0;
         int width = ship.getArmorGrid().getGrid().length;
         int height = ship.getArmorGrid().getGrid()[0].length;
@@ -193,6 +196,7 @@ public class shenUtils {
         return acc / (width * height);
     }
     public static void setArmorPercentage(ShipAPI ship, float armorPercent) {
+        if (ship == null || ship.getArmorGrid() == null) return;
         ArmorGridAPI armorGrid = ship.getArmorGrid();
 
         armorPercent = Math.min(1, Math.max(0, armorPercent));
@@ -234,19 +238,21 @@ public class shenUtils {
         return cellLoc;
     }
     public static void print(String str) {
+        if (Global.getCombatEngine() == null) return;
         print(Global.getCombatEngine().getPlayerShip(), str);
     }
     public static void print(ShipAPI at, String str) {
-        if(at == null) return;
+        if (at == null || Global.getCombatEngine() == null) return;
 
         Global.getCombatEngine().addFloatingText(at.getLocation(), str, 40, Color.green, at, 1, 5);
     }
     public static void print(Vector2f at, String str) {
-        if(at == null) return;
+        if (at == null || Global.getCombatEngine() == null) return;
 
         Global.getCombatEngine().addFloatingText(at, str, 40, Color.green, null, 1, 5);
     }
     public static void destroy(CombatEntityAPI entity) {
+        if (entity == null || Global.getCombatEngine() == null) return;
         Global.getCombatEngine().applyDamage(entity, entity.getLocation(),
                 entity.getMaxHitpoints() * 10f, DamageType.HIGH_EXPLOSIVE, 0,
                 true, true, entity);
@@ -255,6 +261,7 @@ public class shenUtils {
         return estimateIncomingDamage(ship, DEFAULT_DAMAGE_WINDOW);
     }
     public static float estimateIncomingDamage(ShipAPI ship, float damageWindowSeconds) {
+        if (ship == null || Global.getCombatEngine() == null) return 0f;
         float accumulator = 0f;
 
         accumulator += estimateIncomingBeamDamage(ship, damageWindowSeconds);
@@ -279,6 +286,7 @@ public class shenUtils {
         return accumulator;
     }
     public static float estimateAllIncomingDamage(ShipAPI ship) {
+        if (ship == null || Global.getCombatEngine() == null) return 0f;
         float accumulator = 0f;
 
         accumulator += estimateIncomingBeamDamage(ship, DEFAULT_DAMAGE_WINDOW);
@@ -300,12 +308,13 @@ public class shenUtils {
         return accumulator;
     }
     public static float estimateIncomingBeamDamage(ShipAPI ship, float damageWindowSeconds) {
+        if (ship == null || Global.getCombatEngine() == null) return 0f;
         float accumulator = 0f;
 
         for (Iterator iter = Global.getCombatEngine().getBeams().iterator(); iter.hasNext();) {
             BeamAPI beam = (BeamAPI)iter.next();
 
-            if(beam.getDamageTarget() != ship) continue;
+            if (beam == null || beam.getDamageTarget() != ship || beam.getWeapon() == null || beam.getWeapon().getDerivedStats() == null) continue;
 
             float dps = beam.getWeapon().getDerivedStats().getDamageOver30Sec() / 30;
             float emp = beam.getWeapon().getDerivedStats().getEmpPerSecond();
@@ -316,6 +325,7 @@ public class shenUtils {
         return accumulator;
     }
     public static float estimateIncomingMissileDamage(ShipAPI ship) {
+        if (ship == null || Global.getCombatEngine() == null) return 0f;
         float accumulator = 0f;
         DamagingProjectileAPI missile;
 
@@ -441,19 +451,23 @@ public class shenUtils {
         return retVal;
     }
     public static float getFPStrength(ShipAPI ship) {
+        if (ship == null || Global.getCombatEngine() == null || Global.getCombatEngine().getFleetManager(ship.getOwner()) == null) return 0f;
         DeployedFleetMemberAPI member = Global.getCombatEngine().getFleetManager(ship.getOwner()).getDeployedFleetMember(ship);
         return (member == null || member.getMember() == null)
                 ? 0
                 : member.getMember().getMemberStrength();
     }
     public static float getFP(ShipAPI ship) {
+        if (ship == null || Global.getCombatEngine() == null || Global.getCombatEngine().getFleetManager(ship.getOwner()) == null) return 0f;
         DeployedFleetMemberAPI member = Global.getCombatEngine().getFleetManager(ship.getOwner()).getDeployedFleetMember(ship);
         return (member == null || member.getMember() == null)
                 ? 0
                 : member.getMember().getFleetPointCost();
     }
     public static float getBaseOverloadDuration(ShipAPI ship) {
-        return (Float)baseOverloadTimes.get(ship.getHullSize());
+        if (ship == null || ship.getHullSize() == null) return 6f;
+        Float dur = baseOverloadTimes.get(ship.getHullSize());
+        return dur != null ? dur : 6f;
     }
     public static float estimateOverloadDurationOnHit(ShipAPI ship, float damage, DamageType type) {
         if(ship.getShield() == null) return 0;
@@ -480,6 +494,9 @@ public class shenUtils {
     }
 
     public static float effectiveRadius(ShipAPI ship) {
+        if (ship == null) {
+            return 0f;
+        }
         if (ship.getSpriteAPI() == null || ship.isPiece()) {
             return ship.getCollisionRadius();
         } else {

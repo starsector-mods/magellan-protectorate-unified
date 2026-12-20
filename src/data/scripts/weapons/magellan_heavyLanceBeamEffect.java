@@ -84,7 +84,7 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
                 Vector2f spawnPoint = MathUtils.getRandomPointOnLine(beam.getFrom(), beam.getTo());
                 spawnPoint = MathUtils.getRandomPointInCircle(spawnPoint, beamWidth * PARTICLE_SPAWN_WIDTH_MULT_PREFIRE);
 
-                if (!Global.getCombatEngine().getViewport().isNearViewport(spawnPoint, PARTICLE_SIZE_MAX_PREFIRE * 3f)) {
+                if (engine.getViewport() != null && !engine.getViewport().isNearViewport(spawnPoint, PARTICLE_SIZE_MAX_PREFIRE * 3f)) {
                     continue;
                 }
 
@@ -107,7 +107,7 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
                 Vector2f spawnPoint = MathUtils.getRandomPointOnLine(beam.getFrom(), beam.getTo());
                 spawnPoint = MathUtils.getRandomPointInCircle(spawnPoint, beamWidth * PARTICLE_SPAWN_WIDTH_MULT);
 
-                if (!Global.getCombatEngine().getViewport().isNearViewport(spawnPoint, PARTICLE_SIZE_MAX * 3f)) {
+                if (engine.getViewport() != null && !engine.getViewport().isNearViewport(spawnPoint, PARTICLE_SIZE_MAX * 3f)) {
                     continue;
                 }
 
@@ -121,9 +121,9 @@ public class magellan_heavyLanceBeamEffect implements BeamEffectPlugin {
 
         if (hasFired) {
             Vector2f pos = weapon.getLocation();
-            if (weapon.getSlot().isHardpoint()) {
+            if (weapon.getSlot() != null && weapon.getSlot().isHardpoint()) {
                 Vector2f offset = new Vector2f();
-                offset = VectorUtils.rotate(offset, weapon.getSlot().getAngle() - 90f + weapon.getShip().getFacing());
+                offset = VectorUtils.rotate(offset, weapon.getSlot().getAngle() - 90f + ship.getFacing());
                 pos = Vector2f.add(pos, offset, pos);
             }
         }

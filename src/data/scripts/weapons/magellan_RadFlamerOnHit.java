@@ -102,7 +102,9 @@ implements OnHitEffectPlugin {
             this.fader.advance(amount);
             volume = this.fader.getBrightness();
         }
-        Global.getSoundPlayer().playLoop("disintegrator_loop", this.target, 1.0f, volume, loc, this.target.getVelocity());
+        if (Global.getSoundPlayer() != null) {
+            Global.getSoundPlayer().playLoop("disintegrator_loop", this.target, 1.0f, volume, loc, this.target.getVelocity());
+        }
         this.interval.advance(amount);
         if (this.interval.intervalElapsed() && this.ticks < NUM_TICKS && this.target.isAlive()
                 && Global.getCombatEngine().isEntityInPlay(this.target)) {
@@ -169,7 +171,8 @@ implements OnHitEffectPlugin {
     }
 
     public boolean isExpired() {
-        return this.particles.isEmpty() && (this.ticks >= NUM_TICKS || this.target == null || !this.target.isAlive() || !Global.getCombatEngine().isEntityInPlay(this.target));
+        CombatEngineAPI engine = Global.getCombatEngine();
+        return this.particles.isEmpty() && (this.ticks >= NUM_TICKS || this.target == null || !this.target.isAlive() || engine == null || !engine.isEntityInPlay(this.target));
     }
 
     public void render(CombatEngineLayers layer, ViewportAPI viewport) {

@@ -57,6 +57,7 @@ public class magellan_ModernizedHullmodsTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     public void testContraMod_DeprecatedAndInapplicable() {
         magellan_contraMod mod = new magellan_contraMod();
         assertFalse(mod.isApplicableToShip(null));

@@ -33,6 +33,9 @@ implements ProximityExplosionEffect {
         float angle;
         int j;
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || explosion == null || originalProjectile == null) {
+            return;
+        }
         Vector2f v_proj = new Vector2f((ReadableVector2f)originalProjectile.getVelocity());
         Vector2f loc_boom = new Vector2f((ReadableVector2f)explosion.getLocation());
         Vector2f v_boom = new Vector2f((ReadableVector2f)explosion.getVelocity());

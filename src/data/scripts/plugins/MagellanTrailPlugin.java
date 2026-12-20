@@ -136,7 +136,7 @@ public class MagellanTrailPlugin extends BaseEveryFrameCombatPlugin implements E
     // Weapon effect plugin advance
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine == null || engine.isPaused() || isMagicLibEnabled()) return;
+        if (engine == null || engine.isPaused() || isMagicLibEnabled() || engine.getCustomData() == null) return;
         
         if (!engine.getCustomData().containsKey("MagellanTrailPlugin_Active")) {
             engine.getCustomData().put("MagellanTrailPlugin_Active", true);

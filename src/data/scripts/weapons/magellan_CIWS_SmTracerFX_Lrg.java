@@ -35,7 +35,7 @@ public class magellan_CIWS_SmTracerFX_Lrg implements OnFireEffectPlugin, EveryFr
                     proj.getFacing(),
                     weapon.getShip().getVelocity()
             );
-            Global.getCombatEngine().removeEntity(proj);
+            engine.removeEntity(proj);
         }
     }
 

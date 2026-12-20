@@ -59,9 +59,11 @@ implements EveryFrameScript {
     }
 
     public void init(CombatEngineAPI engine) {
-        if (Global.getSettings().getCurrentState() != GameState.TITLE) {
+        if (Global.getSettings() != null && Global.getSettings().getCurrentState() != GameState.TITLE) {
             MagellanBlockedHullmodDisplayScript.stopDisplaying();
-            Global.getCombatEngine().removePlugin((EveryFrameCombatPlugin)this);
+            if (engine != null) {
+                engine.removePlugin((EveryFrameCombatPlugin)this);
+            }
         }
     }
 }

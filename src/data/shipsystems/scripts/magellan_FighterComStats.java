@@ -28,6 +28,7 @@ extends BaseShipSystemScript {
     }
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
+        if (stats == null) return;
         ShipAPI ship = null;
         if (stats.getEntity() instanceof ShipAPI) {
             ship = (ShipAPI)stats.getEntity();
@@ -53,7 +54,9 @@ extends BaseShipSystemScript {
                     fighter.setWeaponGlow(effectLevel, Misc.setAlpha((Color)JITTER_UNDER_COLOR, (int)90), EnumSet.allOf(WeaponAPI.WeaponType.class));
                     fighter.setJitterUnder(KEY_JITTER, JITTER_COLOR, jitterLevel, 3, 0.0f, jitterRangeBonus);
                     fighter.setJitter(KEY_JITTER, JITTER_UNDER_COLOR, jitterLevel, 1, 0.0f, 0.0f + jitterRangeBonus * 1.0f);
-                    Global.getSoundPlayer().playLoop("system_targeting_feed_loop", ship, 1.0f, 1.0f, fighter.getLocation(), fighter.getVelocity());
+                    if (Global.getSoundPlayer() != null) {
+                        Global.getSoundPlayer().playLoop("system_targeting_feed_loop", ship, 1.0f, 1.0f, fighter.getLocation(), fighter.getVelocity());
+                    }
                 }
             }
         }
@@ -61,14 +64,16 @@ extends BaseShipSystemScript {
 
     private List<ShipAPI> getFighters(ShipAPI carrier) {
         ArrayList<ShipAPI> result = new ArrayList<ShipAPI>();
+        if (carrier == null || Global.getCombatEngine() == null) return result;
         for (ShipAPI ship : Global.getCombatEngine().getShips()) {
-            if (!ship.isFighter() || ship.getWing() == null || ship.getWing().getSourceShip() != carrier) continue;
+            if (ship == null || !ship.isFighter() || ship.getWing() == null || ship.getWing().getSourceShip() != carrier) continue;
             result.add(ship);
         }
         return result;
     }
 
     public void unapply(MutableShipStatsAPI stats, String id) {
+        if (stats == null) return;
         ShipAPI ship = null;
         if (stats.getEntity() instanceof ShipAPI) {
             ship = (ShipAPI)stats.getEntity();

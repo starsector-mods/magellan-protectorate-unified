@@ -46,7 +46,7 @@ EveryFrameWeaponEffectPlugin {
             this.roundCounter = 0;
             Vector2f loc = proj.getLocation();
             engine.spawnProjectile(weapon.getShip(), weapon, tracerID, loc, proj.getFacing(), weapon.getShip().getVelocity());
-            Global.getCombatEngine().removeEntity(proj);
+            engine.removeEntity(proj);
         }
         ShipAPI ship = weapon.getShip();
         Vector2f proj_location = proj.getLocation();

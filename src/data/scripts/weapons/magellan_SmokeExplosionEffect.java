@@ -26,6 +26,9 @@ implements ProximityExplosionEffect {
         Vector2f random_point;
         int i;
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || explosion == null || originalProjectile == null) {
+            return;
+        }
         Vector2f loc_proj = new Vector2f((ReadableVector2f)originalProjectile.getLocation());
         Vector2f v_proj = new Vector2f((ReadableVector2f)originalProjectile.getVelocity());
         Vector2f v_boom = new Vector2f((ReadableVector2f)explosion.getVelocity());

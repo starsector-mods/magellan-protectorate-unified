@@ -22,7 +22,7 @@ implements EveryFrameWeaponEffectPlugin {
 
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
         int counterForBeams;
-        if (engine.isPaused() || weapon == null) {
+        if (engine == null || engine.isPaused() || weapon == null) {
             return;
         }
 

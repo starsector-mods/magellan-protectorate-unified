@@ -26,6 +26,9 @@ implements ProximityExplosionEffect {
     public void onExplosion(DamagingProjectileAPI explosion, DamagingProjectileAPI originalProjectile) {
         int i;
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || explosion == null || originalProjectile == null) {
+            return;
+        }
         CombatEntityAPI target = originalProjectile.getDamageTarget();
         Vector2f v_proj = new Vector2f((ReadableVector2f)originalProjectile.getVelocity());
         Vector2f loc_boom = new Vector2f((ReadableVector2f)explosion.getLocation());
@@ -38,7 +41,9 @@ implements ProximityExplosionEffect {
             engine.spawnExplosion(random_point, v_comp, BURST_COLOR, NEBULA_SIZE * 2.0f, 0.1f);
             engine.addNebulaSmokeParticle(random_point, v_comp, NEBULA_SIZE / 2.0f, 15.0f, 0.1f, 0.3f, 2.0f, SMOKE_COLOR);
             EmpArcEntityAPI arc = engine.spawnEmpArcVisual(loc_boom, target, random_point, target, 20.0f, BURST_COLOR, ARC_COLOR);
-            arc.setCoreWidthOverride(12.0f);
+            if (arc != null) {
+                arc.setCoreWidthOverride(12.0f);
+            }
         }
         for (i = 0; i <= 0; ++i) {
             float angle = (float)(Math.random() * 360.0);

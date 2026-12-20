@@ -14,17 +14,7 @@ import java.util.List;
 // written by CrashToDesktop
 
 public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplosionEffect {
-    protected WeaponAPI weapon;
-
-    int arcNum;
-
-    float MAX_ARC_RANGE;
-    float dam;
-    float emp;
-    float thickness;
-
-    float coreWidthMult = 0.67f;
-    float minArcRange = 50f;
+    private static final float CORE_WIDTH_MULT = 0.67f;
 
     public void onExplosion(DamagingProjectileAPI explosion, DamagingProjectileAPI projectile) {
         if (projectile == null) return;
@@ -42,21 +32,27 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
         final Color CORE_COLOR = new Color (167,167,255,255);
         final Color FRINGE_COLOR = new Color (95,141,238,255);
 
+        int arcNum;
+        float maxArcRange;
+        float dam;
+        float emp;
+        float thickness;
+
         if (specId.contains("boss")) {
             arcNum = 2;
-            MAX_ARC_RANGE = 250f;
+            maxArcRange = 250f;
             dam = 75f;
             emp = 50f;
             thickness = 20f;
         } else {
             arcNum = 1;
-            MAX_ARC_RANGE = 200f;
+            maxArcRange = 200f;
             dam = 50f;
             emp = 34f;
             thickness = 15f;
         }
 
-        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(from, MAX_ARC_RANGE)) {
+        for (CombatEntityAPI other : CombatUtils.getEntitiesWithinRange(from, maxArcRange)) {
             if (other == null) continue;
             if (!(other instanceof MissileAPI) && !(other instanceof ShipAPI)) continue;
             if (other.getOwner() == owner) continue;
@@ -70,7 +66,7 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
 
             float radius = Misc.getTargetingRadius(from, other, false);
             float dist = Misc.getDistance(from, other.getLocation()) - radius;
-            if (dist > MAX_ARC_RANGE) continue;
+            if (dist > maxArcRange) continue;
 
             validTargets.add(other);
         }
@@ -89,12 +85,12 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
                         FRINGE_COLOR,
                         CORE_COLOR);
             } else {
-                Vector2f arcFrom = pickNoTargetDest(projectile, weapon, engine);
-                Vector2f arcTo = pickNoTargetDest(projectile, weapon, engine);
+                Vector2f arcFrom = pickNoTargetDest(projectile, maxArcRange);
+                Vector2f arcTo = pickNoTargetDest(projectile, maxArcRange);
 
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(arcFrom, null, arcTo, null, thickness, FRINGE_COLOR, CORE_COLOR);
                 if (arc != null) {
-                    arc.setCoreWidthOverride(thickness * coreWidthMult);
+                    arc.setCoreWidthOverride(thickness * CORE_WIDTH_MULT);
                 }
                 if (Global.getSoundPlayer() != null) {
                     Global.getSoundPlayer().playSound("realitydisruptor_emp_impact", 1f, 1f, arcTo, new Vector2f());
@@ -105,8 +101,8 @@ public class magellan_anomalousFlakPodExplosionEffect implements ProximityExplos
 
     // below is mostly a copy of pickNoTargetDest within the vanilla RealityDisruptorChargeGlow script
 
-    public Vector2f pickNoTargetDest(DamagingProjectileAPI projectile, WeaponAPI weapon, CombatEngineAPI engine) {
-        float range = MAX_ARC_RANGE * 0.34f;
+    public Vector2f pickNoTargetDest(DamagingProjectileAPI projectile, float maxArcRange) {
+        float range = maxArcRange * 0.34f;
         Vector2f from = projectile.getLocation();
         Vector2f dir = Misc.getUnitVectorAtDegreeAngle((float) Math.random() * 360f);
         dir.scale(range);

@@ -56,7 +56,7 @@ EveryFrameWeaponEffectPlugin {
             this.roundCounter = 0;
             Vector2f loc = proj.getLocation();
             engine.spawnProjectile(weapon.getShip(), weapon, tracerID, loc, proj.getFacing(), weapon.getShip().getVelocity());
-            Global.getCombatEngine().removeEntity(proj);
+            engine.removeEntity(proj);
         }
         engine.addHitParticle(proj_location, ship_velocity, flash_size, 1.0f, 0.25f, flash_dur, FLASH_COLOR);
         for (int i = 0; i <= MathUtils.getRandomNumberInRange(1, 3); ++i) {

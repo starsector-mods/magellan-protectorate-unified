@@ -39,6 +39,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 	}
 	
 	public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
+		if (stats == null) return;
 		ShipAPI ship = null;
 		if (stats.getEntity() instanceof ShipAPI) {
 			ship = (ShipAPI) stats.getEntity();
@@ -67,9 +68,15 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 			Vector2f target = ship.getMouseTarget();
 			if (ship.getShipAI() != null) {
 				if (ship.getAIFlags() != null && ship.getAIFlags().hasFlag(AIFlags.SYSTEM_TARGET_COORDS)) {
-					target = (Vector2f) ship.getAIFlags().getCustom(AIFlags.SYSTEM_TARGET_COORDS);
+					Object customCoords = ship.getAIFlags().getCustom(AIFlags.SYSTEM_TARGET_COORDS);
+					if (customCoords instanceof Vector2f) {
+						target = (Vector2f) customCoords;
+					}
 				} else if (ship.getCustomData().containsKey("ramey_ai_teleport_target")) {
-					target = (Vector2f) ship.getCustomData().get("ramey_ai_teleport_target");
+					Object customTarget = ship.getCustomData().get("ramey_ai_teleport_target");
+					if (customTarget instanceof Vector2f) {
+						target = (Vector2f) customTarget;
+					}
 				}
 			}
 			if (target != null) {
@@ -211,7 +218,9 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 			}
 
 			engine.addPlugin(createDroneJitterPlugin(drone, fadeInTime));
-			Global.getSoundPlayer().playSound("mine_teleport", 1f, 1f, drone.getLocation(), drone.getVelocity());
+			if (Global.getSoundPlayer() != null) {
+				Global.getSoundPlayer().playSound("mine_teleport", 1f, 1f, drone.getLocation(), drone.getVelocity());
+			}
 			
 			if (drone.getShipAI() != null) {
 				drone.getShipAI().cancelCurrentManeuver();
@@ -227,7 +236,9 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 			if (drone != null) {
 				drone.getVelocity().scale(0.1f);
 				engine.addPlugin(createDroneJitterPlugin(drone, fadeInTime));
-				Global.getSoundPlayer().playSound("mine_teleport", 1f, 1f, drone.getLocation(), drone.getVelocity());
+				if (Global.getSoundPlayer() != null) {
+					Global.getSoundPlayer().playSound("mine_teleport", 1f, 1f, drone.getLocation(), drone.getVelocity());
+				}
 				active.add(drone);
 			}
 		}
@@ -256,6 +267,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 			source.setCustomData("ramey_betas_list", tracked);
 		}
 
+		if (engine.getFleetManager(source.getOwner()) == null) return null;
 		final ShipAPI drone = engine.getFleetManager(source.getOwner()).spawnShipOrWing("magellan_lev_lancefrig_std", spawnLoc, spawnFacing);
 		if (drone != null) {
 			drone.setCurrentCR(1f);
@@ -284,9 +296,10 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 
 			@Override
 			public void advance(float amount, List<InputEventAPI> events) {
-				if (Global.getCombatEngine().isPaused()) return;
-				if (!drone.isAlive() || drone.isHulk()) {
-					Global.getCombatEngine().removePlugin(this);
+				CombatEngineAPI engine = Global.getCombatEngine();
+				if (engine == null || engine.isPaused()) return;
+				if (drone == null || !drone.isAlive() || drone.isHulk()) {
+					engine.removePlugin(this);
 					return;
 				}
 				if (source == null || !source.isAlive() || source.isHulk()) {
@@ -377,7 +390,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 				// Local autonomous target acquisition only for enemies within mothership tether envelope
 				if (target == null) {
 					float closestDist = 1000f;
-					for (ShipAPI enemy : Global.getCombatEngine().getShips()) {
+					for (ShipAPI enemy : engine.getShips()) {
 						if (enemy.isHulk() || enemy.getOwner() == drone.getOwner() || enemy.isShuttlePod() || enemy.isPhased()) continue;
 						float dSource = Misc.getDistance(source.getLocation(), enemy.getLocation());
 						if (dSource > MAX_TARGET_DIST_FROM_SOURCE + enemy.getCollisionRadius()) continue;
@@ -407,7 +420,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 
 					// Check if a friendly combat ship is obstructing the line of fire between drone and target
 					ShipAPI blockingFriendly = null;
-					for (ShipAPI friendly : Global.getCombatEngine().getShips()) {
+					for (ShipAPI friendly : engine.getShips()) {
 						if (friendly == null || friendly == drone || !friendly.isAlive() || friendly.isHulk()) continue;
 						if (friendly.getOwner() != drone.getOwner()) continue;
 						if (friendly.isFighter() || friendly.isDrone()) continue;
@@ -495,19 +508,22 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 	}
 	
 	public static EveryFrameCombatPlugin createDroneJitterPlugin(final ShipAPI drone, final float fadeInTime) {
-		drone.setCollisionClass(CollisionClass.FIGHTER);
+		if (drone != null) {
+			drone.setCollisionClass(CollisionClass.FIGHTER);
+		}
 		return new BaseEveryFrameCombatPlugin() {
 			float elapsed = 0f;
 			@Override
 			public void advance(float amount, List<InputEventAPI> events) {
-				if (Global.getCombatEngine().isPaused()) return;
-				if (!drone.isAlive() || drone.isHulk()) {
-					Global.getCombatEngine().removePlugin(this);
+				CombatEngineAPI engine = Global.getCombatEngine();
+				if (engine == null || engine.isPaused()) return;
+				if (drone == null || !drone.isAlive() || drone.isHulk()) {
+					engine.removePlugin(this);
 					return;
 				}
 				elapsed += amount;
 				
-				float level = elapsed / fadeInTime;
+				float level = fadeInTime > 0f ? elapsed / fadeInTime : 1f;
 				if (level > 1f) level = 1f;
 				
 				drone.setAlphaMult(level);
@@ -529,7 +545,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 				
 				if (level >= 1f) {
 					drone.setCollisionClass(CollisionClass.SHIP);
-					Global.getCombatEngine().removePlugin(this);
+					engine.removePlugin(this);
 				}
 			}
 		};
@@ -537,6 +553,7 @@ public class RameyDroneTeleportStats extends BaseShipSystemScript implements Min
 	
 	@Override
 	public String getInfoText(ShipSystemAPI system, ShipAPI ship) {
+		if (system == null || ship == null) return null;
 		if (system.isOutOfAmmo()) return null;
 		if (system.getState() != SystemState.IDLE) return null;
 		

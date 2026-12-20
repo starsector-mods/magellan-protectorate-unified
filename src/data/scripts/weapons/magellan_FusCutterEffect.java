@@ -41,7 +41,7 @@ EveryFrameWeaponEffectPlugin {
     }
 
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        if (engine == null || engine.isPaused() || this.trails == null) {
+        if (engine == null || engine.isPaused() || weapon == null || this.trails == null) {
             return;
         }
         Iterator<magellan_FusCutterEffect> iter = this.trails.iterator();
@@ -76,7 +76,9 @@ EveryFrameWeaponEffectPlugin {
                     mult = (float)Math.sqrt(mult);
                     volume *= mult;
                 }
-                Global.getSoundPlayer().playLoop("magellan_flamer_loop", ship, 1.0f, volume, com, ship.getVelocity());
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playLoop("magellan_flamer_loop", ship, 1.0f, volume, com, ship.getVelocity());
+                }
             }
         }
         float numIter = 1.0f;
@@ -85,7 +87,7 @@ EveryFrameWeaponEffectPlugin {
         while ((float)i < 1.0f) {
             for (magellan_FusCutterEffect trail : this.trails) {
                 float dist1;
-                if (trail.prev == null || trail.prev.isExpired() || !Global.getCombatEngine().isEntityInPlay((CombatEntityAPI)trail.prev) || (dist1 = Misc.getDistance((Vector2f)trail.prev.getLocation(), (Vector2f)trail.proj.getLocation())) >= trail.proj.getProjectileSpec().getLength() * 1.0f) continue;
+                if (trail.prev == null || trail.proj == null || trail.proj.getProjectileSpec() == null || trail.prev.isExpired() || !engine.isEntityInPlay((CombatEntityAPI)trail.prev) || (dist1 = Misc.getDistance((Vector2f)trail.prev.getLocation(), (Vector2f)trail.proj.getLocation())) >= trail.proj.getProjectileSpec().getLength() * 1.0f) continue;
                 float maxSpeed = trail.prev.getMoveSpeed() * 0.5f;
                 float e = trail.prev.getElapsed();
                 float t = 0.5f;
@@ -174,7 +176,8 @@ EveryFrameWeaponEffectPlugin {
     }
 
     public void advance(float amount) {
-        if (Global.getCombatEngine().isPaused()) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || engine.isPaused() || this.entity == null || this.proj == null) {
             return;
         }
         this.entity.getLocation().set((ReadableVector2f)this.proj.getLocation());
@@ -184,10 +187,14 @@ EveryFrameWeaponEffectPlugin {
     }
 
     public boolean isExpired() {
-        return this.proj.isExpired() || !Global.getCombatEngine().isEntityInPlay((CombatEntityAPI)this.proj);
+        CombatEngineAPI engine = Global.getCombatEngine();
+        return this.proj == null || this.proj.isExpired() || engine == null || !engine.isEntityInPlay((CombatEntityAPI)this.proj);
     }
 
     public void render(CombatEngineLayers layer, ViewportAPI viewport) {
+        if (this.entity == null || this.entity.getLocation() == null || this.proj == null || this.proj.getProjectileSpec() == null || viewport == null) {
+            return;
+        }
         float x = this.entity.getLocation().x;
         float y = this.entity.getLocation().y;
         Color color = this.proj.getProjectileSpec().getFringeColor();
@@ -234,7 +241,9 @@ EveryFrameWeaponEffectPlugin {
             this.sprite.setTexY(j * 0.25f);
             this.sprite.setAdditiveBlend();
             this.angle = (float)Math.random() * 360.0f;
-            float maxDur = proj.getWeapon().getRange() / proj.getWeapon().getProjectileSpeed();
+            float speed = (proj.getWeapon() != null && proj.getWeapon().getProjectileSpeed() > 0.0f) ? proj.getWeapon().getProjectileSpeed() : 100.0f;
+            float range = (proj.getWeapon() != null && proj.getWeapon().getRange() > 0.0f) ? proj.getWeapon().getRange() : 100.0f;
+            float maxDur = Math.max(0.05f, range / speed);
             this.scaleIncreaseRate = 2.0f / maxDur;
             this.scale = 1.0f;
             this.turnDir = Math.signum((float)Math.random() - 0.5f) * 60.0f * (float)Math.random();

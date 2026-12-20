@@ -41,8 +41,9 @@ extends DroneStrikeStats {
     protected ShipAPI forceNextTarget = null;
 
     protected void initWeapon(ShipAPI ship) {
-        if (ship != null) {
+        if (ship != null && this.lastShip != ship) {
             this.lastShip = ship;
+            this.weapon = null;
         }
         if (this.weapon == null && this.lastShip != null && Global.getCombatEngine() != null) {
             this.weapon = Global.getCombatEngine().createFakeWeapon(this.lastShip, this.getWeaponId());
@@ -62,6 +63,9 @@ extends DroneStrikeStats {
     }
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
+        if (stats == null) {
+            return;
+        }
         ShipAPI ship = null;
         if (stats.getEntity() instanceof ShipAPI) {
             ship = (ShipAPI)stats.getEntity();
@@ -84,6 +88,10 @@ extends DroneStrikeStats {
 
     public void convertDrones(ShipAPI ship, final ShipAPI target) {
         CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || ship == null) {
+            return;
+        }
+        this.initWeapon(ship);
         this.fired = true;
         this.forceNextTarget = null;
         int num = 0;
@@ -103,7 +111,12 @@ extends DroneStrikeStats {
         }
         for (ShipAPI drone : drones) {
             if (num < this.getNumToFire()) {
-                MissileAPI missile = (MissileAPI)engine.spawnProjectile(ship, this.weapon, this.getWeaponId(), new Vector2f((ReadableVector2f)drone.getLocation()), drone.getFacing(), new Vector2f((ReadableVector2f)drone.getVelocity()));
+                Object spawned = engine.spawnProjectile(ship, this.weapon, this.getWeaponId(), new Vector2f((ReadableVector2f)drone.getLocation()), drone.getFacing(), new Vector2f((ReadableVector2f)drone.getVelocity()));
+                if (!(spawned instanceof MissileAPI)) {
+                    ++num;
+                    continue;
+                }
+                MissileAPI missile = (MissileAPI)spawned;
                 if (target != null && missile.getAI() instanceof GuidedMissileAI) {
                     GuidedMissileAI ai = (GuidedMissileAI)missile.getAI();
                     ai.setTarget((CombatEntityAPI)target);
@@ -115,15 +128,19 @@ extends DroneStrikeStats {
                 if (base > 0.0f) {
                     missile.setMaxFlightTime(missile.getMaxFlightTime() * max / base);
                 }
-                drone.getWing().removeMember(drone);
+                if (drone.getWing() != null) {
+                    drone.getWing().removeMember(drone);
+                }
                 drone.setWing((FighterWingAPI)null);
                 drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
                 engine.addLayeredRenderingPlugin((CombatLayeredRenderingPlugin)new DroneMissileScript(drone, missile));
                 float thickness = 8.0f;
                 float coreWidthMult = 0.5f;
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(MagellanUtils.translate_polar(ship.getLocation(), -20.0f, ship.getFacing()), (CombatEntityAPI)ship, missile.getLocation(), (CombatEntityAPI)missile, 8.0f, this.FLASH_COLOR, Color.white);
-                arc.setCoreWidthOverride(4.0f);
-                arc.setSingleFlickerMode();
+                if (arc != null) {
+                    arc.setCoreWidthOverride(4.0f);
+                    arc.setSingleFlickerMode();
+                }
             } else if (drone.getShipAI() != null) {
                 drone.getShipAI().cancelCurrentManeuver();
             }
@@ -143,7 +160,8 @@ extends DroneStrikeStats {
             return this.forceNextTarget;
         }
         float range = this.getMaxRange(ship);
-        boolean player = ship == Global.getCombatEngine().getPlayerShip();
+        CombatEngineAPI engine = Global.getCombatEngine();
+        boolean player = engine != null && ship == engine.getPlayerShip();
         ShipAPI target = ship.getShipTarget();
         if (!player) {
             Object test = ship.getAIFlags() != null ? ship.getAIFlags().getCustom(ShipwideAIFlags.AIFlags.MANEUVER_TARGET) : null;
@@ -189,6 +207,9 @@ extends DroneStrikeStats {
     }
 
     public String getInfoText(ShipSystemAPI system, ShipAPI ship) {
+        if (system == null || ship == null) {
+            return null;
+        }
         float radSum;
         if (system.isOutOfAmmo()) {
             return null;
@@ -279,13 +300,19 @@ extends DroneStrikeStats {
                 return;
             }
             CombatEngineAPI engine = Global.getCombatEngine();
+            if (engine == null || this.drone == null || this.missile == null) {
+                this.done = true;
+                return;
+            }
             this.missile.setEccmChanceOverride(1.0f);
             this.missile.setOwner(this.drone.getOriginalOwner());
             this.drone.getLocation().set((ReadableVector2f)this.missile.getLocation());
             this.drone.getVelocity().set((ReadableVector2f)this.missile.getVelocity());
             this.drone.setCollisionClass(CollisionClass.FIGHTER);
             this.drone.setFacing(this.missile.getFacing());
-            this.drone.getEngineController().fadeToOtherColor(this, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), 1.0f, 1.0f);
+            if (this.drone.getEngineController() != null) {
+                this.drone.getEngineController().fadeToOtherColor(this, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), 1.0f, 1.0f);
+            }
             float dist = Misc.getDistance((Vector2f)this.missile.getLocation(), (Vector2f)this.missile.getStart());
             float jitterFraction = this.missile.getMaxRange() > 0.0f ? dist / this.missile.getMaxRange() : 0.0f;
             if (this.missile.getMaxFlightTime() > 0.0f) {

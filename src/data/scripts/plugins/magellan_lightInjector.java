@@ -40,6 +40,9 @@ extends BaseEveryFrameCombatPlugin {
         if (timer < 0.05f) return;
         timer = 0f;
         
+        if (this.engine.getCustomData() == null) {
+            return;
+        }
         LocalData localData = (LocalData)this.engine.getCustomData().get(DATA_KEY);
         if (localData == null) {
             return;
@@ -53,6 +56,7 @@ extends BaseEveryFrameCombatPlugin {
             ShipAPI ship = (ShipAPI)ships.get(i);
             if (ship.isHulk() || (system = ship.getSystem()) == null) continue;
             String id = id2 = system.getId();
+            if (id2 == null) continue;
             switch (id2) {
                 case "magellan_burstjets": {
                     if (!system.isActive()) continue block14;
@@ -268,7 +272,7 @@ extends BaseEveryFrameCombatPlugin {
     public void init(CombatEngineAPI engine) {
         this.engine = engine;
         this.timer = 0f;
-        if (engine != null) {
+        if (engine != null && engine.getCustomData() != null) {
             engine.getCustomData().put(DATA_KEY, new LocalData());
         }
     }

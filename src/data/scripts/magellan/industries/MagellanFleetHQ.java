@@ -427,7 +427,7 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 		}
 		CampaignFleetAPI fleet = createPatrol(type, factionId, route, market, null, random);
 		
-		if (fleet == null || fleet.isEmpty()) return null;
+		if (fleet == null || fleet.isEmpty() || market == null || market.getContainingLocation() == null || market.getPrimaryEntity() == null) return null;
 		
 		fleet.addEventListener(this);
 		

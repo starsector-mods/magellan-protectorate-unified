@@ -93,6 +93,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
 
     public static ShipAPI getPaintedTarget(ShipAPI source) {
         if (source == null) return null;
+        resetIfNewEngine(Global.getCombatEngine());
         Map<ShipAPI, Float> targets = PAINTED_TARGETS.get(source);
         ShipAPI result = null;
         if (targets != null) for (Map.Entry<ShipAPI, Float> entry : targets.entrySet()) {
@@ -103,6 +104,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
 
     public static boolean isSourceBuffActive(ShipAPI source) {
         if (source == null) return false;
+        resetIfNewEngine(Global.getCombatEngine());
         Float dur = SOURCE_BUFF_DURATIONS.get(source);
         return dur != null && dur > 0f;
     }
@@ -189,6 +191,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     }
 
     private void applySourceBuff(ShipAPI ship) {
+        if (ship == null || ship.getMutableStats() == null) return;
         // Buff source ship: -5% weapon flux cost (+5% damage comes solely from painted target's incoming-damage debuff)
         ship.getMutableStats().getEnergyWeaponFluxCostMod().modifyPercent(BUFF_ID, FLUX_REDUCTION_PERCENT);
         ship.getMutableStats().getBallisticWeaponFluxCostMod().modifyPercent(BUFF_ID, FLUX_REDUCTION_PERCENT);
@@ -235,9 +238,12 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     }
 
     private void removeSourceBuff(ShipAPI ship) {
-        ship.getMutableStats().getEnergyWeaponFluxCostMod().unmodify(BUFF_ID);
-        ship.getMutableStats().getBallisticWeaponFluxCostMod().unmodify(BUFF_ID);
-        ship.getMutableStats().getMissileWeaponFluxCostMod().unmodify(BUFF_ID);
+        if (ship == null) return;
+        if (ship.getMutableStats() != null) {
+            ship.getMutableStats().getEnergyWeaponFluxCostMod().unmodify(BUFF_ID);
+            ship.getMutableStats().getBallisticWeaponFluxCostMod().unmodify(BUFF_ID);
+            ship.getMutableStats().getMissileWeaponFluxCostMod().unmodify(BUFF_ID);
+        }
 
         List<ShipAPI> drones = RameyDroneTeleportStats.getActiveDrones(ship);
         List<ShipAPI> previouslyBuffed = BUFFED_DRONES.remove(ship);
@@ -255,6 +261,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     }
 
     private void applyTargetDebuff(ShipAPI target) {
+        if (target == null || target.getMutableStats() == null) return;
         target.getMutableStats().getHullDamageTakenMult().modifyPercent(DEBUFF_ID, DAMAGE_BUFF_PERCENT);
         target.getMutableStats().getArmorDamageTakenMult().modifyPercent(DEBUFF_ID, DAMAGE_BUFF_PERCENT);
         target.getMutableStats().getShieldDamageTakenMult().modifyPercent(DEBUFF_ID, DAMAGE_BUFF_PERCENT);
@@ -272,7 +279,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
     }
 
     private void removeTargetDebuff(ShipAPI target) {
-        if (target == null) return;
+        if (target == null || target.getMutableStats() == null) return;
         target.getMutableStats().getHullDamageTakenMult().unmodify(DEBUFF_ID);
         target.getMutableStats().getArmorDamageTakenMult().unmodify(DEBUFF_ID);
         target.getMutableStats().getShieldDamageTakenMult().unmodify(DEBUFF_ID);

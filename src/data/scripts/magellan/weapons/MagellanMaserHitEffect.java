@@ -18,6 +18,7 @@ public class MagellanMaserHitEffect implements BeamEffectPlugin {
 	private boolean wasZero = true;
 	
 	public void advance(float amount, CombatEngineAPI engine, BeamAPI beam) {
+		if (engine == null || engine.isPaused() || beam == null || beam.getDamage() == null) return;
 		CombatEntityAPI target = beam.getDamageTarget();
 		if (target instanceof ShipAPI && beam.getBrightness() >= 1f) {
 			float dur = beam.getDamage().getDpsDuration();
@@ -28,7 +29,7 @@ public class MagellanMaserHitEffect implements BeamEffectPlugin {
 			
 			if (fireInterval.intervalElapsed()) {
 				ShipAPI ship = (ShipAPI) target;
-				boolean hitShield = target.getShield() != null && target.getShield().isWithinArc(beam.getTo());
+				boolean hitShield = ship.getShield() != null && ship.getShield().isOn() && ship.getShield().isWithinArc(beam.getTo());
 				if (!hitShield) {
 					Vector2f point = beam.getRayEndPrevFrame();
 					float dam = 0f;

@@ -33,8 +33,10 @@ implements OnHitEffectPlugin {
             for (int i = 0; i <= MathUtils.getRandomNumberInRange(1, 2); ++i) {
                 Vector2f random_point = new Vector2f(MathUtils.getRandomPointInCircle(point, (float)MathUtils.getRandomNumberInRange(50, 75)));
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(point, target, random_point, target, ARC_WIDTH, ARC_FRINGE_COLOR, EXPLOSION_COLOR);
-                arc.setCoreWidthOverride(12.0f);
-                arc.setSingleFlickerMode();
+                if (arc != null) {
+                    arc.setCoreWidthOverride(12.0f);
+                    arc.setSingleFlickerMode();
+                }
             }
             ShipAPI targetship = (ShipAPI)target;
             float fluxminmult = projectile.getDamageAmount() * 0.2667f;

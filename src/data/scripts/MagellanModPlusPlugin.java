@@ -127,12 +127,14 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 				}
 				
 				//get rid of the hyperspace around new location
-				HyperspaceTerrainPlugin plugin = (HyperspaceTerrainPlugin) Misc.getHyperspaceTerrain().getPlugin();
-				NebulaEditor editor = new NebulaEditor(plugin);
-				float minRadius = plugin.getTileSize() * 4f;
-				float radius = karic.getMaxRadiusInHyperspace() * 1.2f;
-				editor.clearArc(karic.getLocation().x, karic.getLocation().y, 0, radius + minRadius * 0.5f, 0, 360f);
-				editor.clearArc(karic.getLocation().x, karic.getLocation().y, 0, radius + minRadius, 0, 360f, 0.25f);
+				if (Misc.getHyperspaceTerrain() != null && Misc.getHyperspaceTerrain().getPlugin() instanceof HyperspaceTerrainPlugin) {
+					HyperspaceTerrainPlugin plugin = (HyperspaceTerrainPlugin) Misc.getHyperspaceTerrain().getPlugin();
+					NebulaEditor editor = new NebulaEditor(plugin);
+					float minRadius = plugin.getTileSize() * 4f;
+					float radius = karic.getMaxRadiusInHyperspace() * 1.2f;
+					editor.clearArc(karic.getLocation().x, karic.getLocation().y, 0, radius + minRadius * 0.5f, 0, 360f);
+					editor.clearArc(karic.getLocation().x, karic.getLocation().y, 0, radius + minRadius, 0, 360f, 0.25f);
+				}
 				sector.getMemoryWithoutUpdate().set("$magellan_karic_relocated", true);
 			}
 		}

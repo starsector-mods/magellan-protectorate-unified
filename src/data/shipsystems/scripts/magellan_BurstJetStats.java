@@ -23,6 +23,9 @@ extends BaseShipSystemScript {
     }
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
+        if (stats == null) {
+            return;
+        }
         boolean isFighter = stats.getEntity() instanceof ShipAPI && ((ShipAPI)stats.getEntity()).isFighter();
         float speedFlat = isFighter ? FIGHTER_MAX_SPEED_FLAT : MAX_SPEED_FLAT;
 
@@ -45,17 +48,19 @@ extends BaseShipSystemScript {
             stats.getMaxTurnRate().modifyFlat(id, TURN_RATE_FLAT * effectLevel);
             stats.getMaxTurnRate().modifyPercent(id, TURN_PERCENT * effectLevel);
         }
-        if (stats.getEntity() instanceof ShipAPI && Global.getCombatEngine() != null) {
+        if (stats.getEntity() instanceof ShipAPI && Global.getCombatEngine() != null && Global.getCombatEngine().getCustomData() != null) {
             ShipAPI ship = (ShipAPI)stats.getEntity();
             String key = ship.getId() + "_" + id;
             Object test = Global.getCombatEngine().getCustomData().get(key);
             if (state == ShipSystemStatsScript.State.IN) {
                 if (test == null && effectLevel > 0.3f) {
                     Global.getCombatEngine().getCustomData().put(key, new Object());
-                    ship.getEngineController().getExtendLengthFraction().advance(1.0f);
-                    for (ShipEngineControllerAPI.ShipEngineAPI engine : ship.getEngineController().getShipEngines()) {
-                        if (!engine.isSystemActivated()) continue;
-                        ship.getEngineController().setFlameLevel(engine.getEngineSlot(), 1.0f);
+                    if (ship.getEngineController() != null) {
+                        ship.getEngineController().getExtendLengthFraction().advance(1.0f);
+                        for (ShipEngineControllerAPI.ShipEngineAPI engine : ship.getEngineController().getShipEngines()) {
+                            if (!engine.isSystemActivated()) continue;
+                            ship.getEngineController().setFlameLevel(engine.getEngineSlot(), 1.0f);
+                        }
                     }
                 }
             } else {
@@ -65,6 +70,9 @@ extends BaseShipSystemScript {
     }
 
     public void unapply(MutableShipStatsAPI stats, String id) {
+        if (stats == null) {
+            return;
+        }
         stats.getMaxSpeed().unmodify(id);
         stats.getMaxTurnRate().unmodify(id);
         stats.getTurnAcceleration().unmodify(id);

@@ -42,8 +42,10 @@ implements OnHitEffectPlugin {
             for (int i = 0; i <= MathUtils.getRandomNumberInRange(1, 2); ++i) {
                 Vector2f random_point = new Vector2f(MathUtils.getRandomPointInCircle(point, (float)MathUtils.getRandomNumberInRange(40, 60)));
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(point, target, random_point, target, 20.0f, ARC_FRINGE_COLOR, EXPLOSION_COLOR);
-                arc.setCoreWidthOverride(12.0f);
-                arc.setSingleFlickerMode();
+                if (arc != null) {
+                    arc.setCoreWidthOverride(12.0f);
+                    arc.setSingleFlickerMode();
+                }
             }
             Global.getSoundPlayer().playSound(SFX, 1.0f, 1.0f, loc_target, v_target);
         }

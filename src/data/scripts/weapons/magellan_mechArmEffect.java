@@ -24,9 +24,12 @@ public class magellan_mechArmEffect implements EveryFrameWeaponEffectPlugin, OnF
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
+        if (weapon == null) {
+            return;
+        }
         
         // 1. Replicate the Trail Plugin hook (for the gatling)
-        if (engine != null && !engine.isPaused()) {
+        if (engine != null && !engine.isPaused() && engine.getCustomData() != null) {
             if (!engine.getCustomData().containsKey("MagellanTrailPlugin_Active")) {
                 engine.getCustomData().put("MagellanTrailPlugin_Active", true);
                 MagellanTrailPlugin plugin = new MagellanTrailPlugin();
@@ -116,7 +119,7 @@ public class magellan_mechArmEffect implements EveryFrameWeaponEffectPlugin, OnF
             this.roundCounter = 0;
             Vector2f loc = proj.getLocation();
             engine.spawnProjectile(weapon.getShip(), weapon, tracerID, loc, proj.getFacing(), weapon.getShip().getVelocity());
-            Global.getCombatEngine().removeEntity(proj);
+            engine.removeEntity(proj);
         }
         
         ShipAPI ship = weapon.getShip();

@@ -125,22 +125,6 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
     private static final Vector2f ZERO = new Vector2f();
     private static final String DATA_KEY_ID = "magellan_anomalousOverdriveStats";
-    private final Object STATEKEY = new Object();
-    private final Object ENGINEKEY1 = new Object();
-    private final Object ENGINEKEY2 = new Object();
-
-    private final Map<Integer, Float> engState = new HashMap<>();
-
-    private boolean activated = false;
-    private boolean deactivated = false;
-    private boolean shutdown = false;
-
-    private float totalPeakTimeLoss = 0f;
-    private float tempGauge = 0f;
-    private HullSize tempSize = HullSize.FRIGATE;
-    private boolean unbugify = false;
-    private String lastModId = null;
-    private final IntervalUtil interval = new IntervalUtil(TICK_TIME, TICK_TIME);
 
     /**
      * different stats get enabled when you have the Ancient's Wrath hullmod
@@ -148,6 +132,30 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
      */
     public static boolean isBoss(ShipAPI ship) {
         return ship != null && ship.getVariant() != null && ship.getVariant().hasHullMod("magellan_ancientWrath");
+    }
+
+    private static OverdriveData getOrCreateData(CombatEngineAPI engine, ShipAPI ship) {
+        if (engine == null || engine.getCustomData() == null || ship == null) {
+            return null;
+        }
+        String key = DATA_KEY_ID + ship.getId();
+        Object data = engine.getCustomData().get(key);
+        if (data instanceof OverdriveData) {
+            return (OverdriveData) data;
+        }
+        OverdriveData odData = new OverdriveData();
+        odData.gauge = 1f;
+        engine.getCustomData().put(key, odData);
+        return odData;
+    }
+
+    private static OverdriveData getData(ShipAPI ship) {
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null || engine.getCustomData() == null || ship == null) {
+            return null;
+        }
+        Object data = engine.getCustomData().get(DATA_KEY_ID + ship.getId());
+        return (data instanceof OverdriveData) ? (OverdriveData) data : null;
     }
 
     @Override
@@ -166,25 +174,17 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         }
 
         final String modId = id + "_" + ship.getId();
-        lastModId = modId;
 
         boolean player = ship == engine.getPlayerShip();
 
-        Object data = engine.getCustomData().get(DATA_KEY_ID + ship.getId());
-        OverdriveData odData = null;
-        if (data instanceof OverdriveData) {
-            odData = (OverdriveData) data;
-        }
-        if ((odData == null) || (STATEKEY != odData.stateKey)) {
-            odData = new OverdriveData(STATEKEY);
-            engine.getCustomData().put(DATA_KEY_ID + ship.getId(), odData);
-            odData.gauge = 1f;
-            totalPeakTimeLoss = 0f;
+        OverdriveData odData = getOrCreateData(engine, ship);
+        if (odData == null) {
+            return;
         }
 
         float shipRadius = shenUtils.effectiveRadius(ship);
-        float amount = Global.getCombatEngine().getElapsedInLastFrame();
-        if (Global.getCombatEngine().isPaused()) {
+        float amount = engine.getElapsedInLastFrame();
+        if (engine.isPaused()) {
             amount = 0f;
         }
 
@@ -200,10 +200,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         float overGaugeLevel = OVER_GAUGE_LEVEL;
         float maxOverlevel = MAX_OVERLEVEL;
         float sparkIntensity = 1f;
-        float pitchShift = 1.2f;
         float volumeShift = 0.8f;
-        tempSize = ship.getHullSize();
-
 
         float effectLevelSquared = effectLevel * effectLevel;
         float effectOverlevel = 1f;
@@ -213,8 +210,8 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         float effectOverlevelSquared = effectOverlevel * effectOverlevel;
         float redline = Math.min(1f, Math.max(0f, (effectOverlevel - 1f) * 0.5f));
 
-        if (!ship.getFluxTracker().isOverloaded()) {
-            shutdown = false;
+        if (ship.getFluxTracker() != null && !ship.getFluxTracker().isOverloaded()) {
+            odData.shutdown = false;
         }
 
         float fastColorChange = (effectOverlevel * effectOverlevel - 1f) * effectLevel;
@@ -222,7 +219,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             fastColorChange = 1f;
         }
 
-        ship.getSystem().setCooldown(Math.max(0f, shenUtils.lerp(COOLDOWN_MAX * (float) Math.sqrt(effectOverlevel), COOLDOWN_MIN, odData.gauge)));
+        if (ship.getSystem() != null) {
+            ship.getSystem().setCooldown(Math.max(0f, shenUtils.lerp(COOLDOWN_MAX * (float) Math.sqrt(effectOverlevel), COOLDOWN_MIN, odData.gauge)));
+        }
 
         // static effects
         stats.getBeamPDWeaponRangeBonus().modifyPercent(modId, -PD_MINUS * effectLevel);
@@ -237,7 +236,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
          */
         float passiveRange = isBoss(ship) ? BOSS_PASSIVE_RANGE_BONUS : PASSIVE_RANGE_BONUS;
         float activeRange = isBoss(ship) ? BOSS_ACTIVE_RANGE_BONUS : ACTIVE_RANGE_BONUS;
-        float passiveCur = passiveRange * (0.5f + (tempGauge * 0.5f));
+        float passiveCur = passiveRange * (0.5f + (odData.gauge * 0.5f));
         float RANGE_MULT = shenUtils.lerp(passiveCur, activeRange, effectLevel);
 
         stats.getBallisticWeaponRangeBonus().modifyPercent(modId, RANGE_MULT);
@@ -285,15 +284,15 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
         // combat readiness
         if (isBoss(ship)) {
-            totalPeakTimeLoss += (BOSS_CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
+            odData.totalPeakTimeLoss += (BOSS_CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
             stats.getCRLossPerSecondPercent().modifyMult(modId, shenUtils.lerp(1f, BOSS_CR_LOSS_MULT, effectOverlevel * effectLevel));
         } else {
-            totalPeakTimeLoss += (CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
+            odData.totalPeakTimeLoss += (CR_LOSS_MULT - 1f) * effectLevel * effectOverlevelSquared * amount;
             stats.getCRLossPerSecondPercent().modifyMult(modId, shenUtils.lerp(1f, CR_LOSS_MULT, effectOverlevel * effectLevel));
         }
         float peakMult = ship.getMutableStats().getPeakCRDuration().getMult();
         if (peakMult > 0f) {
-            stats.getPeakCRDuration().modifyFlat(modId, -totalPeakTimeLoss / peakMult);
+            stats.getPeakCRDuration().modifyFlat(modId, -odData.totalPeakTimeLoss / peakMult);
         }
 
         /*
@@ -301,23 +300,27 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
          * engage sound
          */
         if (state == State.IN) {
-            deactivated = false;
-            if (!activated) {
-                Global.getSoundPlayer().playSound("system_temporalshell", 1f + effectOverlevel, 1.15f * effectOverlevel, ship.getLocation(), ZERO);
-                activated = true;
+            odData.deactivated = false;
+            if (!odData.activated) {
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playSound("system_temporalshell", 1f + effectOverlevel, 1.15f * effectOverlevel, ship.getLocation(), ZERO);
+                }
+                odData.activated = true;
             }
         } else {
-            activated = false;
+            odData.activated = false;
         }
         // disengage sound
         if (state == State.OUT) {
-            if (!deactivated) {
-                Global.getSoundPlayer().playSound("system_temporalshell_off", 1f + effectOverlevel, 1.15f * effectOverlevel, ship.getLocation(), ZERO);
-                deactivated = true;
+            if (!odData.deactivated) {
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playSound("system_temporalshell_off", 1f + effectOverlevel, 1.15f * effectOverlevel, ship.getLocation(), ZERO);
+                }
+                odData.deactivated = true;
             }
         }
 
-        if (!Global.getCombatEngine().isPaused()) {
+        if (!engine.isPaused() && Global.getSoundPlayer() != null) {
             // main system active sound
             Global.getSoundPlayer().playLoop("system_temporalshell_loop", ship, 1f + effectOverlevel, 1.15f * effectOverlevel * effectLevel, ship.getLocation(), ZERO);
 
@@ -336,35 +339,39 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         }
 
         // something special for the background if it's in boss mode - an ominous foghorn
-        if (!Global.getCombatEngine().isPaused() && (isBoss(ship)) && !ship.isHulk()) {
+        if (!engine.isPaused() && Global.getSoundPlayer() != null && (isBoss(ship)) && !ship.isHulk()) {
             Global.getSoundPlayer().playLoop("magellan_foghorn", ship, 0.65f, 0.6f, ship.getLocation(), ZERO);
         }
 
-        if ((state == State.COOLDOWN) || (state == State.IDLE) || (odData.gauge < 0f) || shutdown) {
+        if ((state == State.COOLDOWN) || (state == State.IDLE) || (odData.gauge < 0f) || odData.shutdown) {
 
             // system shutdown effects, different from regular overload
-            if ((odData.gauge < 0f) && ((state == State.IN) || (state == State.ACTIVE) || (state == State.OUT)) && !ship.getFluxTracker().isOverloaded()) {
-                shutdown = true;
-                deactivated = true;
+            if ((odData.gauge < 0f) && ((state == State.IN) || (state == State.ACTIVE) || (state == State.OUT))
+                    && ship.getFluxTracker() != null && !ship.getFluxTracker().isOverloaded()) {
+                odData.shutdown = true;
+                odData.deactivated = true;
 
                 ship.setOverloadColor(SPARKS_RIFT);
                 ship.getFluxTracker().beginOverloadWithTotalBaseDuration(OVERLOAD_DUR);
 
-                if (ship.getFluxTracker().showFloaty() || (ship == Global.getCombatEngine().getPlayerShip())) {
+                if (ship.getFluxTracker().showFloaty() || (ship == engine.getPlayerShip())) {
                     ship.getFluxTracker().showOverloadFloatyIfNeeded("Overheat!", OVERLOAD_COLOR_TEXT, 4f, true);
                 }
 
                 // shutdown sound
-                Global.getSoundPlayer().playSound("disabled_large_crit", 1f, 2.0f * effectOverlevel * volumeShift, ship.getLocation(), ZERO);
+                if (Global.getSoundPlayer() != null) {
+                    Global.getSoundPlayer().playSound("disabled_large_crit", 1f, 2.0f * effectOverlevel * volumeShift, ship.getLocation(), ZERO);
+                }
 
                 ship.setWeaponGlow(0f, WEAPON_GLOW_RIFT, EnumSet.of(WeaponAPI.WeaponType.BALLISTIC, WeaponAPI.WeaponType.ENERGY));
 
-                List<ShipEngineAPI> engList = ship.getEngineController().getShipEngines();
-                for (int i = 0; i < engList.size(); i++) {
-                    ShipEngineAPI eng = engList.get(i);
-                    if (eng.isSystemActivated()) {
-                        engState.put(i, 0f);
-                        ship.getEngineController().setFlameLevel(eng.getEngineSlot(), 0f);
+                if (ship.getEngineController() != null) {
+                    List<ShipEngineAPI> engList = ship.getEngineController().getShipEngines();
+                    for (int i = 0; i < engList.size(); i++) {
+                        ShipEngineAPI eng = engList.get(i);
+                        if (eng.isSystemActivated()) {
+                            ship.getEngineController().setFlameLevel(eng.getEngineSlot(), 0f);
+                        }
                     }
                 }
 
@@ -376,16 +383,18 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     AnchoredEntity anchor = new AnchoredEntity(ship, anchorPoint);
                     float thickness = (float) Math.sqrt(((shipRadius * 0.025f + 5f) * effectOverlevel * sparkIntensity) * MathUtils.getRandomNumberInRange(0.75f, 1.25f)) * 3f;
                     Color coreColor = new Color(SPARKS_RIFT.getRed(), SPARKS_RIFT.getGreen(), SPARKS_RIFT.getBlue(), 255);
-                    EmpArcEntityAPI arc = Global.getCombatEngine().spawnEmpArcPierceShields(ship, targetPoint, anchor, anchor, DamageType.ENERGY,
+                    engine.spawnEmpArcPierceShields(ship, targetPoint, anchor, anchor, DamageType.ENERGY,
                             0f, 0f, shipRadius, null, thickness, coreColor, coreColor);
                 }
 
-                Global.getCombatEngine().addPlugin(new BaseEveryFrameCombatPlugin() {
+                engine.addPlugin(new BaseEveryFrameCombatPlugin() {
                     @Override
                     public void advance(float amount, List<InputEventAPI> events) {
-                        if (!ship.getFluxTracker().isOverloadedOrVenting()) {
+                        CombatEngineAPI eng = Global.getCombatEngine();
+                        if (eng == null) return;
+                        if (!ship.isAlive() || ship.getFluxTracker() == null || !ship.getFluxTracker().isOverloadedOrVenting()) {
                             ship.resetOverloadColor();
-                            Global.getCombatEngine().removePlugin(this);
+                            eng.removePlugin(this);
                         }
                     }
                 });
@@ -411,7 +420,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             stats.getMaxTurnRate().unmodify(modId);
 
             stats.getCRLossPerSecondPercent().unmodify(modId);
-            if (shutdown || odData.gauge < 0f) {
+            if (odData.shutdown || odData.gauge < 0f) {
                 stats.getTimeMult().unmodify(modId);
                 engine.getTimeMult().unmodify(modId);
             }
@@ -428,21 +437,21 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                 }
             }
 
-            tempGauge = odData.gauge;
             return;
         }
 
         /* WTF? */
         if (effectLevel <= 0f) {
-            tempGauge = odData.gauge;
-            if (unbugify) {
-                ship.getSystem().deactivate();
+            if (odData.unbugify) {
+                if (ship.getSystem() != null) {
+                    ship.getSystem().deactivate();
+                }
             } else {
-                unbugify = true;
+                odData.unbugify = true;
             }
             return;
         } else {
-            unbugify = false;
+            odData.unbugify = false;
         }
 
         // no gauge drain when deactivating
@@ -453,14 +462,12 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         if ((state == State.IN) || (state == State.ACTIVE) || (state == State.OUT)) {
             /*
              * blueshift starts a bit earlier to make it more obvious
-             * tempGauge starts at 1 and ends at 0
+             * gauge starts at 1 and ends at 0
              */
             int weaponGlowRed = shenUtils.clamp255((int) shenUtils.lerp(WEAPON_GLOW_BASE.getRed(),WEAPON_GLOW_RIFT.getRed(),fastColorChange * effectLevel));
             int weaponGlowGreen = shenUtils.clamp255((int) shenUtils.lerp(WEAPON_GLOW_BASE.getGreen(),WEAPON_GLOW_RIFT.getGreen(),fastColorChange * effectLevel));
             int weaponGlowBlue = shenUtils.clamp255((int) shenUtils.lerp(WEAPON_GLOW_BASE.getBlue(),WEAPON_GLOW_RIFT.getBlue(),fastColorChange * effectLevel));
             int weaponGlowAlpha = shenUtils.clamp255((int) shenUtils.lerp(WEAPON_GLOW_BASE.getAlpha(),WEAPON_GLOW_RIFT.getAlpha(),fastColorChange * effectLevel));
-
-            
 
             // weapon glow
             Color adaptiveWeaponGlow = new Color (weaponGlowRed,weaponGlowGreen,weaponGlowBlue,weaponGlowAlpha);
@@ -471,7 +478,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             );
 
             // engine color shift on redline
-            if (effectOverlevel > 1f) {
+            if (effectOverlevel > 1f && ship.getEngineController() != null) {
                 ship.getEngineController().fadeToOtherColor(
                         this,
                         ENGINE_COLOR_RIFT,
@@ -488,27 +495,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             }
         }
 
-
-        // directionally active engines - used for Imperium ships with Overdrive, but not in this case
-
-        /* Unweighted direction calculation for visual purposes - 0 degrees is forward */
-        
-
-        
-
-        interval.advance(amount);
-        if (interval.intervalElapsed()) {
-            // after-image stuff - not used for this ship, commented out
-
-            
-
-            
-
+        odData.interval.advance(amount);
+        if (odData.interval.intervalElapsed()) {
             if (effectOverlevel > 1f) {
-                // more after-image stuff, commented out
-
-                
-
                 /*
                  * new jitter effect, based on temporal shell
                  * sin is more aggressive than regular effectOverlevel, with more happening towards the end compared to square root
@@ -523,7 +512,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                 } else if (state == State.OUT) {
                     jitterRangeBonus = jitterLevel * maxRangeBonus;
                 }
-                jitterLevel = (float) Math.sqrt(jitterLevel);
+                jitterLevel = (float) Math.sqrt(Math.max(0f, jitterLevel));
 
                 ship.setJitter(this, JITTER_COLOR, jitterLevel, 3, 0f, 0f + jitterRangeBonus);
                 ship.setJitterUnder(this, JITTER_UNDER_COLOR, jitterLevel, 25, 0f, 10f + jitterRangeBonus);
@@ -547,10 +536,8 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     int sparksGreen = shenUtils.clamp255((int) shenUtils.lerp(SPARKS_BASE.getGreen(),SPARKS_RIFT.getGreen(),fastColorChange * effectLevel));
                     int sparksBlue = shenUtils.clamp255((int) shenUtils.lerp(SPARKS_BASE.getBlue(),SPARKS_RIFT.getBlue(),fastColorChange * effectLevel));
 
-                    
-
                     Color coreColor = new Color(sparksRed,sparksGreen,sparksBlue,125);
-                    Global.getCombatEngine().spawnEmpArcPierceShields(
+                    engine.spawnEmpArcPierceShields(
                             ship,
                             targetPoint,
                             anchor,
@@ -566,23 +553,13 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     );
                 }
             }
-
-            // no smoke needed here
-
-            /* - Visuals - */
-            //Checks whether we should draw visuals at all (only draw when we are close enough to the viewport, )
-
-            //Main part handling smoke: keeps a counter which depends on how many smoke particles we want per second
-            
-
         }
-        tempGauge = odData.gauge;
     }
 
     @Override
     public void unapply(MutableShipStatsAPI stats, String id) {
         ShipAPI ship = (stats != null && stats.getEntity() instanceof ShipAPI) ? (ShipAPI) stats.getEntity() : null;
-        String modId = (ship != null) ? id + "_" + ship.getId() : (lastModId != null ? lastModId : id);
+        String modId = (ship != null) ? id + "_" + ship.getId() : id;
 
         if (stats != null) {
             stats.getBeamPDWeaponRangeBonus().unmodify(modId);
@@ -613,7 +590,8 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
     @Override
     public boolean isUsable(ShipSystemAPI system, ShipAPI ship) {
-        if (shutdown) {
+        OverdriveData odData = getData(ship);
+        if (odData != null && odData.shutdown) {
             return false;
         }
         return isUsable(ship, system);
@@ -621,15 +599,20 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
     @Override
     public String getInfoText(ShipSystemAPI system, ShipAPI ship) {
+        if (system == null || ship == null) {
+            return null;
+        }
         float overGaugeLevel = OVER_GAUGE_LEVEL;
         float gauge = getGauge(ship);
+        OverdriveData odData = getData(ship);
 
         int displayGauge = Math.round(100f * Math.max(0f, gauge));
-        if (shutdown) {
+        if (odData != null && odData.shutdown) {
             return "OVERHEATED";
         }
         if ((gauge < overGaugeLevel) && system.isOn()) {
-            long count200ms = (long) Math.floor(Global.getCombatEngine().getTotalElapsedTime(true) / 0.2f);
+            CombatEngineAPI engine = Global.getCombatEngine();
+            long count200ms = engine != null ? (long) Math.floor(engine.getTotalElapsedTime(true) / 0.2f) : 0L;
             if (count200ms % 2L == 0L) {
                 return "" + displayGauge + "% - WARNING!";
             } else {
@@ -649,15 +632,16 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     public StatusData getStatusData(int index, State state, float effectLevel) {
         float overGaugeLevel = OVER_GAUGE_LEVEL;
         float maxOverlevel = MAX_OVERLEVEL;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        float curGauge = (engine != null && engine.getPlayerShip() != null) ? getGauge(engine.getPlayerShip()) : 1f;
         float effectOverlevel = 1f;
-        if ((tempGauge < overGaugeLevel)) {
-            effectOverlevel = 1f / shenUtils.lerp(1f / maxOverlevel, 1f, Math.max(0f, tempGauge) / overGaugeLevel);
+        if ((curGauge < overGaugeLevel)) {
+            effectOverlevel = 1f / shenUtils.lerp(1f / maxOverlevel, 1f, Math.max(0f, curGauge) / overGaugeLevel);
         }
         float redline = Math.min(1f, Math.max(0f, (effectOverlevel - 1f) * 0.5f));
-        float effectOverlevelSquared = effectOverlevel * effectOverlevel;
         float maneuverMult = shenUtils.lerp(MANEUVERABILITY_MALUS, MANEUVERABILITY_BONUS, (redline * effectLevel));
         float combatReadinessMult = (shenUtils.lerp(1f, CR_LOSS_MULT, effectLevel * effectOverlevel) - 1f) * 100f;
-        float rangeMult = shenUtils.lerp(PASSIVE_RANGE_BONUS * (0.5f + (tempGauge * 0.5f)), ACTIVE_RANGE_BONUS, effectLevel);
+        float rangeMult = shenUtils.lerp(PASSIVE_RANGE_BONUS * (0.5f + (curGauge * 0.5f)), ACTIVE_RANGE_BONUS, effectLevel);
 
         // maneuverability
         if (index == 0) {
@@ -697,67 +681,12 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             }
         }
 
-        
         return null;
     }
 
-    private static float getSystemEngineScale(ShipAPI ship, ShipEngineAPI engine, float direction, boolean maneuvering, boolean cwTurn, boolean ccwTurn, Map<Integer, Float> engineScaleMap) {
-        float target = 0f;
-
-        Vector2f engineRelLocation = new Vector2f(engine.getLocation());
-        // Example -- (20, 20) ship facing forwards, engine on upper right quadrant
-        Vector2f.sub(engineRelLocation, ship.getLocation(), engineRelLocation);
-        // (0.7071, 0.7071)
-        engineRelLocation.normalise(engineRelLocation);
-        // (0.7071, -0.7071) - engine past centerline (x) on right side (y)
-        VectorUtils.rotate(engineRelLocation, -ship.getFacing(), engineRelLocation);
-        // 270 degrees into (0, -1)
-        Vector2f engineAngleVector = VectorUtils.rotate(new Vector2f(1f, 0f), engine.getEngineSlot().getAngle());
-        // 0.7071*-1 - -0.7071*0 = -0.7071 (70.71% strength CCW torque)
-        float torque = VectorUtils.getCrossProduct(engineRelLocation, engineAngleVector);
-
-        if ((Math.abs(MathUtils.getShortestRotation(engine.getEngineSlot().getAngle(), direction)) > 100f) && maneuvering) {
-            target = 1f;
-        } else {
-            if ((torque <= -0.4f) && ccwTurn) {
-                target = 1f;
-            } else if ((torque >= 0.4f) && cwTurn) {
-                target = 1f;
-            }
-        }
-
-        /* Engines that are firing directly against each other should shut off */
-        if (engineScaleMap != null) {
-            List<ShipEngineAPI> engineList = ship.getEngineController().getShipEngines();
-            for (int i = 0; i < engineList.size(); i++) {
-                ShipEngineAPI otherEngine = engineList.get(i);
-                if (otherEngine.isSystemActivated() && (engineScaleMap.get(i) >= 0.5f)) {
-                    Vector2f otherEngineRelLocation = new Vector2f(otherEngine.getLocation());
-                    // Example -- (20, 20) ship facing forwards, engine on upper right quadrant
-                    Vector2f.sub(otherEngineRelLocation, ship.getLocation(), otherEngineRelLocation);
-                    // (0.7071, 0.7071)
-                    otherEngineRelLocation.normalise(otherEngineRelLocation);
-                    // (0.7071, -0.7071) - engine past centerline (x) on right side (y)
-                    VectorUtils.rotate(otherEngineRelLocation, -ship.getFacing(), otherEngineRelLocation);
-                    // 270 degrees into (0, -1)
-                    Vector2f otherEngineAngleVector = VectorUtils.rotate(new Vector2f(1f, 0f), otherEngine.getEngineSlot().getAngle());
-
-                    // 0.7071*-1 - -0.7071*0 = -0.7071 (70.71% strength CCW torque)
-                    float otherTorque = VectorUtils.getCrossProduct(otherEngineRelLocation, otherEngineAngleVector);
-                    if ((Math.abs(MathUtils.getShortestRotation(engine.getEngineSlot().getAngle(), otherEngine.getEngineSlot().getAngle())) > 155f)
-                            && (Math.abs(torque + otherTorque) <= 0.2f)) {
-                        target = 0f;
-                        break;
-                    }
-                }
-            }
-        }
-
-        return target;
-    }
-
     public static float getGauge(ShipAPI ship) {
-        if ((ship == null) || (ship.getSystem() == null) || (Global.getCombatEngine() == null)) {
+        if ((ship == null) || (ship.getSystem() == null) || (Global.getCombatEngine() == null)
+                || (Global.getCombatEngine().getCustomData() == null)) {
             return 0f;
         }
 
@@ -765,7 +694,8 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
         if (data instanceof OverdriveData) {
             OverdriveData odData = (OverdriveData) data;
             return odData.gauge;
-        } return 0f;
+        }
+        return 0f;
     }
 
     /* Returns the same regardless of whether the system is on or not */
@@ -793,6 +723,11 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             return false;
         }
 
+        OverdriveData odData = getData(ship);
+        if (odData != null && odData.shutdown) {
+            return false;
+        }
+
         float overGaugeLevel = OVER_GAUGE_LEVEL;
 
         float gauge = getGauge(ship);
@@ -801,13 +736,13 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     }
 
     private static class OverdriveData {
-
-        final Object stateKey;
-        float gauge;
-
-        OverdriveData(final Object stateKey) {
-            this.stateKey = stateKey;
-        }
+        float gauge = 1f;
+        boolean activated = false;
+        boolean deactivated = false;
+        boolean shutdown = false;
+        float totalPeakTimeLoss = 0f;
+        boolean unbugify = false;
+        final IntervalUtil interval = new IntervalUtil(TICK_TIME, TICK_TIME);
     }
 
     public static boolean isRedline(ShipAPI ship) {

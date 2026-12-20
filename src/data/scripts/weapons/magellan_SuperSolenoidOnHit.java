@@ -113,8 +113,10 @@ implements OnHitEffectPlugin {
         for (int i = 0; i <= maxarcs - 1; ++i) {
             Vector2f random_point = new Vector2f(MathUtils.getRandomPointInCircle(point, (float)MathUtils.getRandomNumberInRange(nebula_size * 5.0f, nebula_size * 15.0f)));
             EmpArcEntityAPI arc = engine.spawnEmpArcVisual(point, target, random_point, target, 15.0f, NEBULA_COLOR, PARTICLE_COLOR);
-            arc.setCoreWidthOverride(10.0f);
-            arc.setSingleFlickerMode();
+            if (arc != null) {
+                arc.setCoreWidthOverride(10.0f);
+                arc.setSingleFlickerMode();
+            }
         }
         CombatUtils.applyForce(target, projectile_vel, speed / 2.0f * pushmult);
     }

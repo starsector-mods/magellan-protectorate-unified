@@ -456,7 +456,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
 
             }
 
-            if (!ship.getFluxTracker().isOverloadedOrVenting() && magellan_anomalousOverdriveStats.isUsable(ship, system)) {
+            if ((ship.getFluxTracker() == null || !ship.getFluxTracker().isOverloadedOrVenting()) && magellan_anomalousOverdriveStats.isUsable(ship, system)) {
                 if (system.isActive()) {
                     if (maxDesire < targetDesire) {
                         ship.useSystem();
