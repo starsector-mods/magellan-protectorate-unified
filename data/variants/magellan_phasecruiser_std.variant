@@ -1,7 +1,7 @@
 {
     "displayName": "Standard",
-    "fluxCapacitors": 0,
-    "fluxVents": 6,
+    "fluxCapacitors": 21,
+    "fluxVents": 16,
     "goalVariant": true,
     "hullId": "magellan_phasecruiser",
     "hullMods": [

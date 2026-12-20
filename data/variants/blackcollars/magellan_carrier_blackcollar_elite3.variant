@@ -1,14 +1,16 @@
 {
     "goalVariant": true,
     "displayName": "Elite",
-    "fluxCapacitors": 6,
-    "fluxVents": 13,
+    "fluxCapacitors": 14,
+    "fluxVents": 29,
     "hullId": "magellan_carrier_blackcollar",
     "hullMods": [
         "magellan_fighter_mod",
         "targetingunit",
         "pointdefenseai",
-        "magellan_corvetteConversion"
+        "magellan_corvetteConversion",
+        "recovery_shuttles",
+        "autorepair"
     ],
     "permaMods": [],
     "sMods": [],

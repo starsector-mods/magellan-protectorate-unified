@@ -43,9 +43,9 @@ extends BaseShipSystemScript {
                     fStats.getBallisticWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
                     fStats.getEnergyWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
                     fStats.getMissileWeaponDamageMult().modifyMult(id, 1.0f + (DAMAGE_INCREASE_PERCENT * 0.01f) * effectLevel);
-                    fStats.getAutofireAimAccuracy().modifyFlat(id, 0.19999999f);
-                    fStats.getMaxRecoilMult().modifyMult(id, 0.8f);
-                    fStats.getRecoilPerShotMult().modifyMult(id, 0.8f);
+                    fStats.getAutofireAimAccuracy().modifyFlat(id, (AUTOFIRE_BONUS * 0.01f) * effectLevel);
+                    fStats.getMaxRecoilMult().modifyMult(id, 1.0f - 0.2f * effectLevel);
+                    fStats.getRecoilPerShotMult().modifyMult(id, 1.0f - 0.2f * effectLevel);
                     fStats.getDeceleration().modifyPercent(id, 10.0f * effectLevel);
                     fStats.getMaxTurnRate().modifyPercent(id, 10.0f * effectLevel);
                     fStats.getTurnAcceleration().modifyPercent(id, 10.0f * effectLevel);

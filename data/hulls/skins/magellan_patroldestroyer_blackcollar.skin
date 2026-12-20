@@ -4,7 +4,7 @@
 	"skinHullId":"magellan_patroldestroyer_blackcollar",
 	"hullName":"Kant [BCR]",
 	"descriptionId":"magellan_patroldestroyer",
-	"descriptionPrefix":"This hull has come fresh from the nanoforge with the latest improvements in Magellan technology, and sports a menacing and stylish paintjob that incorporates a stealth coating. Good atomspheric handling combined with high resolution sensors have made this ship the Blackcollar Regiment's go to choice for conducting ground operations.",
+	"descriptionPrefix":"This hull has come fresh from the nanoforge with the latest improvements in Magellan technology, and sports a menacing and stylish paintjob that incorporates a stealth coating. Good atmospheric handling combined with high resolution sensors have made this ship the Blackcollar Regiment's go to choice for conducting ground operations.",
 	"tags":["magellan_blackcollar", "no_dealer"],
 	"tech":"Blackcollar Regiment",
     "fleetPoints":9,

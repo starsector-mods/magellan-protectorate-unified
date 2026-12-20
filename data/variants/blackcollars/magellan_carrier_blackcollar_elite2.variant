@@ -1,12 +1,13 @@
 {
     "goalVariant": true,
     "displayName": "Elite",
-    "fluxCapacitors": 5,
-    "fluxVents": 18,
+    "fluxCapacitors": 13,
+    "fluxVents": 30,
     "hullId": "magellan_carrier_blackcollar",
     "hullMods": [
         "targetingunit",
-        "ballistic_rangefinder"
+        "ballistic_rangefinder",
+        "expanded_deck_crew"
     ],
     "permaMods": [],
     "sMods": [],

@@ -82,7 +82,7 @@ implements SectorGeneratorPlugin {
             protectorate.setRelationship("roider", RepLevel.WELCOMING);
             protectorate.setRelationship("al_ars", RepLevel.INHOSPITABLE);
             protectorate.setRelationship("xhanempire", RepLevel.SUSPICIOUS);
-            protectorate.setRelationship("hmi", RepLevel.SUSPICIOUS);
+            protectorate.setRelationship("HMI", RepLevel.SUSPICIOUS);
             protectorate.setRelationship("vanidad", RepLevel.HOSTILE);
             protectorate.setRelationship("scalartech", RepLevel.INHOSPITABLE);
             protectorate.setRelationship("apex_design", RepLevel.HOSTILE);

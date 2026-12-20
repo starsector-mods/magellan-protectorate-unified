@@ -152,7 +152,7 @@ FleetEventListener {
             String sid = this.getRouteSourceId();
             int medium = this.getCount(FleetFactory.PatrolType.COMBAT);
             int heavy = this.getCount(FleetFactory.PatrolType.HEAVY);
-            int maxMedium = 2;
+            int maxMedium = 1;
             int maxHeavy = 1;
             WeightedRandomPicker picker = new WeightedRandomPicker();
             picker.add(FleetFactory.PatrolType.HEAVY, (float)(maxHeavy - heavy));

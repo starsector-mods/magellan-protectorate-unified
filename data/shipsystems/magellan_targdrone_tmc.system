@@ -5,7 +5,7 @@
 	
 	"statsScript":"data.shipsystems.scripts.magellan_TargetingDroneStats",
 	
-	"droneVariant":"magellan_targdrone_lev_std",
+	"droneVariant":"magellan_targdrone_std",
 	
 	"allowFreeRoam":false,
 	

@@ -10,7 +10,7 @@
 	"tags":["magellan_blackcollar", "no_dealer", "special_allows_system_use", "system_allows_special_use"],
 	"tech":"Blackcollar Regiment",
     "fleetPoints":35,
-    "ordnancePoints":360,
+    "ordnancePoints":345,
     "baseValueMult":1.5,
 	"fighterBays":4,
 	"addHints":["CARRIER", "COMBAT", "NO_AUTO_ESCORT"],

@@ -4,7 +4,7 @@
 	"skinHullId":"magellan_lightcruiser_elite",
 	"hullName":"Chenel [SKT]",
 	"descriptionId":"magellan_lightcruiser",
-	"descriptionPrefix":"Befitting the bloodthirsty temperament of its aristocratic officers, no expense has been spared to upgrade the performance, and appearance, of this this Skytiger Guards warship. Especially notable is the fixed forward hardpoint, which has been modified to equip the heaviest weapons used by the Fleet.",
+	"descriptionPrefix":"Befitting the bloodthirsty temperament of its aristocratic officers, no expense has been spared to upgrade the performance, and appearance, of this Skytiger Guards warship. Especially notable is the fixed forward hardpoint, which has been modified to equip the heaviest weapons used by the Fleet.",
 	"tags":["magellan_startiger", "no_dealer"],
 	"tech":"Magellan",
     "fleetPoints":15,

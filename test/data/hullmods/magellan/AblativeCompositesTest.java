@@ -67,8 +67,8 @@ public class AblativeCompositesTest {
 
         mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, stats, "magellan_noshield");
 
-        // Effective armor for DR = 25% of nominal armor (-75%)
-        verify(effectiveArmorBonus).modifyMult("magellan_noshield", 0.25f);
+        // Effective armor for DR = 15% of nominal armor (-85%)
+        verify(effectiveArmorBonus).modifyMult("magellan_noshield", 0.15f);
         // Caps max armor reduction penalty at -10% (75% total cap)
         verify(maxArmorReduction).modifyFlat("magellan_noshield", -0.10f);
         // Capital receives 0.75x weapon & engine damage taken (25% reduction)
@@ -187,8 +187,8 @@ public class AblativeCompositesTest {
 
         mod.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CAPITAL_SHIP, null, 400f, false);
 
-        // Verifies effective armor 25% (-75%), 10% / 75% cap, 15%/20%/25%, and 15% beam values
-        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"25%", "-75%"}));
+        // Verifies effective armor 15% (-85%), 10% / 75% cap, 15%/20%/25%, and 15% beam values
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "-85%"}));
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"10%", "75%"}));
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%", "20%", "25%"}));
         verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), any(Color.class), eq(new String[]{"15%"}));

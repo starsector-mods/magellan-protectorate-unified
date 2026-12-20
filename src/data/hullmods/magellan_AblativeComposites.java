@@ -16,7 +16,7 @@ import java.util.Map;
 public class magellan_AblativeComposites extends BaseHullMod {
     private static Map<ShipAPI.HullSize, Float> damage = new HashMap<>();
     private static final float DAMAGE_TAKEN_MULT = 0.85f;
-    public static final float EFFECTIVE_ARMOR_MULT = 0.25f; // Effective armor for DR calculation = 25% (-75%) of nominal armor
+    public static final float EFFECTIVE_ARMOR_MULT = 0.15f; // Effective armor for DR calculation = 15% (-85%) of nominal armor
     public static final float MAX_ARMOR_REDUCTION_PENALTY = -0.10f; // Caps max armor damage reduction at 75% (down from default 85%)
     private static final float SMOD_ARMOR_MULT = 1.1f;
     private static final float SMOD_EMP_TAKEN = 0.7f;
@@ -75,7 +75,7 @@ public class magellan_AblativeComposites extends BaseHullMod {
         Color mag = magellan_hullmodUtils.getMagellanHLColor();
         Color magbg = magellan_hullmodUtils.getMagellanBGColor();
         tooltip.addSectionHeading(this.getString("Effects"), mag, magbg, Alignment.MID, 10.0f);
-        tooltip.addPara("- Effective armor for damage reduction calculations is reduced to %s (%s).", 10.0f, h, new String[]{"25%", "-75%"});
+        tooltip.addPara("- Effective armor for damage reduction calculations is reduced to %s (%s).", 10.0f, h, new String[]{"15%", "-85%"});
         tooltip.addPara("- " + this.getString("ArmorDesc1"), 2.0f, h, new String[]{"10%", "75%"});
         if (ship == null || ship.getVariant() == null || !ship.getVariant().hasHullMod("magellan_herdmod")) {
             tooltip.addPara("- " + this.getString("ArmorDesc2"), 2.0f, h, new String[]{"15%", "20%", "25%"});

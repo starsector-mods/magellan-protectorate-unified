@@ -80,50 +80,50 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 		int heavy = 0;
 		
 		if (isTichel()) {
-			light = 2;
+			light = 1;
 			medium = 1;
-			heavy = 1;
+			heavy = 0;
 		}
 		
 		else if (size <= 3) {
 			light = 1;
 			medium = 1;
-			heavy = 1;
+			heavy = 0;
 		}
 		else if (size == 4) {
 			light = 2;
-			medium = 2;
+			medium = 1;
 			heavy = 1;
 		}
 		else if (size == 5) {
 			light = 2;
-			medium = 2;
+			medium = 1;
 			heavy = 1;
 		} 
 		else if (size == 6) {
-			light = 3;
-			medium = 3;
-			heavy = 2;
+			light = 2;
+			medium = 2;
+			heavy = 1;
 		} 
 		else if (size == 7) {
-			light = 3;
-			medium = 3;
-			heavy = 2;
+			light = 2;
+			medium = 2;
+			heavy = 1;
 		} 
 		else if (size == 8) {
 			light = 3;
-			medium = 4;
-			heavy = 3;
+			medium = 3;
+			heavy = 2;
 		} 
 		else if (size == 9) {
-			light = 4;
-			medium = 4;
-			heavy = 3;
+			light = 3;
+			medium = 3;
+			heavy = 2;
 		}
 		else if (size > 9) {
-			light = 4;
-			medium = 5;
-			heavy = 4;
+			light = 3;
+			medium = 4;
+			heavy = 3;
 		}
 		
 		market.getStats().getDynamic().getMod(Stats.PATROL_NUM_LIGHT_MOD).modifyFlat(getModId(), light);

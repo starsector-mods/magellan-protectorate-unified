@@ -96,6 +96,12 @@ public class FighterComStatsTest {
         when(fStats.getTurnAcceleration()).thenReturn(turnAccel);
 
         String id = "magellan_fightercom";
+        script.apply(carrierStats, id, ShipSystemStatsScript.State.IN, 0.5f);
+
+        verify(aimAccuracy).modifyFlat(eq(id), floatThat(v -> Math.abs(v - 0.10f) < 0.001f));
+        verify(maxRecoil).modifyMult(eq(id), floatThat(v -> Math.abs(v - 0.90f) < 0.001f));
+        verify(recoilPerShot).modifyMult(eq(id), floatThat(v -> Math.abs(v - 0.90f) < 0.001f));
+
         script.apply(carrierStats, id, ShipSystemStatsScript.State.ACTIVE, 1.0f);
 
         // Verify flat modifier on armor damage reduction cap (not modifyPercent 0.05) and +35% fighter damage
@@ -103,6 +109,9 @@ public class FighterComStatsTest {
         verify(ballisticDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
         verify(energyDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
         verify(missileDmg).modifyMult(eq(id), floatThat(v -> Math.abs(v - 1.35f) < 0.001f));
+        verify(aimAccuracy).modifyFlat(eq(id), floatThat(v -> Math.abs(v - 0.20f) < 0.001f));
+        verify(maxRecoil).modifyMult(eq(id), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
+        verify(recoilPerShot).modifyMult(eq(id), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
         ShipSystemStatsScript.StatusData dmgStatus = script.getStatusData(0, ShipSystemStatsScript.State.ACTIVE, 1.0f);
         assertNotNull(dmgStatus);
         assertTrue(dmgStatus.text.startsWith("35"));

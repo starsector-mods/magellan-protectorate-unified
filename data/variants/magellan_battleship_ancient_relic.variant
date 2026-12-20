@@ -1,7 +1,7 @@
 {
     "displayName": "Relic",
-    "fluxCapacitors": 0,
-    "fluxVents": 2,
+    "fluxCapacitors": 10,
+    "fluxVents": 36,
     "goalVariant": true,
     "hullId": "magellan_battleship_ancient",
     "hullMods": [

@@ -216,7 +216,7 @@
 		"shipQuality": 3,
 		"numShips": 3,
 		"shipSize": 2,
-		"aggression": 1,
+		"aggression": 2,
     "combatFreighterProbability": 0.25,
     "combatFreighterCombatUseFraction": 0.5,
     "combatFreighterCombatUseFractionWhenPriority": 1,

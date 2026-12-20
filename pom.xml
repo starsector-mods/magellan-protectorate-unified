@@ -16,7 +16,7 @@
         <starsector.dir>${project.basedir}/../..</starsector.dir>
         <lazylib.version>3.0.0</lazylib.version>
         <graphicslib.version>1.12.4</graphicslib.version>
-        <nexerelin.version>0.12.3c</nexerelin.version>
+        <nexerelin.dir>${starsector.dir}/mods/Nexerelin</nexerelin.dir>
         <magiclib.dir>${starsector.dir}/mods/MagicLib</magiclib.dir>
         <console.version>4.0.9</console.version>
     </properties>
@@ -67,7 +67,7 @@
                         <additionalClasspathElement>${starsector.dir}/mods/LazyLib-${lazylib.version}/jars/LazyLib.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/LazyLib-${lazylib.version}/jars/LazyLib-Kotlin.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/zz GraphicsLib-${graphicslib.version}/jars/Graphics.jar</additionalClasspathElement>
-                        <additionalClasspathElement>${starsector.dir}/mods/Nexerelin-${nexerelin.version}/jars/ExerelinCore.jar</additionalClasspathElement>
+                        <additionalClasspathElement>${nexerelin.dir}/jars/ExerelinCore.jar</additionalClasspathElement>
                         <additionalClasspathElement>${magiclib.dir}/jars/MagicLib.jar</additionalClasspathElement>
                         <additionalClasspathElement>${starsector.dir}/mods/Console Commands-${console.version}/jars/lw_Console.jar</additionalClasspathElement>
                     </additionalClasspathElements>
@@ -267,7 +267,7 @@
             <artifactId>ExerelinCore</artifactId>
             <version>1.0</version>
             <scope>system</scope>
-            <systemPath>${starsector.dir}/mods/Nexerelin-${nexerelin.version}/jars/ExerelinCore.jar</systemPath>
+            <systemPath>${nexerelin.dir}/jars/ExerelinCore.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>local.starsector</groupId>

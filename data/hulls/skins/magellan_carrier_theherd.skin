@@ -7,7 +7,7 @@
 	"descriptionPrefix":"This hull has been stolen from a Fleet yard recently and subjected to a variety of dubious modifications. A makeshift gamma torch has been crudely attached to the bow, providing both a fearsome close-range weapon, and a safety valve for the dangerously overtuned drive rig.",
 	"tags":["no_dealer", "restricted"],
 	"tech":"The Herd",
-    "fleetPoints":35,
+    "fleetPoints":18,
     "ordnancePoints":90,
     "baseValueMult":0.9,
     "removeHints":[],

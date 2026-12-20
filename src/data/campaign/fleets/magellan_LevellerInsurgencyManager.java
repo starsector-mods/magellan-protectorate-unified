@@ -237,8 +237,8 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
                             || market.hasCondition("organized_crime")
                             || market.hasCondition(magellan_Conditions.MAGELLAN_CITYWARRENS)
                             || market.hasCondition(CONDITION_LEVELLER_CELL)
-                            || market.hasCondition("insurgency")
-                            || market.hasCondition("pather_cell")
+                            || market.hasCondition("nex_rebellion_condition")
+                            || market.hasCondition("pather_cells")
             );
 
             if (isProtectorateAffiliated || isHighUnrestMagellanIndie) {

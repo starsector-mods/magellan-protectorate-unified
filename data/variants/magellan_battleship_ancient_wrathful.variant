@@ -1,8 +1,8 @@
 {
     "goalVariant": true,
     "displayName": "Wrathful",
-    "fluxCapacitors": 0,
-    "fluxVents": 2,
+    "fluxCapacitors": 10,
+    "fluxVents": 36,
     "hullId": "magellan_battleship_ancient",
     "hullMods": [
         "magellan_ancientWrath",

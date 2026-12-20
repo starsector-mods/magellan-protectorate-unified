@@ -26,6 +26,7 @@ public class TichelSystem {
         
         // Add Terran Planet for the TMC Headquarters
         PlanetAPI tichelPrime = system.addPlanet("tichel_prime", star, "Tichel Prime", "terran", 240f, 180f, 2000f, 150f);
+        tichelPrime.setCustomDescriptionId("magellan_tichel_prime");
         
         // Generate TMC Market with Mercantile conditions and industries
         MarketAPI tichelMarket = AddMarketplace.addMarketplace(
@@ -34,14 +35,15 @@ public class TichelSystem {
             null, 
             "Tichel Prime", 
             6, 
-            new ArrayList<String>(Arrays.asList("habitable", "mild_climate", "organics_abundant", "ore_rich", "rare_ore_abundant", "volatiles_trace", "free_market", "trade_center", "population_6")), 
-            new ArrayList<String>(Arrays.asList("population", "megaport", "waystation", "commerce", "mining", "refining", "highcommand", "starfortress_mid")), 
+            new ArrayList<String>(Arrays.asList("habitable", "mild_climate", "organics_abundant", "ore_rich", "free_market", "trade_center", "population_6")), 
+            new ArrayList<String>(Arrays.asList("population", "megaport", "waystation", "commerce", "mining", "refining", "militarybase", "starfortress_mid")), 
             new ArrayList<String>(Arrays.asList("open_market", "black_market", "generic_military", "magellan_yellowtail_market", "storage")), 
             0.2f
         );
         
         // Add a gas giant for volatiles extraction
         PlanetAPI tichelSecundus = system.addPlanet("tichel_secundus", star, "Tichel Secundus", "gas_giant", 120f, 350f, 3800f, 300f);
+        tichelSecundus.setCustomDescriptionId("magellan_tichel_secundus");
         MarketAPI secundusMarket = AddMarketplace.addMarketplace(
             "magellan_yellowtail", 
             tichelSecundus, 
