@@ -23,8 +23,6 @@
     "colonyExpeditionChance": 0.0,
     "colonyTargetValuator": "exerelin.campaign.colony.IndustrialColonyTargetValuator",
     "startingFaction": true,
-    "freeStart": true,
-    "spawnAsFactionId": "player",
     "alignments": {
         "militarist": 1.0,
         "hierarchical": 0.9,

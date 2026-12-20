@@ -87,8 +87,12 @@ public class magellan_NecksnapperIntelTest {
     public void testGetArrowData_ActiveHunterFleet() {
         CampaignFleetAPI hunterMock = mock(CampaignFleetAPI.class);
         CampaignFleetAPI playerMock = mock(CampaignFleetAPI.class);
+        LocationAPI hunterLoc = mock(LocationAPI.class);
+        LocationAPI playerLoc = mock(LocationAPI.class);
 
         when(hunterMock.isAlive()).thenReturn(true);
+        when(hunterMock.getContainingLocation()).thenReturn(hunterLoc);
+        when(playerMock.getContainingLocation()).thenReturn(playerLoc);
         when(sectorMock.getPlayerFleet()).thenReturn(playerMock);
         when(memoryMock.get(magellan_NecksnapperManager.HUNTER_FLEET_KEY)).thenReturn(hunterMock);
 
@@ -103,6 +107,23 @@ public class magellan_NecksnapperIntelTest {
         assertEquals(new Color(240, 70, 50, 200), arrow.color);
         assertEquals(15f, arrow.width);
         assertEquals(0.85f, arrow.alphaMult);
+
+        // Null containing location must safely return empty arrows
+        when(hunterMock.getContainingLocation()).thenReturn(null);
+        assertTrue(intel.getArrowData(null).isEmpty());
+    }
+
+    @Test
+    public void testIsHidden_HonorsDiscoveredFlag() {
+        magellan_NecksnapperIntel intel = new magellan_NecksnapperIntel();
+
+        when(memoryMock.getBoolean("$magellan_necksnapper_discovered")).thenReturn(false);
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(0f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+        assertTrue(intel.isHidden());
+
+        when(memoryMock.getBoolean("$magellan_necksnapper_discovered")).thenReturn(true);
+        assertFalse(intel.isHidden());
     }
 
     @Test

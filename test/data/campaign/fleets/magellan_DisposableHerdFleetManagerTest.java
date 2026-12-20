@@ -257,6 +257,7 @@ public class magellan_DisposableHerdFleetManagerTest {
         when(acridMarketMock.getStability()).thenReturn(stabilityMock);
         when(acridMarketMock.getAccessibilityMod()).thenReturn(accessMock);
         when(acridMarketMock.getFactionId()).thenReturn(magellan_Factions.MG_HERD);
+        when(acridMarketMock.isInEconomy()).thenReturn(true);
         when(acridMarketMock.getName()).thenReturn(magellan_DisposableHerdFleetManager.ACRID_MARKET_NAME);
         when(economyMock.getMarketsCopy()).thenReturn(Collections.singletonList(acridMarketMock));
 
@@ -301,6 +302,8 @@ public class magellan_DisposableHerdFleetManagerTest {
 
         when(fleetMock.getCargo()).thenReturn(fleetCargoMock);
         when(fleetCargoMock.getCommodityQuantity(Commodities.METALS)).thenReturn(200f);
+        when(acridMarketMock.getFactionId()).thenReturn(magellan_Factions.MG_HERD);
+        when(acridMarketMock.isInEconomy()).thenReturn(true);
         when(acridMarketMock.getSubmarket(Submarkets.SUBMARKET_OPEN)).thenReturn(null);
         when(acridMarketMock.getSubmarket(Submarkets.SUBMARKET_STORAGE)).thenReturn(storageSubmarketMock);
         when(storageSubmarketMock.getCargo()).thenReturn(storageCargoMock);
@@ -323,6 +326,7 @@ public class magellan_DisposableHerdFleetManagerTest {
         StatBonus accessMock = mock(StatBonus.class);
 
         when(acridMarket.getFactionId()).thenReturn(magellan_Factions.MG_HERD);
+        when(acridMarket.isInEconomy()).thenReturn(true);
         when(acridMarket.getName()).thenReturn(magellan_DisposableHerdFleetManager.ACRID_MARKET_NAME);
         when(acridMarket.getStability()).thenReturn(stabilityMock);
         when(acridMarket.getAccessibilityMod()).thenReturn(accessMock);
@@ -371,6 +375,8 @@ public class magellan_DisposableHerdFleetManagerTest {
         when(homeEntity.getLocation()).thenReturn(new Vector2f(0f, 0f));
         when(homeEntity.getLocationInHyperspace()).thenReturn(new Vector2f(0f, 0f));
         when(homeEntity.getContainingLocation()).thenReturn(locMock);
+        when(homeMarket.isInEconomy()).thenReturn(true);
+        when(homeMarket.getFactionId()).thenReturn(magellan_Factions.MG_HERD);
 
         CampaignFleetAPI fleetMock = mock(CampaignFleetAPI.class);
         FleetDataAPI fleetDataMock = mock(FleetDataAPI.class);
@@ -420,6 +426,8 @@ public class magellan_DisposableHerdFleetManagerTest {
         when(homeEntity.getLocation()).thenReturn(new Vector2f(0f, 0f));
         when(homeEntity.getLocationInHyperspace()).thenReturn(new Vector2f(0f, 0f));
         when(homeEntity.getContainingLocation()).thenReturn(locMock);
+        when(homeMarket.isInEconomy()).thenReturn(true);
+        when(homeMarket.getFactionId()).thenReturn(magellan_Factions.MG_HERD);
 
         CampaignFleetAPI fleetMock = mock(CampaignFleetAPI.class);
         FleetDataAPI fleetDataMock = mock(FleetDataAPI.class);
@@ -588,6 +596,49 @@ public class magellan_DisposableHerdFleetManagerTest {
             assertDoesNotThrow(nullAI::startReturnMigration);
             assertDoesNotThrow(nullAI::onArrivalAtHome);
             assertTrue(nullAI.isDone());
+        }
+    }
+
+    @Test
+    public void testConqueredDunerunnerColony_BlocksSpawningDepositAndRemovesBuffs() {
+        StarSystemAPI targetSys = mock(StarSystemAPI.class);
+        SectorEntityToken targetEntity = mock(SectorEntityToken.class);
+        SectorEntityToken homeEntity = mock(SectorEntityToken.class);
+        MarketAPI playerConqueredAcrid = mock(MarketAPI.class);
+        MutableStatWithTempMods stabilityMock = mock(MutableStatWithTempMods.class);
+        StatBonus accessMock = mock(StatBonus.class);
+
+        when(playerConqueredAcrid.getFactionId()).thenReturn("player");
+        when(playerConqueredAcrid.isInEconomy()).thenReturn(true);
+        when(playerConqueredAcrid.getName()).thenReturn(magellan_DisposableHerdFleetManager.ACRID_MARKET_NAME);
+        when(playerConqueredAcrid.getStability()).thenReturn(stabilityMock);
+        when(playerConqueredAcrid.getAccessibilityMod()).thenReturn(accessMock);
+        when(economyMock.getMarketsCopy()).thenReturn(Collections.singletonList(playerConqueredAcrid));
+
+        CampaignFleetAPI fleetMock = mock(CampaignFleetAPI.class);
+        CargoAPI cargoMock = mock(CargoAPI.class);
+        when(fleetMock.getCargo()).thenReturn(cargoMock);
+        when(cargoMock.getCommodityQuantity(Commodities.METALS)).thenReturn(300f);
+
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            globalMock.when(Global::getSettings).thenReturn(settingsMock);
+
+            magellan_DisposableHerdFleetManager.setTotalSpoils(500);
+
+            // Conquered market must NOT spawn Herd scavengers
+            magellan_DisposableHerdFleetManager manager = new magellan_DisposableHerdFleetManager();
+            assertNull(manager.spawnScavengerFleet(targetSys, targetEntity, homeEntity, playerConqueredAcrid, 3));
+
+            // Conquered market must NOT receive spoils
+            assertEquals(0, magellan_DisposableHerdFleetManager.depositSpoils(fleetMock, playerConqueredAcrid));
+
+            // Conquered Dunerunner colony must have Herd prosperity buffs removed, never applied
+            magellan_DisposableHerdFleetManager.applyProsperityEffects(sectorMock);
+            verify(stabilityMock).unmodify("magellan_herd_spoils");
+            verify(stabilityMock, never()).modifyFlat(eq("magellan_herd_spoils"), anyFloat(), anyString());
+            verify(accessMock).unmodify("magellan_herd_spoils");
+            verify(accessMock, never()).modifyFlat(eq("magellan_herd_spoils"), anyFloat(), anyString());
         }
     }
 }

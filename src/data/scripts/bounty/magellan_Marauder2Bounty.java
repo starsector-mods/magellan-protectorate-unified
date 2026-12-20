@@ -18,6 +18,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class magellan_Marauder2Bounty extends BaseIntelPlugin implements PortsideBarEvent, FleetEventListener {
     
@@ -237,6 +238,15 @@ public class magellan_Marauder2Bounty extends BaseIntelPlugin implements Portsid
     @Override
     public SectorEntityToken getMapLocation(SectorMapAPI map) {
         return hideout;
+    }
+
+    @Override
+    public Set<String> getIntelTags(SectorMapAPI map) {
+        Set<String> tags = super.getIntelTags(map);
+        tags.add(Tags.INTEL_BOUNTY);
+        tags.add(Tags.INTEL_MISSIONS);
+        tags.add(Tags.INTEL_ACCEPTED);
+        return tags;
     }
     @Override public String getBarEventId() { return "magellan_marauder2_bounty"; }
     @Override public void wasShownAtMarket(MarketAPI market) {}

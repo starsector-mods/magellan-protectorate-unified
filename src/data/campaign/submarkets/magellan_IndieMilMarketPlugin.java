@@ -74,16 +74,7 @@ extends MilitarySubmarketPlugin {
             return true;
         }
         String factionId = this.market.getFactionId();
-        if (!factionId.equals("independent") && !factionId.equals("pirates") && !factionId.equals("magellan_leveller")) {
-            if (!this.market.hasSubmarket(Submarkets.SUBMARKET_OPEN)) {
-                this.market.addSubmarket(Submarkets.SUBMARKET_OPEN);
-            }
-            return true;
-        }
-        if (factionId.equals("magellan_leveller") && !this.market.hasSubmarket(Submarkets.SUBMARKET_OPEN)) {
-            this.market.addSubmarket(Submarkets.SUBMARKET_OPEN);
-        }
-        return false;
+        return !factionId.equals("independent") && !factionId.equals("pirates") && !factionId.equals("magellan_leveller");
     }
 }
 

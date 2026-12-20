@@ -142,6 +142,7 @@ $hasStation",SalvageDefenderInteraction,"As your $shipOrFleet moves in closer, y
 #Exile Mothership,,,,,,
 MothershipFleetOpenDefault,BeginFleetEncounter,"$isStation
 $faction.id == magellan_derelict
+$customType == magellan_mothership_wreck
 !$printedDesc",$printedDesc = true 0,"The massive, triangular shape of the mothership fills your viewscreen. A bridge officer re-scales the tactical target display so that its entire mass can be seen at once. 
 The ancient, pitted form of the exile craft is striking; it embodies the hope and the desperation of the founding Magellan exiles, to trust their survival to this mote of dust in a journey that spanned light-years. What relics does this ship contain? What secrets of the long, forgotten history of the Magellan people are buried deep within some bay or alcove?
 Your combat computer indicates that the mothership is under emergency AI control; the ship itself appears to be fully operational. Attempts at communication are met with no response.",,
@@ -156,16 +157,22 @@ sal_magellanMotherShipDefendersOnlyItself,TriggerAutomatedDefenses,"$customType 
 $hasStation",SalvageDefenderInteraction,"As your $shipOrFleet moves in closer, your sensors detect several weapon emplacements powering up on a section of the mothership itself.",,
 #Crucible Base dialogue,,,,,,
 magellan_blackcollarBaseOpenDialog,PopulateOptions,"$tag:magellan_blackcollarBase
+!$isPerson
+$menuState == main
 !$player.magellan_blackcollarBaseStoryDone","SetStoryOption magellan_blackcollarBaseStory 1 kpGiftFavor ui_char_spent_story_point ""Presented Domain tactical algorithms""",,"0:magellan_blackcollarBaseVisit:Visit the Blackcollar tomb
 1:magellan_blackcollarBaseStory:Present rare Domain-era tactical doctrine algorithms to the regiment",Landing Dialogue
 magellan_blackcollarBaseOpenDialog_Done,PopulateOptions,"$tag:magellan_blackcollarBase
+!$isPerson
+$menuState == main
 $player.magellan_blackcollarBaseStoryDone",,,0:magellan_blackcollarBaseVisit:Visit the Blackcollar tomb,Landing Dialogue
 magellan_blackcollarBaseVisit,DialogOptionSelected,$option == magellan_blackcollarBaseVisit,"SetShortcut magellan_blackcollarBaseLeave ""ESCAPE""","In stark contrast to the hollow triumphalism and gilded monuments of the Core Worlds, the Blackcollar memorial bay on Crucible Base is vast, echoing, and dead silent. The air is bone-cold, smelling faintly of ancient ozone and chilled composite armor.
 At the center of the pressurized cavern—carved directly out of the keel of the original exile sporeship—rises a monumental monolith of matte-black carbon-titanium. The lower third is dense with laser-etched micro-inscriptions. Every fallen soldier of the Legion is recorded in immutable, egalitarian succession: Service ID, Name, Casualty Date, System Vector. There is no distinction of rank, caste, or origin; no flowery eulogies or moral judgments. Overhead, optical laser scribes hum in near-imperceptible pulses, engraving the latest casualties into the stone with pitiless mechanical precision.
 Two Legionaries in matte-black powered armor stand motionless vigil with mag-clamped rifles, unblinking as statuary. As your HUD interfaces with the memorial's optical index, thousands of amber names flicker across your vision. You depart in subdued silence, humbled by the weight of so much sacrifice recorded with such clinical, uncompromising honor.",0:magellan_blackcollarBaseLeave:Return to station,Visit Dialogue
 magellan_blackcollarBaseLeave,DialogOptionSelected,$option == magellan_blackcollarBaseLeave,FireAll PopulateOptions,,,Leave Dialogue
 #Leveller Habitat dialogue,,,,,,
-magellan_oldLevellerHabitatOpenDialog,PopulateOptions,$tag:magellan_oldLevellerHabitat,,,0:magellan_oldLevellerHabitatVisit:Visit the Leveller memorial wall,Landing Dialogue
+magellan_oldLevellerHabitatOpenDialog,PopulateOptions,"$tag:magellan_oldLevellerHabitat
+!$isPerson
+$menuState == main",,,0:magellan_oldLevellerHabitatVisit:Visit the Leveller memorial wall,Landing Dialogue
 magellan_leveller_qm_open,PickGreeting,"$id == magellan_leveller_quartermaster score:500","ShowPersonVisual
 FireAll PopulateOptions","Welcome to the forge, Captain. Out here in the Rose Nebula, our crews are working around the clock to keep our flotillas battle-ready against the Protectorate's iron grip. If you've come to fuel the cause, we have an insatiable appetite for heavy machinery, munitions, and combat supplies. What can your fleet spare?",,Quartermaster Greeting
 magellan_leveller_qm_options,PopulateOptions,$id == magellan_leveller_quartermaster,,,"0:magellan_oldLevellerHabitatMakeDonation:Donate equipment to the cause
@@ -188,7 +195,10 @@ A group of off-duty dockers in patched, blast-scarred overalls stand nearby in h
 1:magellan_monument_inspect_letters:Read the thermal flimsies and radical poetry
 2:magellan_monument_inspect_footage:Watch the flickering CRT monitors
 3:magellan_oldLevellerHabitatLeave:Leave the memorial",Return
-magellan_oldLevellerHabitatLeave,DialogOptionSelected,$option == magellan_oldLevellerHabitatLeave,FireAll PopulateOptions,,,Leave Dialogue
+magellan_oldLevellerHabitatLeaveConv,DialogOptionSelected,"$option == magellan_oldLevellerHabitatLeave
+$isPerson",EndConversation,,,Leave Quartermaster Dialogue
+magellan_oldLevellerHabitatLeave,DialogOptionSelected,"$option == magellan_oldLevellerHabitatLeave
+!$isPerson",FireAll PopulateOptions,,,Leave Dialogue
 magellan_oldLevellerHabitatDonationAlreadyMade,DialogOptionSelected,"$option == magellan_oldLevellerHabitatMakeDonation
 $entity.magellan_LevellerDonationMade score:150",,"The Leveller logistics quartermaster hails you over an encrypted comm-link, shaking their head against a backdrop of humming gantry cranes.
 ""Your solidarity is noted, Captain, but our engineering bays are still processing your last shipment across the Rose Nebula berths. If we stack any more munitions crates in plain view of the airlocks, Protectorate reconnaissance skiffs will pick up the thermal bloom. Let us cycle this materiel through the refit lines before you haul in another payload.""",0:magellan_oldLevellerHabitatLeave:Return to station,
@@ -219,7 +229,7 @@ magellan_oldLevellerHabitatGiveDonationA,DialogOptionSelected,$option == magella
 AddRemoveCommodity heavy_machinery -50 true
 AdjustRep magellan_leveller SHRINE_OFFERING
 $entity.magellan_LevellerDonationMade = true 20
-$global.magellan_leveller_logistics_score += 25
+magellan_addLevellerLogisticsScore 25
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatDonateB_Enough,DialogOptionSelected,"$option == magellan_oldLevellerHabitatDonateB
 $player.heavy_machinery >= 200","SetTextHighlightColors buttonShortcut
@@ -233,7 +243,7 @@ magellan_oldLevellerHabitatGiveDonationB,DialogOptionSelected,$option == magella
 AddRemoveCommodity heavy_machinery -200 true
 AdjustRep magellan_leveller 5
 $entity.magellan_LevellerDonationMade = true 40
-$global.magellan_leveller_logistics_score += 100
+magellan_addLevellerLogisticsScore 100
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatDonateC_Enough,DialogOptionSelected,"$option == magellan_oldLevellerHabitatDonateC
 $player.hand_weapons >= 100
@@ -248,7 +258,7 @@ AddRemoveCommodity hand_weapons -100 true
 AddRemoveCommodity supplies -100 true
 AdjustRep magellan_leveller 7
 $entity.magellan_LevellerDonationMade = true 40
-$global.magellan_leveller_logistics_score += 125
+magellan_addLevellerLogisticsScore 125
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatCancelDonation,DialogOptionSelected,$option == magellan_oldLevellerHabitatCancelDonation,FireAll PopulateOptions,,,
 magellan_rosebriar_insurgency_briefing,DialogOptionSelected,$option == magellan_rosebriar_insurgency_briefing,"magellan_rosebriar_insurgency_briefing","You step onto the observation catwalk above the subterranean coordination nexus. Holographic tactical projectors cast a crimson glow across the steel chamber, tracing hyperspace jump vectors, commercial shipping arteries, and underground partisan cells embedded across Magellan space.
@@ -299,6 +309,6 @@ AddText ""A senior Blackcollar commander renders a crisp, iron salute. 'Pristine
 FireAll PopulateOptions",,,
 magellan_oldLevellerHabitatStoryAction,DialogOptionSelected,$option == magellan_oldLevellerHabitatStory,"$player.magellan_oldLevellerHabitatStoryDone = true
 AdjustRep magellan_leveller 10
-$global.magellan_leveller_logistics_score += 150
+magellan_addLevellerLogisticsScore 150
 AddText ""You transmit the encrypted naval routing vectors and Admiralty patrol timetables into the quartermaster's slate. A slow, predatory grin spreads across their face. 'By the stars... these are the Skytiger destroyer sweep schedules through the jump-points. This intel will let our blockade runners slip right beneath their guns and keep hundreds of partisans alive. Rosebriar will never forget this debt, Captain.'""
 FireAll PopulateOptions",,,

@@ -73,8 +73,9 @@ public class magellan_LevellerInsurgencyIntelTest {
 
             assertFalse(tags.contains(Tags.INTEL_MAJOR_EVENT));
             assertTrue(tags.contains(Tags.INTEL_MILITARY));
-            assertTrue(tags.contains(magellan_Tags.INTEL_FACTIONS));
-            assertTrue(tags.contains("factions"));
+            assertTrue(tags.contains(Tags.INTEL_HOSTILITIES));
+            assertFalse(tags.contains(magellan_Tags.INTEL_FACTIONS));
+            assertFalse(tags.contains("factions"));
             assertTrue(tags.contains(magellan_Factions.MG_LEVELLERS));
             assertTrue(tags.contains(magellan_Factions.MG_PROTECTORATE));
         }
@@ -86,8 +87,19 @@ public class magellan_LevellerInsurgencyIntelTest {
             globalMock.when(Global::getSector).thenReturn(sectorMock);
             globalMock.when(Global::getSettings).thenReturn(settingsMock);
 
+            com.fs.starfarer.api.campaign.rules.MemoryAPI mem = sectorMock.getMemoryWithoutUpdate();
+            java.util.Map<String, Object> store = new java.util.HashMap<>();
+            doAnswer(inv -> {
+                store.put(inv.getArgument(0), inv.getArgument(1));
+                return null;
+            }).when(mem).set(anyString(), any());
+            when(mem.get(anyString())).thenAnswer(inv -> store.get(inv.getArgument(0)));
+
             magellan_LevellerInsurgencyIntel intel = new magellan_LevellerInsurgencyIntel();
-            assertEquals(0.70f, intel.getLogisticsRating(), 0.01f);
+            assertEquals(0.0f, intel.getLogisticsRating(), 0.01f);
+
+            magellan_LevellerInsurgencyIntel.setLogisticsScore(150);
+            assertEquals(0.50f, intel.getLogisticsRating(), 0.01f);
 
             intel.setLogisticsRating(0.85f);
             assertEquals(0.85f, intel.getLogisticsRating(), 0.01f);

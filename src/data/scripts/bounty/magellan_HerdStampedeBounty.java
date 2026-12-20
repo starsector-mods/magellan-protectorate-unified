@@ -7,6 +7,7 @@ import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.ids.Terrain;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.impl.campaign.DerelictShipEntityPlugin;
@@ -22,6 +23,7 @@ import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements FleetEventListener {
     
@@ -62,7 +64,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
         }
 
         DerelictShipEntityPlugin.DerelictShipData wreckData = new DerelictShipEntityPlugin.DerelictShipData(
-                new ShipRecoverySpecial.PerShipData("onslaught_xiv_Elite", ShipRecoverySpecial.ShipCondition.PRISTINE), false);
+                new ShipRecoverySpecial.PerShipData("onslaught_xiv_Elite", ShipRecoverySpecial.ShipCondition.BATTERED), false);
         derelict = BaseThemeGenerator.addSalvageEntity(loc, "wreck", Factions.NEUTRAL, wreckData);
         if (derelict != null) {
             derelict.setLocation(spawnPos.x, spawnPos.y);
@@ -208,7 +210,7 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
     @Override
     public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
         String locName = (hideout != null && hideout.getContainingLocation() != null) ? hideout.getContainingLocation().getName() : "deep space";
-        info.addPara("A massive Herd migration has descended upon a pristine Domain-era derelict in a fringe system. Three coordinated scavenger fleets are aggressively guarding the salvage.", 10f);
+        info.addPara("A massive Herd migration has descended upon a battered Domain-era derelict in a fringe system. Three coordinated scavenger fleets are aggressively guarding the salvage.", 10f);
         info.addPara("Reward: " + Misc.getWithDGS(REWARD) + " credits and free salvage rights to the derelict.", 10f);
         info.addPara("Last known position: " + locName, 10f);
     }
@@ -221,5 +223,14 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
     @Override
     public SectorEntityToken getMapLocation(SectorMapAPI map) {
         return derelict != null ? derelict : hideout;
+    }
+
+    @Override
+    public Set<String> getIntelTags(SectorMapAPI map) {
+        Set<String> tags = super.getIntelTags(map);
+        tags.add(Tags.INTEL_BOUNTY);
+        tags.add(Tags.INTEL_MISSIONS);
+        tags.add(Tags.INTEL_ACCEPTED);
+        return tags;
     }
 }

@@ -201,4 +201,51 @@ public class magellan_NecksnapperManagerTest {
         verify(memoryMock).unset(magellan_NecksnapperManager.COOLDOWN_KEY);
         verify(memoryMock, never()).set(eq(magellan_NecksnapperManager.KEY), eq(0f));
     }
+
+    @Test
+    public void testReportBattleFinished_HunterRetreatWithStragglersCountsAsDefeated() {
+        magellan_NecksnapperManager manager = new magellan_NecksnapperManager();
+
+        CampaignFleetAPI playerFleet = mock(CampaignFleetAPI.class);
+        CargoAPI playerCargo = mock(CargoAPI.class);
+        com.fs.starfarer.api.util.MutableValue creditsVal = mock(com.fs.starfarer.api.util.MutableValue.class);
+        when(playerFleet.getCargo()).thenReturn(playerCargo);
+        when(playerCargo.getCredits()).thenReturn(creditsVal);
+
+        CampaignFleetAPI hunterFleet = mock(CampaignFleetAPI.class);
+        MemoryAPI hunterMem = mock(MemoryAPI.class);
+        FleetDataAPI hunterData = mock(FleetDataAPI.class);
+        FleetMemberAPI lostFlagship = mock(FleetMemberAPI.class);
+        FleetMemberAPI survivingFrigate = mock(FleetMemberAPI.class);
+        BattleAPI battle = mock(BattleAPI.class);
+
+        when(sectorMock.getPlayerFleet()).thenReturn(playerFleet);
+        when(battle.isPlayerInvolved()).thenReturn(true);
+        when(battle.getPlayerInvolvementFraction()).thenReturn(1.0f);
+        when(battle.getNonPlayerSideSnapshot()).thenReturn(Collections.singletonList(hunterFleet));
+
+        when(hunterFleet.isAlive()).thenReturn(true);
+        when(hunterFleet.isEmpty()).thenReturn(false);
+        when(hunterFleet.isDespawning()).thenReturn(false);
+        when(hunterFleet.getMemoryWithoutUpdate()).thenReturn(hunterMem);
+        when(hunterMem.is("$magellan_necksnapper_fleet", true)).thenReturn(true);
+        when(hunterMem.getInt("$magellan_necksnapper_stage")).thenReturn(1);
+        when(hunterFleet.getFleetData()).thenReturn(hunterData);
+        when(lostFlagship.getFleetPointCost()).thenReturn(30);
+        when(lostFlagship.isFlagship()).thenReturn(true);
+        when(survivingFrigate.getFleetPointCost()).thenReturn(5);
+        when(hunterData.getSnapshot()).thenReturn(new ArrayList<>(Arrays.asList(lostFlagship, survivingFrigate)));
+        when(hunterData.getMembersListCopy()).thenReturn(Collections.singletonList(survivingFrigate));
+
+        when(memoryMock.getFloat(magellan_NecksnapperManager.KEY)).thenReturn(120f);
+        when(memoryMock.contains(magellan_NecksnapperManager.COOLDOWN_KEY)).thenReturn(false);
+
+        manager.reportBattleFinished(playerFleet, battle);
+
+        verify(creditsVal).add(50000f);
+        verify(memoryMock).unset(magellan_NecksnapperManager.HUNTER_FLEET_KEY);
+        verify(hunterMem).unset("$magellan_necksnapper_fleet");
+        verify(hunterFleet).clearAssignments();
+        verify(memoryMock).set(eq(magellan_NecksnapperManager.KEY), eq(220f));
+    }
 }

@@ -160,7 +160,13 @@ public class magellan_NecksnapperIntel extends BaseIntelPlugin {
 
     @Override
     public boolean isHidden() {
-        return false;
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) {
+            return true;
+        }
+        if (Global.getSector().getMemoryWithoutUpdate().getBoolean("$magellan_necksnapper_discovered")) {
+            return false;
+        }
+        return getCurrentThreat() <= 0f && !isInCooldown();
     }
 
     @Override
@@ -394,7 +400,8 @@ public class magellan_NecksnapperIntel extends BaseIntelPlugin {
         if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return arrows;
         CampaignFleetAPI hunter = (CampaignFleetAPI) Global.getSector().getMemoryWithoutUpdate().get(magellan_NecksnapperManager.HUNTER_FLEET_KEY);
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
-        if (hunter != null && hunter.isAlive() && player != null) {
+        if (hunter != null && hunter.isAlive() && player != null
+                && hunter.getContainingLocation() != null && player.getContainingLocation() != null) {
             ArrowData arrow = new ArrowData(hunter, player);
             arrow.color = new Color(240, 70, 50, 200);
             arrow.width = 15f;

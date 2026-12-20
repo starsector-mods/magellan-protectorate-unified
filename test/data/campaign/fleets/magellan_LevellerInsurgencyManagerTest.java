@@ -26,6 +26,7 @@ import data.campaign.fleets.magellan_LevellerInsurgencyManager.SortieTarget;
 import data.campaign.fleets.magellan_LevellerInsurgencyManager.magellan_LevellerSortieAI;
 import data.campaign.ids.magellan_Conditions;
 import data.campaign.ids.magellan_Factions;
+import data.campaign.ids.magellan_Tags;
 import data.scripts.MagellanModPlusPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -174,20 +175,22 @@ public class magellan_LevellerInsurgencyManagerTest {
         when(m3.getSize()).thenReturn(6);
         when(m3.getLocationInHyperspace()).thenReturn(new Vector2f(300, 300));
 
-        // 4. Magellan Independent high unrest (stability 3) (valid)
+        // 4. Magellan Independent high unrest (stability 3) (valid - tagged magellan_indiemarket)
         MarketAPI m4 = mock(MarketAPI.class);
         when(m4.getId()).thenReturn("meetpoint_turan");
-        when(m4.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
+        when(m4.getFactionId()).thenReturn(Factions.INDEPENDENT);
+        when(m4.hasTag(magellan_Tags.MAGELLAN_INDMARKET)).thenReturn(true);
         when(m4.getStarSystem()).thenReturn(targetSystemMock);
         when(m4.getContainingLocation()).thenReturn(locMock);
         when(m4.getSize()).thenReturn(5);
         when(m4.getStabilityValue()).thenReturn(3f);
         when(m4.getLocationInHyperspace()).thenReturn(new Vector2f(400, 400));
 
-        // 5. Magellan Independent high unrest (dissident condition) (valid)
+        // 5. Magellan Independent high unrest (dissident condition) (valid - tagged magellan_indiemarket)
         MarketAPI m5 = mock(MarketAPI.class);
         when(m5.getId()).thenReturn("mag_indie_dissident");
-        when(m5.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
+        when(m5.getFactionId()).thenReturn(Factions.INDEPENDENT);
+        when(m5.hasTag(magellan_Tags.MAGELLAN_INDMARKET)).thenReturn(true);
         when(m5.getStarSystem()).thenReturn(targetSystemMock);
         when(m5.getContainingLocation()).thenReturn(locMock);
         when(m5.getSize()).thenReturn(5);
@@ -224,7 +227,8 @@ public class magellan_LevellerInsurgencyManagerTest {
         // 9. Magellan Independent stable peaceful (stability 10, no unrest conditions) (INVALID)
         MarketAPI mStableMagIndie = mock(MarketAPI.class);
         when(mStableMagIndie.getId()).thenReturn("peaceful_mag_indie");
-        when(mStableMagIndie.getFactionId()).thenReturn(magellan_Factions.MG_INDIE_FOR_MARKET);
+        when(mStableMagIndie.getFactionId()).thenReturn(Factions.INDEPENDENT);
+        when(mStableMagIndie.hasTag(magellan_Tags.MAGELLAN_INDMARKET)).thenReturn(true);
         when(mStableMagIndie.getStarSystem()).thenReturn(targetSystemMock);
         when(mStableMagIndie.getContainingLocation()).thenReturn(locMock);
         when(mStableMagIndie.getSize()).thenReturn(4);

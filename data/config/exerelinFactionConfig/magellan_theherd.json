@@ -15,8 +15,6 @@
     },
     "colonyExpeditionChance": 0.0,
     "startingFaction": true,
-    "freeStart": true,
-    "spawnAsFactionId": "player",
     "alignments": {
         "hierarchical": -0.8,
         "militarist": 0.5,

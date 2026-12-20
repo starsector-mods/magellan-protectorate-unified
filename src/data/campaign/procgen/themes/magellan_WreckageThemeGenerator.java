@@ -100,8 +100,10 @@ extends BaseThemeGenerator {
                 System.out.println("Skipping constellation " + c.getName() + ", no suitable main candidates");
                 continue;
             }
-            MagellanWreckSystemType type = MagellanWreckSystemType.SECONDARY;
-            if (numUsed < numSecondary + numPrimary) {
+            MagellanWreckSystemType type = MagellanWreckSystemType.HOMESTAR;
+            if (numUsed < numSecondary) {
+                type = MagellanWreckSystemType.SECONDARY;
+            } else if (numUsed < numSecondary + numPrimary) {
                 type = MagellanWreckSystemType.PRIMARY;
             }
             context.majorThemes.put(c, "magellan_wrecks");
@@ -129,9 +131,15 @@ extends BaseThemeGenerator {
                     data2.system.addScript((EveryFrameScript)fleets);
                     continue;
                 }
-                if (type != MagellanWreckSystemType.PRIMARY) continue;
-                fleets = new magellan_WreckageSeededFleetManager(data2.system, 5, 9, 5, 15, 0.5f);
-                data2.system.addScript((EveryFrameScript)fleets);
+                if (type == MagellanWreckSystemType.PRIMARY) {
+                    fleets = new magellan_WreckageSeededFleetManager(data2.system, 5, 9, 5, 15, 0.5f);
+                    data2.system.addScript((EveryFrameScript)fleets);
+                    continue;
+                }
+                if (type == MagellanWreckSystemType.HOMESTAR) {
+                    fleets = new magellan_WreckageSeededFleetManager(data2.system, 7, 12, 8, 20, 0.7f);
+                    data2.system.addScript((EveryFrameScript)fleets);
+                }
             }
             for (BaseThemeGenerator.StarSystemData data2 : systems) {
                 int index = mainCandidates.indexOf(data2);
@@ -196,7 +204,7 @@ extends BaseThemeGenerator {
                     max = 1.0f;
                 }
                 if (this.random.nextFloat() >= prob) continue;
-                Misc.setDefenderOverride((SectorEntityToken)added.entity, (DefenderDataOverride)new DefenderDataOverride("magellan_derelict", 1.0f, min, max, 4));
+                Misc.setDefenderOverride((SectorEntityToken)added.entity, (DefenderDataOverride)new DefenderDataOverride("magellan_derelict", 1.0f, min, max, 4, 1.0f, "derelictTurret"));
             }
         }
     }

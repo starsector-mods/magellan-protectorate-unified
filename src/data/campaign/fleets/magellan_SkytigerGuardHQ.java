@@ -152,8 +152,8 @@ FleetEventListener {
             String sid = this.getRouteSourceId();
             int medium = this.getCount(FleetFactory.PatrolType.COMBAT);
             int heavy = this.getCount(FleetFactory.PatrolType.HEAVY);
-            int maxMedium = 1;
-            int maxHeavy = 1;
+            int maxMedium = this.getMaxPatrols(FleetFactory.PatrolType.COMBAT);
+            int maxHeavy = this.getMaxPatrols(FleetFactory.PatrolType.HEAVY);
             WeightedRandomPicker picker = new WeightedRandomPicker();
             picker.add(FleetFactory.PatrolType.HEAVY, (float)(maxHeavy - heavy));
             picker.add(FleetFactory.PatrolType.COMBAT, (float)(maxMedium - medium));
@@ -165,6 +165,8 @@ FleetEventListener {
             RouteManager.OptionalFleetData extra = new RouteManager.OptionalFleetData(this.market);
             extra.fleetType = type.getFleetType();
             RouteManager.RouteData route = RouteManager.getInstance().addRoute(sid, this.market, Long.valueOf(Misc.genRandomSeed()), extra, (RouteManager.RouteFleetSpawner)this, custom);
+            extra.strength = getPatrolCombatFP(type, route.getRandom());
+            extra.strength = Misc.getAdjustedStrength(extra.strength, this.market);
             float patrolDays = 35.0f + (float)Math.random() * 10.0f;
             route.addSegment(new RouteManager.RouteSegment(patrolDays, this.market.getPrimaryEntity()));
         }
@@ -191,12 +193,26 @@ FleetEventListener {
         return count;
     }
 
-    public int getMaxPatrols(FleetFactory.PatrolType type) {
+    public static float getPatrolCombatFP(FleetFactory.PatrolType type, Random random) {
+        if (random == null) random = new Random();
         if (type == FleetFactory.PatrolType.COMBAT) {
-            return (int)this.market.getStats().getDynamic().getMod("patrol_num_medium_mod").computeEffective(0.0f);
+            return (float)Math.round(6.0f + random.nextFloat() * 3.0f) * 5.0f;
         }
         if (type == FleetFactory.PatrolType.HEAVY) {
-            return (int)this.market.getStats().getDynamic().getMod("patrol_num_heavy_mod").computeEffective(0.0f);
+            return (float)Math.round(10.0f + random.nextFloat() * 5.0f) * 5.0f;
+        }
+        return 0.0f;
+    }
+
+    public int getMaxPatrols(FleetFactory.PatrolType type) {
+        if (!this.isFunctional()) {
+            return 0;
+        }
+        if (type == FleetFactory.PatrolType.COMBAT) {
+            return 1;
+        }
+        if (type == FleetFactory.PatrolType.HEAVY) {
+            return 1;
         }
         return 0;
     }

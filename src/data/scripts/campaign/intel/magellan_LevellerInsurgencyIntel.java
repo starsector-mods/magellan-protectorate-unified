@@ -76,17 +76,21 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
         public void setStatus(String status) { this.status = status; }
     }
 
-    protected float logisticsRating = 0.70f;
+    protected float logisticsRating = 0.0f;
     protected List<SectorEntityToken> sortieLocations = new ArrayList<>();
     protected List<MarketAPI> targetMarkets = new ArrayList<>();
     protected List<LevellerOperation> operations = new ArrayList<>();
 
     public magellan_LevellerInsurgencyIntel() {
         super();
-        this.logisticsRating = 0.70f;
+        this.logisticsRating = computeLogisticsRatingFromScore();
         if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
             Global.getSector().getMemoryWithoutUpdate().set(INTEL_KEY, this);
         }
+    }
+
+    private static float computeLogisticsRatingFromScore() {
+        return Math.max(0f, Math.min(1.0f, getLogisticsScore() / (float) MAX_LOGISTICS));
     }
 
     public static magellan_LevellerInsurgencyIntel get() {
@@ -376,8 +380,7 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
     public Set<String> getIntelTags(SectorMapAPI map) {
         Set<String> tags = super.getIntelTags(map);
         tags.add(Tags.INTEL_MILITARY);
-        tags.add(magellan_Tags.INTEL_FACTIONS);
-        tags.add("factions");
+        tags.add(Tags.INTEL_HOSTILITIES);
         tags.add("Magellan");
         tags.add(magellan_Factions.MG_LEVELLERS);
         tags.add(magellan_Factions.MG_PROTECTORATE);
@@ -584,11 +587,17 @@ public class magellan_LevellerInsurgencyIntel extends BaseIntelPlugin {
 
     // Operations, Sorties, and Target Management
     public float getLogisticsRating() {
-        return logisticsRating;
+        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
+            return computeLogisticsRatingFromScore();
+        }
+        return Math.max(0f, Math.min(1.0f, logisticsRating));
     }
 
     public void setLogisticsRating(float logisticsRating) {
         this.logisticsRating = Math.max(0f, Math.min(1.0f, logisticsRating));
+        if (Global.getSector() != null && Global.getSector().getMemoryWithoutUpdate() != null) {
+            setLogisticsScore(Math.round(this.logisticsRating * MAX_LOGISTICS));
+        }
     }
 
     public List<MarketAPI> getTargetMarkets() {

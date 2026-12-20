@@ -48,17 +48,8 @@ extends OpenMarketPlugin {
         if (this.market == null || this.market.getFactionId() == null) {
             return true;
         }
-        if (!this.market.getFactionId().equals("independent") && !this.market.getFactionId().equals("pirates")) {
-            if (!this.market.hasSubmarket(Submarkets.SUBMARKET_OPEN)) {
-                this.market.addSubmarket(Submarkets.SUBMARKET_OPEN);
-            }
-            return true;
-        }
-        for (SubmarketAPI sub : this.market.getSubmarketsCopy()) {
-            if (!sub.getSpecId().equals("open_market")) continue;
-            this.market.removeSubmarket("open_market");
-        }
-        return false;
+        String factionId = this.market.getFactionId();
+        return !factionId.equals("independent") && !factionId.equals("pirates");
     }
 }
 

@@ -73,7 +73,6 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 		int size = market.getSize();
 		
 		super.apply(true);
-		applyIncomeAndUpkeep(3);
 		
 		int light = 1;
 		int medium = 0;
@@ -190,6 +189,7 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 		market.getStats().getDynamic().getMod(Stats.PATROL_NUM_LIGHT_MOD).unmodifyFlat(getModId());
 		market.getStats().getDynamic().getMod(Stats.PATROL_NUM_MEDIUM_MOD).unmodifyFlat(getModId());
 		market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD).unmodifyFlat(getModId());
+		market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD).unmodifyFlat("mil_base_improve");
 		market.getStats().getDynamic().getMod(Stats.GROUND_DEFENSES_MOD).unmodifyMult(getModId());
 		market.getStats().getDynamic().getMod(Stats.OFFICER_PROB_MOD).unmodifyFlat(getModId(0));
 	}
@@ -250,6 +250,11 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 	}
 
 	public boolean isAvailableToBuild() {
+		return false;
+	}
+
+	@Override
+	public boolean showWhenUnavailable() {
 		return false;
 	}
 	
@@ -489,8 +494,10 @@ public class MagellanFleetHQ extends BaseIndustry implements RouteFleetSpawner, 
 		else if (type == PatrolType.COMBAT) rankId = Ranks.SPACE_COMMANDER;
 		else if (type == PatrolType.HEAVY) rankId = Ranks.SPACE_CAPTAIN;
 		
-		fleet.getCommander().setPostId(postId);
-		fleet.getCommander().setRankId(rankId);
+		if (fleet.getCommander() != null) {
+			fleet.getCommander().setPostId(postId);
+			fleet.getCommander().setRankId(rankId);
+		}
 		
 		return fleet;	
 	}

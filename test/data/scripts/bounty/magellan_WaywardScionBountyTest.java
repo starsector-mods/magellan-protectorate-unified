@@ -178,5 +178,15 @@ public class magellan_WaywardScionBountyTest {
         assertFalse(bounty.isAlwaysShow());
         assertFalse(bounty.endWithContinue());
         assertFalse(bounty.shouldRemoveEvent());
+
+        com.fs.starfarer.api.campaign.CampaignClockAPI clockMock = mock(com.fs.starfarer.api.campaign.CampaignClockAPI.class);
+        when(sectorMock.getClock()).thenReturn(clockMock);
+        try (MockedStatic<Global> globalMock = mockStatic(Global.class)) {
+            globalMock.when(Global::getSector).thenReturn(sectorMock);
+            java.util.Set<String> tags = bounty.getIntelTags(null);
+            assertTrue(tags.contains(com.fs.starfarer.api.impl.campaign.ids.Tags.INTEL_BOUNTY));
+            assertTrue(tags.contains(com.fs.starfarer.api.impl.campaign.ids.Tags.INTEL_MISSIONS));
+            assertTrue(tags.contains(com.fs.starfarer.api.impl.campaign.ids.Tags.INTEL_ACCEPTED));
+        }
     }
 }

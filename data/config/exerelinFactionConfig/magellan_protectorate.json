@@ -29,9 +29,10 @@
     "startRelationships": {
         "hegemony": -0.9,
         "persean": 0.4,
+        "interstellarimperium": 0.25,
         "luddic_path": -0.5,
         "blackrock_driveyards": -0.1,
-        "shadow_industry": 0.2,
+        "shadow_industry": -0.15,
         "diableavionics": -0.5,
         "scalartech": -0.5,
         "dassault_mikoyan": -0.5,

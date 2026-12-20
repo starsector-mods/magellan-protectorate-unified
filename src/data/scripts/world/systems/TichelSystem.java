@@ -13,15 +13,69 @@ import data.scripts.world.AddMarketplace;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
+import org.lwjgl.util.vector.Vector2f;
 
 public class TichelSystem {
+    private static final float MIN_SYSTEM_SEPARATION = 2200f;
+
+    static Vector2f pickNonOverlappingLocation(SectorAPI sector) {
+        float baseX = -4000f;
+        float baseY = 31000f;
+        if (sector != null) {
+            StarSystemAPI khamn = sector.getStarSystem("Khamn");
+            if (khamn != null && khamn.getLocation() != null) {
+                // Northwest quadrant relative to Khamn — clear of Khamn, Rose, Tertius, Secundus, and Karic
+                baseX = khamn.getLocation().x - 2600f;
+                baseY = khamn.getLocation().y + 2400f;
+            }
+        }
+        if (sector == null || sector.getStarSystems() == null) {
+            return new Vector2f(baseX, baseY);
+        }
+        Vector2f candidate = new Vector2f(baseX, baseY);
+        if (isClearOfSystems(sector, candidate)) {
+            return candidate;
+        }
+        for (int ring = 1; ring <= 12; ring++) {
+            float radius = ring * 1000f;
+            for (int step = 0; step < 12; step++) {
+                double angle = Math.toRadians(step * 30.0);
+                Vector2f test = new Vector2f(
+                        baseX + (float) (Math.cos(angle) * radius),
+                        baseY + (float) (Math.sin(angle) * radius)
+                );
+                if (isClearOfSystems(sector, test)) {
+                    return test;
+                }
+            }
+        }
+        return candidate;
+    }
+
+    private static boolean isClearOfSystems(SectorAPI sector, Vector2f pos) {
+        for (StarSystemAPI other : sector.getStarSystems()) {
+            if (other == null || other.getLocation() == null || "Tichel".equals(other.getId())) continue;
+            if (Misc.getDistance(pos, other.getLocation()) < MIN_SYSTEM_SEPARATION) {
+                return false;
+            }
+            // Account for Karic's post-load (-3000, -3000) relocation in MagellanModPlusPlugin
+            if ("Karic".equals(other.getId()) || "Karic".equals(other.getBaseName())) {
+                Vector2f relocated = new Vector2f(other.getLocation().x - 3000f, other.getLocation().y - 3000f);
+                if (Misc.getDistance(pos, relocated) < MIN_SYSTEM_SEPARATION) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public void generate(SectorAPI sector) {
+        Vector2f loc = pickNonOverlappingLocation(sector);
         StarSystemAPI system = sector.createStarSystem("Tichel");
-        // Place it relatively close to the Khamn constellation (-4800, 32000)
-        system.getLocation().set(-4000f, 31000f);
+        system.getLocation().set(loc.x, loc.y);
         system.setBackgroundTextureFilename("graphics/backgrounds/background4.jpg");
         
-        PlanetAPI star = system.initStar("tichel_star", "star_yellow", 600f, -4000f, 31000f, 400f);
+        PlanetAPI star = system.initStar("tichel_star", "star_yellow", 600f, loc.x, loc.y, 400f);
         system.setLightColor(new Color(255, 240, 200));
         
         // Add Terran Planet for the TMC Headquarters

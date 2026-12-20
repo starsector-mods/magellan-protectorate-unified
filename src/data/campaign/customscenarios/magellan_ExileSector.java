@@ -44,7 +44,6 @@ extends Scenario {
         }
     }
 
-    @SuppressWarnings("deprecation")
     public void afterTimePass(SectorAPI sector) {
         InvasionFleetManager man = InvasionFleetManager.getManager();
         if (man == null) {
@@ -52,7 +51,7 @@ extends Scenario {
         }
         float points = NexConfig.pointsRequiredForInvasionFleet * 0.8f;
         for (String factionId : SectorManager.getLiveFactionIdsCopy()) {
-            man.modifySpawnCounter(factionId, points);
+            man.modifySpawnCounterV2(factionId, points);
         }
     }
 }

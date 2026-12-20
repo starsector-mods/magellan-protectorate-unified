@@ -22,6 +22,7 @@ import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.util.WeightedRandomPicker;
 import data.campaign.ids.magellan_Conditions;
 import data.campaign.ids.magellan_Factions;
+import data.campaign.ids.magellan_Tags;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
@@ -229,7 +230,8 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
                     || magellan_Factions.MG_BLACKCOLLAR.equals(factionId)
                     || magellan_Factions.MG_SKYTIGER.equals(factionId)
                     || magellan_Factions.MG_YELLOWTAIL.equals(factionId);
-            boolean isMagellanIndie = magellan_Factions.MG_INDIE_FOR_MARKET.equals(factionId);
+            boolean isMagellanIndie = !magellan_Factions.MG_LEVELLERS.equals(factionId)
+                    && market.hasTag(magellan_Tags.MAGELLAN_INDMARKET);
 
             boolean isHighUnrestMagellanIndie = isMagellanIndie && (
                     market.getStabilityValue() <= 4

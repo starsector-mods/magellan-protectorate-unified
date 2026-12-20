@@ -65,7 +65,7 @@ implements SectorGeneratorPlugin {
             if (church != null) protectorate.setRelationship(church.getId(), RepLevel.FAVORABLE);
             if (path != null) protectorate.setRelationship(path.getId(), RepLevel.HOSTILE);
             if (diktat != null) protectorate.setRelationship(diktat.getId(), RepLevel.HOSTILE);
-            if (league != null) protectorate.setRelationship(league.getId(), RepLevel.INHOSPITABLE);
+            if (league != null) protectorate.setRelationship(league.getId(), RepLevel.WELCOMING);
             if (remnants != null) protectorate.setRelationship(remnants.getId(), RepLevel.HOSTILE);
             if (levellers != null) protectorate.setRelationship(levellers.getId(), RepLevel.HOSTILE);
             protectorate.setRelationship("knights_of_ludd", RepLevel.NEUTRAL);
@@ -73,7 +73,7 @@ implements SectorGeneratorPlugin {
             protectorate.setRelationship("shadow_industry", RepLevel.SUSPICIOUS);
             protectorate.setRelationship("blackrock_driveyards", RepLevel.SUSPICIOUS);
             protectorate.setRelationship("tiandong", RepLevel.WELCOMING);
-            protectorate.setRelationship("interstellarimperium", RepLevel.SUSPICIOUS);
+            protectorate.setRelationship("interstellarimperium", RepLevel.FAVORABLE);
             protectorate.setRelationship("SCY", RepLevel.SUSPICIOUS);
             protectorate.setRelationship("ORA", RepLevel.INHOSPITABLE);
             protectorate.setRelationship("kadur_remnant", RepLevel.WELCOMING);

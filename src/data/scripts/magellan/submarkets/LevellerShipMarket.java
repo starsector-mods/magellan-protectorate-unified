@@ -81,13 +81,16 @@ public class LevellerShipMarket extends MilitarySubmarketPlugin {
 	
 	@Override
 	public String getTooltipAppendix(CoreUIAPI ui) {
+		if (!isLevellerMarketAllowed()) {
+			return "Not available at this market";
+		}
 		FactionAPI faction = Global.getSector() != null ? Global.getSector().getFaction("magellan_leveller") : null;
 		if (faction == null && submarket != null) faction = submarket.getFaction();
 		if (faction != null && Global.getSector() != null && Global.getSector().getPlayerFaction() != null
 				&& faction.isHostileTo(Global.getSector().getPlayerFaction())) {
 			return "Requires non-hostile standing with " + faction.getDisplayName();
 		}
-		return super.getTooltipAppendix(ui);
+		return null;
 	}
 	
 	@Override

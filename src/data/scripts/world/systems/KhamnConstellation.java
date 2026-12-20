@@ -61,7 +61,7 @@ public class KhamnConstellation {
     float spawnYoffset = 32000.0f;
     float selectionXradiusSq = this.selector * this.spawnXradius * this.spawnXradius;
     float selectionYradiusSq = this.selector * this.spawnYradius * this.spawnYradius;
-    float selectionAngle = this.selector * 360.0f;
+    double selectionAngle = Math.toRadians(this.selector * 360.0f);
     public float hsLocationX = (float)(Math.sqrt(this.selectionXradiusSq) * Math.cos(this.selectionAngle));
     public float hsLocationY = (float)(Math.sqrt(this.selectionYradiusSq) * Math.sin(this.selectionAngle));
     float A1Xoffset = -500.0f + this.selector * 1000.0f;
@@ -237,9 +237,11 @@ public class KhamnConstellation {
         scrap0.setId("khamn_scrap0");
         scrap0.setCircularOrbit((SectorEntityToken)obilot, (float)Math.random() * 360.0f, 300.0f, 90.0f);
         Misc.setDefenderOverride((SectorEntityToken)scrap0, (DefenderDataOverride)new DefenderDataOverride("magellan_derelict", 1.0f, 20.0f, 40.0f, 3, 1.0f, "derelictTurret"));
-        CargoAPI extraScrap0Salvage = Global.getFactory().createCargo(true);
-        extraScrap0Salvage.addSpecial(new SpecialItemData("magellan_civ_package", (String)null), (float)this.random.nextInt(2));
-        BaseSalvageSpecial.addExtraSalvage((CargoAPI)extraScrap0Salvage, (MemoryAPI)scrap0.getMemoryWithoutUpdate(), (float)-1.0f);
+        if (this.random.nextBoolean()) {
+            CargoAPI extraScrap0Salvage = Global.getFactory().createCargo(true);
+            extraScrap0Salvage.addSpecial(new SpecialItemData("magellan_civ_package", (String)null), 1.0f);
+            BaseSalvageSpecial.addExtraSalvage((CargoAPI)extraScrap0Salvage, (MemoryAPI)scrap0.getMemoryWithoutUpdate(), (float)-1.0f);
+        }
         CustomCampaignEntityAPI pirStation = system_khamn.addCustomEntity("station_obilotbase", "Port Obilo", "station_side05", "pirates");
         pirStation.setCircularOrbitWithSpin(system_khamn.getEntityById("magellan_planet_obilot"), 0.0f, 900.0f, 90.0f, 1.0f, 3.0f);
         MarketAPI pirbaseMarket = AddMarketplace.addMarketplace("pirates", (SectorEntityToken)pirStation, null, "Port Obilo", 3, new ArrayList<String>(Arrays.asList("free_market", "stealth_minefields", "organized_crime", "population_3")), new ArrayList<String>(Arrays.asList("orbitalstation", "heavybatteries", "spaceport", "population")), new ArrayList<String>(Arrays.asList("black_market", "magellan_open_market", "storage")), 0.12f);
@@ -476,9 +478,11 @@ public class KhamnConstellation {
         scrap4.setId("khamn_scrap3");
         scrap4.setCircularOrbit((SectorEntityToken)two_star, (float)Math.random() * 360.0f, radius_junk_outer + 25.0f, 300.0f);
         Misc.setDefenderOverride((SectorEntityToken)scrap4, (DefenderDataOverride)new DefenderDataOverride("magellan_derelict", 0.7f, 10.0f, 30.0f, 3, 0.5f, "derelictTurret"));
-        CargoAPI extraScrap3Salvage = Global.getFactory().createCargo(true);
-        extraScrap3Salvage.addSpecial(new SpecialItemData("magellan_theherd_package", (String)null), (float)this.random.nextInt(2));
-        BaseSalvageSpecial.addExtraSalvage((CargoAPI)extraScrap3Salvage, (MemoryAPI)scrap4.getMemoryWithoutUpdate(), (float)-1.0f);
+        if (this.random.nextBoolean()) {
+            CargoAPI extraScrap3Salvage = Global.getFactory().createCargo(true);
+            extraScrap3Salvage.addSpecial(new SpecialItemData("magellan_theherd_package", (String)null), 1.0f);
+            BaseSalvageSpecial.addExtraSalvage((CargoAPI)extraScrap3Salvage, (MemoryAPI)scrap4.getMemoryWithoutUpdate(), (float)-1.0f);
+        }
         SectorEntityToken scrap5 = DerelictThemeGenerator.addSalvageEntity((LocationAPI)system_two, (String)"weapons_cache_magellan", (String)"derelict");
         scrap5.setId("khamn_scrap4");
         scrap5.setCircularOrbit((SectorEntityToken)two_star, (float)Math.random() * 360.0f, radius_junk_outer + 250.0f, 325.0f);
@@ -678,6 +682,9 @@ public class KhamnConstellation {
     }
 
     void cleanup(StarSystemAPI system) {
+        if (Misc.getHyperspaceTerrain() == null || !(Misc.getHyperspaceTerrain().getPlugin() instanceof HyperspaceTerrainPlugin)) {
+            return;
+        }
         HyperspaceTerrainPlugin plugin = (HyperspaceTerrainPlugin)Misc.getHyperspaceTerrain().getPlugin();
         NebulaEditor editor = new NebulaEditor((BaseTiledTerrain)plugin);
         float minRadius = plugin.getTileSize() * 2.0f;

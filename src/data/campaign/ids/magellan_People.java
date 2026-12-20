@@ -7,6 +7,7 @@ import com.fs.starfarer.api.characters.FullName;
 import com.fs.starfarer.api.characters.ImportantPeopleAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Ranks;
+import com.fs.starfarer.api.impl.campaign.ids.Skills;
 import com.fs.starfarer.api.impl.campaign.ids.Voices;
 
 public class magellan_People {
@@ -41,11 +42,7 @@ public class magellan_People {
             person.getName().setFirst("Aral");
             person.getName().setLast("Dalganos");
             person.setPortraitSprite(Global.getSettings().getSpriteName("characters", "magellan_aral"));
-            person.getStats().setSkillLevel("coordinated_maneuvers", 2.0f);
-            person.getStats().setSkillLevel("officer_training", 2.0f);
-            person.getStats().setSkillLevel("officer_management", 2.0f);
-            person.getStats().setSkillLevel("crew_training", 1.0f);
-            person.getStats().setSkillLevel("industrial_planning", 1.0f);
+            person.getStats().setSkillLevel(Skills.INDUSTRIAL_PLANNING, 1.0f);
             person.setVoice(Voices.OFFICIAL);
             market.getCommDirectory().addPerson(person, 0);
             market.addPerson(person);

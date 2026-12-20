@@ -201,7 +201,6 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         hunter.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
         hunter.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE, true);
         hunter.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_NEVER_AVOID_PLAYER_SLOWLY, true);
-        hunter.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_PIRATE, true);
         hunter.getMemoryWithoutUpdate().set(MemFlags.FLEET_IGNORES_OTHER_FLEETS, true);
         hunter.getMemoryWithoutUpdate().set("$magellan_necksnapper_fleet", true);
         
@@ -276,6 +275,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         float threatIncrease = 0f;
         boolean hunterDefeated = false;
         int defeatedStage = 1;
+        CampaignFleetAPI defeatedHunterFleet = null;
         
         if (battle.getNonPlayerSideSnapshot() != null) {
             for (CampaignFleetAPI fleet : battle.getNonPlayerSideSnapshot()) {
@@ -286,8 +286,43 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                     boolean eliminated = !fleet.isAlive()
                             || fleet.isEmpty()
                             || (fleet.getFleetData() != null && fleet.getFleetData().getMembersListCopy().isEmpty());
-                    if (eliminated) {
+                    boolean brokenInDefeat = false;
+                    if (!eliminated && playerWon && involvement > 0f && fleet.getFleetData() != null) {
+                        java.util.List<FleetMemberAPI> snapshot = fleet.getFleetData().getSnapshot();
+                        float snapshotFP = 0f;
+                        float lostFP = 0f;
+                        FleetMemberAPI snapshotFlagship = null;
+                        if (snapshot != null && !snapshot.isEmpty()) {
+                            for (FleetMemberAPI m : snapshot) {
+                                if (m != null) {
+                                    snapshotFP += m.getFleetPointCost();
+                                    if (m.isFlagship()) {
+                                        snapshotFlagship = m;
+                                    }
+                                }
+                            }
+                            java.util.List<FleetMemberAPI> lost = Misc.getSnapshotMembersLost(fleet);
+                            if (lost != null) {
+                                for (FleetMemberAPI m : lost) {
+                                    if (m != null) {
+                                        lostFP += m.getFleetPointCost();
+                                        if (m == snapshotFlagship || m.isFlagship()) {
+                                            brokenInDefeat = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if (snapshotFP > 0f && lostFP >= snapshotFP * 0.5f) {
+                                brokenInDefeat = true;
+                            }
+                        }
+                        if (fleet.getFleetData().getMembersListCopy().size() <= 2 && lostFP > 0f) {
+                            brokenInDefeat = true;
+                        }
+                    }
+                    if (eliminated || brokenInDefeat) {
                         hunterDefeated = true;
+                        defeatedHunterFleet = fleet;
                         defeatedStage = fleet.getMemoryWithoutUpdate().getInt("$magellan_necksnapper_stage");
                         if (defeatedStage <= 0) {
                             float currentT = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
@@ -319,6 +354,22 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         if (hunterDefeated && playerWon && involvement > 0f) {
             grantEscalationRewards(playerFleet, defeatedStage);
             Global.getSector().getMemoryWithoutUpdate().unset(HUNTER_FLEET_KEY);
+            if (defeatedHunterFleet != null) {
+                if (defeatedHunterFleet.getMemoryWithoutUpdate() != null) {
+                    defeatedHunterFleet.getMemoryWithoutUpdate().unset("$magellan_necksnapper_fleet");
+                    defeatedHunterFleet.getMemoryWithoutUpdate().unset(MemFlags.MEMORY_KEY_MAKE_ALWAYS_PURSUE);
+                    defeatedHunterFleet.getMemoryWithoutUpdate().unset(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE);
+                }
+                if (defeatedHunterFleet.isAlive() && !defeatedHunterFleet.isDespawning()) {
+                    defeatedHunterFleet.clearAssignments();
+                    StarSystemAPI khamn = Global.getSector().getStarSystem("Khamn");
+                    if (khamn == null) khamn = Global.getSector().getStarSystem("khamn");
+                    SectorEntityToken retreatTarget = (khamn != null && khamn.getCenter() != null)
+                            ? khamn.getCenter()
+                            : defeatedHunterFleet;
+                    defeatedHunterFleet.addAssignment(FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, retreatTarget, 1000f, "Retreating to regroup");
+                }
+            }
             if (threat >= 300) {
                 Global.getSector().getMemoryWithoutUpdate().set(COOLDOWN_KEY, 180f);
                 Global.getSector().getMemoryWithoutUpdate().set(KEY, 0f);
@@ -364,7 +415,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
                 cargo.addCommodity(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES, 120f);
                 if (Global.getSector() != null && Global.getSector().getCampaignUI() != null) {
                     Global.getSector().getCampaignUI().addMessage(
-                            "Blackcollar Task Force Repelled: Special forces ordinance and Blackcollar Corvette LPC recovered.",
+                            "Blackcollar Task Force Repelled: Special forces ordnance and Blackcollar Corvette LPC recovered.",
                             Misc.getHighlightColor()
                     );
                 }

@@ -10,6 +10,7 @@ import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -18,6 +19,7 @@ import data.scripts.bounty.rulecmd.magellan_waywardScionQuestComplete;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class magellan_WaywardScionBounty extends BaseIntelPlugin implements PortsideBarEvent, FleetEventListener {
     
@@ -68,7 +70,7 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
         
         dialog.getTextPanel().addPara("\"Captain.\" Their voice is silk over tempered titanium. \"I represent the Voscune lineage. You may recognize the name—our family holds preeminent industrial and political holdings within the Protectorate's high council. What I am about to disclose never leaves this booth.\"");
         dialog.getTextPanel().addPara("They slide a gold-trimmed dataslate across the table. The screen resolves into an image of a young man in a customized officer's uniform—handsome, sharp-jawed, fiercely defiant.");
-        dialog.getTextPanel().addPara("\"Our youngest scion has abandoned his heritage, defecting to the Leveller insurrection. Worse, he took an elite cadre of sympathizers, a prototype strike-corvette, and classified Dassault-Mikoyan fighter schematics with him. If he is taken alive and tried by a public tribunal, the political fallout will be catastrophic for the family. We require his... permanent retirement. In deep space. Without witnesses.\"");
+        dialog.getTextPanel().addPara("\"Our youngest scion has abandoned his heritage, defecting to the Leveller insurrection. Worse, he took an elite cadre of sympathizers, a heavily modified prototype destroyer, and classified experimental fighter schematics with him. If he is taken alive and tried by a public tribunal, the political fallout will be catastrophic for the family. We require his... permanent retirement. In deep space. Without witnesses.\"");
         dialog.getTextPanel().addPara("\"Two hundred thousand credits upon confirmed termination. Furthermore, you may claim full salvage rights to his vessel, including the corvette blueprint and whatever prototype strike craft survive the engagement. This conversation never took place.\"");
         
         hideout = magellan_BountyUtils.pickSafeHideout();
@@ -128,11 +130,13 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
         targetFleet.setName("Leveller Defectors");
         targetFleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
         Misc.makeLowRepImpact(targetFleet, "magellan_bounty");
-        targetFleet.getFleetData().addFleetMember("magellan_carrier_leveller_mass");
+        targetFleet.getFleetData().addFleetMember("magellan_fastdestroyer_leveller_mod_custom");
         if (!targetFleet.getFleetData().getMembersListCopy().isEmpty()) {
             targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1).setShipName("LVS Rusalka");
             targetFleet.getFleetData().setFlagship(targetFleet.getFleetData().getMembersListCopy().get(targetFleet.getFleetData().getMembersListCopy().size() - 1));
         }
+
+        targetFleet.getFleetData().addFleetMember("magellan_carrier_leveller_mass");
         
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_support");
         targetFleet.getFleetData().addFleetMember("magellan_patroldestroyer_smuggler_attack");
@@ -177,7 +181,7 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
             magellan_waywardScionQuestComplete.applyPersistentUnlocks(true);
 
             if (Global.getSector() != null && Global.getSector().getCampaignUI() != null) {
-                Global.getSector().getCampaignUI().addMessage("The wayward scion's flotilla has been destroyed. Among the burning wreckage: classified Dassault-Mikoyan fighter prototypes, an experimental Leveller strike corvette blueprint, and salvaged heavy armaments. 200,000 credits transferred anonymously.");
+                Global.getSector().getCampaignUI().addMessage("The wayward scion's flotilla has been destroyed. Among the burning wreckage: experimental strike-fighter wings, a Leveller strike corvette blueprint, and salvaged heavy armaments. 200,000 credits transferred anonymously.");
             }
             if (Global.getSector() != null && Global.getSector().getIntelManager() != null) {
                 Global.getSector().getIntelManager().removeIntel(this);
@@ -236,6 +240,15 @@ public class magellan_WaywardScionBounty extends BaseIntelPlugin implements Port
     @Override
     public SectorEntityToken getMapLocation(SectorMapAPI map) {
         return hideout;
+    }
+
+    @Override
+    public Set<String> getIntelTags(SectorMapAPI map) {
+        Set<String> tags = super.getIntelTags(map);
+        tags.add(Tags.INTEL_BOUNTY);
+        tags.add(Tags.INTEL_MISSIONS);
+        tags.add(Tags.INTEL_ACCEPTED);
+        return tags;
     }
     /**
      * --- PortsideBarEvent INTERFACE STUBS ---

@@ -132,7 +132,6 @@
             "magellan_adv_package": "graphics/Magellan/icons/cargo/magellan_bp_adv.png",
             "magellan_civ_package": "graphics/Magellan/icons/cargo/magellan_bp_civ.png",
             "magellan_yellowtail_package": "graphics/Magellan/icons/cargo/magellan_bp_yellowtail.png",
-            "magellan_yellowtail_no_ms_package": "graphics/Magellan/icons/cargo/magellan_bp_yellowtail.png",
             "magellan_levellercore_package": "graphics/Magellan/icons/cargo/magellan_bp_levellercore.png",
             "magellan_blackcollar_package": "graphics/Magellan/icons/cargo/magellan_bp_blackcollar.png",
             "magellan_startiger_package": "graphics/Magellan/icons/cargo/magellan_bp_startiger.png",
@@ -143,7 +142,6 @@
             "magellan_distressbeacon_glow": "graphics/Magellan/stations/magellan_distressbeacon00glow.png"
         },
         "intel": {
-            "bounties": "graphics/icons/intel/bounties2.png",
             "magellan_exilebeacon_high": "graphics/Magellan/icons/intel/magellan_exilebeacon_high.png",
             "magellan_exilebeacon_medium": "graphics/Magellan/icons/intel/magellan_exilebeacon_medium.png",
             "magellan_exilebeacon_low": "graphics/Magellan/icons/intel/magellan_exilebeacon_low.png",

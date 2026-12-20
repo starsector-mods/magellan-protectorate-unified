@@ -1,8 +1,6 @@
 {
     "playableFaction": true,
     "startingFaction": true,
-    "freeStart": true,
-    "spawnAsFactionId": "player",
     "corvusCompatible": true,
     "difficultyString": "hard",
     "ngcTooltip": "Believe in the revolution, and in yourself - you have few enough other friends.",

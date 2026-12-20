@@ -18,6 +18,7 @@ import com.fs.starfarer.api.impl.campaign.fleets.DisposableFleetManager;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
+import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
@@ -139,13 +140,25 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         return "magellan_herd_spawnID";
     }
 
+    public static final int MAX_FLEETS_PER_LOCATION = 3;
+
+    public static boolean isLivingHerdMarket(MarketAPI market) {
+        return market != null
+                && market.isInEconomy()
+                && !market.isHidden()
+                && !market.hasCondition(Conditions.DECIVILIZED)
+                && !market.hasCondition("decivilized")
+                && HERD_FACTION.equals(market.getFactionId());
+    }
+
     @Override
     protected int getDesiredNumFleetsForSpawnLocation() {
         MarketAPI mags_ind = this.getLargestTaggedMarket(magellan_Tags.MAGELLAN_INDMARKET);
         if (mags_ind == null) {
             return 0;
         }
-        return mags_ind.getSize();
+        int desired = Math.max(1, (mags_ind.getSize() + 1) / 2);
+        return Math.min(MAX_FLEETS_PER_LOCATION, desired);
     }
 
     protected MarketAPI getLargestTaggedMarket(String tag) {
@@ -266,19 +279,21 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
 
     public MarketAPI getHomeMarket() {
         SectorEntityToken home = getHomeEntity();
-        if (home != null && home.getMarket() != null) {
+        if (home != null && isLivingHerdMarket(home.getMarket())) {
             return home.getMarket();
         }
         if (Global.getSector() != null && Global.getSector().getEconomy() != null) {
+            MarketAPI fallback = null;
             for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
-                if (m == null || m.isHidden()) continue;
+                if (!isLivingHerdMarket(m)) continue;
                 if (ACRID_MARKET_NAME.equalsIgnoreCase(m.getName()) || SCORCHED_MARKET_NAME.equalsIgnoreCase(m.getName())) {
                     return m;
                 }
-                if (HERD_FACTION.equals(m.getFactionId())) {
-                    return m;
+                if (fallback == null) {
+                    fallback = m;
                 }
             }
+            return fallback;
         }
         return null;
     }
@@ -336,8 +351,11 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
             return null;
         }
 
-        SectorEntityToken homeEntity = getHomeEntity();
         MarketAPI homeMarket = getHomeMarket();
+        if (!isLivingHerdMarket(homeMarket)) {
+            return null;
+        }
+        SectorEntityToken homeEntity = homeMarket.getPrimaryEntity() != null ? homeMarket.getPrimaryEntity() : getHomeEntity();
         SectorEntityToken targetEntity = findForagingTarget(system);
 
         return spawnScavengerFleet(system, targetEntity, homeEntity, homeMarket, size);
@@ -347,11 +365,14 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         if (targetSystem == null && targetEntity == null) {
             return null;
         }
-        if (homeEntity == null) {
-            homeEntity = getHomeEntity();
-        }
         if (homeMarket == null) {
             homeMarket = getHomeMarket();
+        }
+        if (!isLivingHerdMarket(homeMarket)) {
+            return null;
+        }
+        if (homeEntity == null) {
+            homeEntity = homeMarket.getPrimaryEntity() != null ? homeMarket.getPrimaryEntity() : getHomeEntity();
         }
 
         float combat = 1.0f;
@@ -539,11 +560,12 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
 
     public static int depositSpoils(CampaignFleetAPI fleet, MarketAPI homeMarket) {
         if (fleet == null || fleet.getCargo() == null) return 0;
+        if (!isLivingHerdMarket(homeMarket)) return 0;
         CargoAPI cargo = fleet.getCargo();
 
         int spoilsScore = calculateSpoilsFromCargo(cargo);
 
-        if (homeMarket != null) {
+        {
             float metals = cargo.getCommodityQuantity(Commodities.METALS);
             float machinery = cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY);
             float rareMetals = cargo.getCommodityQuantity(Commodities.RARE_METALS);
@@ -645,7 +667,7 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                 }
             }
 
-            if (isHerdMarket || isDunerunner) {
+            if (isLivingHerdMarket(market)) {
                 if (market.getStability() != null) {
                     if (stabilityBonus > 0.0f) {
                         market.getStability().modifyFlat("magellan_herd_spoils", stabilityBonus, "Herd salvage spoils");
@@ -674,6 +696,18 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                     } else {
                         market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT).unmodify("magellan_herd_spoils");
                     }
+                }
+            } else if (isDunerunner) {
+                // Ensure conquered or decivilized Dunerunner colonies do not retain Herd prosperity buffs
+                if (market.getStability() != null) {
+                    market.getStability().unmodify("magellan_herd_spoils");
+                }
+                if (market.getAccessibilityMod() != null) {
+                    market.getAccessibilityMod().unmodify("magellan_herd_spoils");
+                }
+                if (market.getStats() != null && market.getStats().getDynamic() != null) {
+                    market.getStats().getDynamic().getMod(Stats.FLEET_QUALITY_MOD).unmodify("magellan_herd_spoils");
+                    market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT).unmodify("magellan_herd_spoils");
                 }
             }
         }

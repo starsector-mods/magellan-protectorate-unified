@@ -246,7 +246,7 @@ public class MagellanModPlusPlugin extends BaseModPlugin {
 		setUpPlanets();
 		addMagellanExileBeaconListener();
 		registerBarEvents();
-		MagellanReplinkerListener.syncRepToMagellan();
+		MagellanReplinkerListener.initRepToMagellan();
 		if (sector.getMemoryWithoutUpdate() != null) {
 			sector.getMemoryWithoutUpdate().set("$magellan_finished_setup", true);
 		}

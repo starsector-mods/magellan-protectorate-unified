@@ -3,7 +3,9 @@ package data.scripts.campaign.rulecmd;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
+import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.TextPanelAPI;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.impl.campaign.rulecmd.BaseCommandPlugin;
 import com.fs.starfarer.api.util.Misc;
@@ -56,16 +58,32 @@ public class magellan_rosebriar_insurgency_briefing extends BaseCommandPlugin {
             } else {
                 text.addParagraph(String.format("Active Sorties in Field (%d operation(s) underway):", active.size()), hl);
                 for (CampaignFleetAPI fleet : active) {
-                    if (fleet == null) continue;
-                    String targetSys = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_SYSTEM);
-                    String targetMkt = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_MARKET);
+                    if (fleet == null || fleet.getMemoryWithoutUpdate() == null) continue;
+                    String targetSysId = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_SYSTEM);
+                    String targetMktId = fleet.getMemoryWithoutUpdate().getString(magellan_LevellerInsurgencyManager.FLAG_TARGET_MARKET);
+
+                    String targetSysName = targetSysId;
+                    if (targetSysId != null && !targetSysId.isEmpty() && Global.getSector() != null) {
+                        StarSystemAPI sys = Global.getSector().getStarSystem(targetSysId);
+                        if (sys != null && sys.getBaseName() != null && !sys.getBaseName().isEmpty()) {
+                            targetSysName = sys.getBaseName();
+                        }
+                    }
+
+                    String targetMktName = targetMktId;
+                    if (targetMktId != null && !targetMktId.isEmpty() && Global.getSector() != null && Global.getSector().getEconomy() != null) {
+                        MarketAPI mkt = Global.getSector().getEconomy().getMarket(targetMktId);
+                        if (mkt != null && mkt.getName() != null && !mkt.getName().isEmpty()) {
+                            targetMktName = mkt.getName();
+                        }
+                    }
 
                     String desc = fleet.getName();
-                    if (targetSys != null && !targetSys.isEmpty()) {
-                        desc += " -> Target System: " + targetSys;
+                    if (targetSysName != null && !targetSysName.isEmpty()) {
+                        desc += " -> Target System: " + targetSysName;
                     }
-                    if (targetMkt != null && !targetMkt.isEmpty()) {
-                        desc += " (" + targetMkt + ")";
+                    if (targetMktName != null && !targetMktName.isEmpty()) {
+                        desc += " (" + targetMktName + ")";
                     }
                     text.addParagraph("  • " + desc, hl);
                 }

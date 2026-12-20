@@ -11,6 +11,7 @@ import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
@@ -18,6 +19,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class magellan_DunerunnerBounty extends BaseIntelPlugin implements PortsideBarEvent, FleetEventListener {
     
@@ -219,6 +221,15 @@ public class magellan_DunerunnerBounty extends BaseIntelPlugin implements Portsi
     @Override
     public SectorEntityToken getMapLocation(SectorMapAPI map) {
         return hideout;
+    }
+
+    @Override
+    public Set<String> getIntelTags(SectorMapAPI map) {
+        Set<String> tags = super.getIntelTags(map);
+        tags.add(Tags.INTEL_BOUNTY);
+        tags.add(Tags.INTEL_MISSIONS);
+        tags.add(Tags.INTEL_ACCEPTED);
+        return tags;
     }
     /**
      * --- PortsideBarEvent INTERFACE STUBS ---
