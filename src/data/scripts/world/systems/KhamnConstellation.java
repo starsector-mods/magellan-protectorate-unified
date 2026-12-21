@@ -694,11 +694,13 @@ public class KhamnConstellation {
     }
 
     private void addDerelict(StarSystemAPI system, SectorEntityToken focus, String variantId, ShipRecoverySpecial.ShipCondition condition, float orbitRadius, boolean recoverable) {
-        // Match vanilla's hand-placed Galatia wrecks in Survival Mode.
+        // Match vanilla 0.98.5a Survival (Extended) Mode derelict throttling and condition caps.
         if (Misc.isExtended()) {
-            recoverable = false;
             if (condition.ordinal() < ShipRecoverySpecial.ShipCondition.BATTERED.ordinal()) {
                 condition = ShipRecoverySpecial.ShipCondition.BATTERED;
+            }
+            if (recoverable && this.random.nextFloat() >= Misc.getDerelictRecoverableFraction()) {
+                recoverable = false;
             }
         }
         DerelictShipEntityPlugin.DerelictShipData params = new DerelictShipEntityPlugin.DerelictShipData(new ShipRecoverySpecial.PerShipData(variantId, condition), false);
@@ -707,7 +709,9 @@ public class KhamnConstellation {
         float orbitDays = orbitRadius / (10.0f + (float)Math.random() * 5.0f);
         ship.setCircularOrbit(focus, (float)Math.random() * 360.0f, orbitRadius, orbitDays);
         if (recoverable) {
-            SalvageSpecialAssigner.ShipRecoverySpecialCreator creator = new SalvageSpecialAssigner.ShipRecoverySpecialCreator((Random)null, 0, 0, false, (DerelictShipEntityPlugin.DerelictType)null, (WeightedRandomPicker)null);
+            boolean badCondition = Misc.isExtended() && Global.getSettings() != null
+                    && Global.getSettings().getBoolean("ext_reduceDerelictQuality");
+            SalvageSpecialAssigner.ShipRecoverySpecialCreator creator = new SalvageSpecialAssigner.ShipRecoverySpecialCreator((Random)null, 0, 0, badCondition, (DerelictShipEntityPlugin.DerelictType)null, (WeightedRandomPicker)null);
             Misc.setSalvageSpecial((SectorEntityToken)ship, creator.createSpecial(ship, (SalvageSpecialAssigner.SpecialCreationContext)null));
         }
     }

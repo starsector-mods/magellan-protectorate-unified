@@ -53,10 +53,10 @@ Chenel,magellan_lightcruiser,Fast Cruiser,Magellan,magellan_microburn,13,9000,10
 Edger,magellan_carrier,Carrier,Magellan,magellan_fightercom,18,9000,1200,4800,6000,300,120,3,50,20,15,10,12,2000,OMNI,,150,0.4,1,,,180,280,100,60,4,15,8,125000,8,4,12,420,0.25,20,20,,,,,,,,,"CARRIER, COMBAT","rare_bp, hist2t, magellan_adv_bp, no_auto_escort",,,,0.4,2,3,,402
 Sung,magellan_supportcruiser,Cruiser,Magellan,magellan_ammofeed,17,8000,1000,10000,10500,640,140,,60,30,20,15,24,1200,OMNI,,180,0.4,0.8,,,140,200,120,80,2.4,36,8,140000,9,3,12,450,0.25,22,22,,,,,,,,,,"rare_bp, hist2t, magellan_adv_bp",,,,0.6,2,4,,403
 Keu,magellan_phasecruiser,Phase Cruiser,Magellan,fastmissileracks,21,7500,1500,9600,18000,800,130,,80,60,50,30,30,1050,PHASE,magellan_phasecloak,90,,,0.05,0.05,60,80,120,150,3,50,8,235000,16,4,20,450,0.25,30,30,,2,,,,,,,PHASE,"rare_bp, hist3t, magellan_adv_bp",,,,0.4,2,3,,404
-Mallory [CIV],magellan_skipjack,Clipper,Antique,magellan_microburn,20,9000,1200,8400,7500,540,125,2,75,50,30,12,30,1400,OMNI,,180,0.2,1,,,80,400,400,300,3,60,9,425000,28,3,15,480,0.2,22,18,,,,,,,,,,"rare_bp, hist3t, magellan_adv_bp",,,0.1,0.3,2,3,,405
+Mallory [CIV],magellan_skipjack,Clipper,Antique,magellan_microburn,20,9000,1200,8400,7500,540,125,2,75,50,30,12,30,1400,OMNI,,180,0.2,1,,,80,400,400,300,3,60,9,425000,16,3,15,480,0.2,22,18,,,,,,,,,,"rare_bp, hist3t, magellan_adv_bp",,,0.1,0.3,2,3,,405
 Kreshov,magellan_cruiser,Protected Cruiser,Magellan,magellan_burndrive,18,10800,5000,8000,8400,360,170,,45,25,15,12,16,2250,PHASE,magellan_flakpods,0,0,0,,,300,400,150,100,3,33,8,105000,7,3,12,480,0.2,24,24,,,,,,,,,,"rare_bp, hist2t, magellan_core_bp, special_allows_system_use, system_allows_special_use",,,1.5,0.3,2,3,,401
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Goforth [Herd],magellan_herdcarrier,Carrier,The Herd,microburn,16,10000,1500,6000,5200,260,105,3,30,20,30,12,10,2600,OMNI,,180,0.2,1,,,210,300,200,40,4,10,7,160000,11,3,20,480,0.3,24,24,,,,,,,,,"CARRIER, COMBAT","magellan_theherd, no_dealer, no_auto_escort",,,,0.6,3,4,,402
+Goforth [Herd],magellan_herdcarrier,Carrier,The Herd,microburn,16,10000,1500,6000,5200,260,105,3,30,20,30,12,10,2600,OMNI,,180,0.2,1,,,210,300,200,100,4,25,7,160000,11,3,20,480,0.3,24,24,,,,,,,,,"CARRIER, COMBAT","magellan_theherd, no_dealer, no_auto_escort",,,,0.6,3,4,,402
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Capitals,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Porey,magellan_battlecruiser,Battlecruiser,Magellan,magellan_ammofeed,26,14000,1500,18000,18000,950,285,1,60,45,25,8,12,3000,OMNI,,140,0.2,1.05,,,400,480,150,240,8,30,8,300000,20,3,15,620,0.25,40,40,,,,,,,,,,"rare_bp, hist3t, magellan_adv_bp",,,,0.5,2,4,,501
@@ -74,8 +74,8 @@ Redoubt,magellan_droneturret,Defense Turret,Antique,magellan_flakpods,6,3200,100
 Rampart,magellan_droneship,Combat Droneship,Antique,burndrive,9,6000,1000,6800,7000,420,90,,60,40,20,30,20,500,PHASE,damper,0,0,0,,,0,0,40,40,2,20,8,75000,5,10,20,600,0.25,10,8,,,,,,,,,"UNBOARDABLE, HIDE_IN_CODEX","magellan_derelict, no_sell, no_dealer, special_allows_system_use, system_allows_special_use, restricted, auto_rec",,,,0.3,2,3,,201
 Bulwark,magellan_dronecarrier,Carrier Droneship,Antique,magellan_flakpods,12,4000,600,3600,4000,240,85,2,70,45,15,20,40,450,NONE,,0,0,0,,,0,0,40,40,2,20,8,75000,5,10,20,520,0.25,12,10,,,,,,,,,"CARRIER, COMBAT, UNBOARDABLE, HIDE_IN_CODEX","magellan_derelict, no_sell, no_dealer, restricted, auto_rec",,,,0.5,2,3,,201
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Terschad,magellan_modularfrigate,Frigate,Antique,magellan_flakpods,5,2400,400,2000,2000,160,50,,120,125,100,60,105,240,OMNI,,120,0.4,1,,,20,40,60,20,2,10,9,15000,1,10,15,210,0.2,4,4,,,,,,,,,HIDE_IN_CODEX,"magellan_derelict_manned, no_sell, no_dealer, no_autofit",,,,0.3,2,2,,202
-Konstantin,magellan_mothership_base,Mothership,Antique,magellan_fightercom,30,24000,1800,22000,25000,1000,340,3,25,12,8,4,6,5400,OMNI,,240,0.2,0.7,,,1400,2400,800,400,10,40,8,1000000,67,5,12,840,0.25,60,50,,,,,,,,,,"magellan_derelict_manned, no_sell, no_dealer, no_autofit, no_auto_escort",,,,0.3,3,5,,507
+Terschad,magellan_modularfrigate,Frigate,Antique,magellan_flakpods,5,2400,400,2000,2000,160,50,,120,125,100,60,105,240,OMNI,,120,0.4,1,,,20,40,60,40,2,20,9,15000,1,10,15,210,0.2,4,4,,,,,,,,,HIDE_IN_CODEX,"magellan_derelict_manned, no_sell, no_dealer, no_autofit",,,,0.3,2,2,,202
+Konstantin,magellan_mothership_base,Mothership,Antique,magellan_fightercom,30,24000,1800,22000,25000,1000,340,3,25,12,8,4,6,5400,OMNI,,240,0.2,0.7,,,1400,2400,800,400,10,40,8,1000000,50,5,12,840,0.25,60,50,,0.5,,,,,,,,"magellan_derelict_manned, no_sell, no_dealer, no_autofit, no_auto_escort",,,,0.3,3,5,,507
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 # === Magellan Content ===,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Fighters,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -89,7 +89,7 @@ Abban,magellan_bomber_civ,,Magellan,,,600,75,500,,100,0,,180,225,200,100,180,40,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Marauders,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Kaplan,magellan_carrier_marauder,Mod-Carrier,Magellan,magellan_ammofeed,28,9500,1300,8000,4000,550,140,3,55,25,20,12.5,15,2100,FRONT,,150,0.2,0.9,,,250,250,50,50,4,12,8,350000,23,3,15,420,0.25,28,28,,,,,,,,,"HIDE_IN_CODEX, CARRIER, COMBAT","no_sell, no_dealer",,,,0.2,2,2,,5
+Kaplan,magellan_carrier_marauder,Mod-Carrier,Magellan,magellan_ammofeed,28,9500,1300,8000,4000,550,140,3,55,25,20,12.5,15,2100,FRONT,,150,0.2,0.9,,,250,250,50,80,4,20,8,350000,23,3,15,420,0.25,28,28,,,,,,,,,"HIDE_IN_CODEX, CARRIER, COMBAT","no_sell, no_dealer",,,,0.2,2,2,,5
 Stavros,magellan_bomber_marauder,,Magellan,,,600,125,500,,100,0,,180,225,200,90,180,40,NONE,,,,,,,2,2,,,,,,,,,,,,,,,,,,,,,,,,,,,0,,,,10
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Niun,magellan_hvyfighter_strikecraft_marauder,Mod-Fighter,Magellan,magellan_burstjets_ftr,10,1100,110,500,,125,30,,350,550,330,144,288,45,OMNI,,160,0.75,1,,,1,1,0,0,0.5,,11,150000,,10,20,180,0.25,10,10,,,,,,,,,HIDE_IN_CODEX,"no_sell, no_dealer, fake_fighter, play_fighter_overload_sounds",,,,0,,,,4.3
@@ -101,7 +101,7 @@ Hulagh,magellan_corvette_marauder,,Magellan,flarelauncher_single,,1200,225,600,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Leveller,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Bastardsword [LV],magellan_corvette_strikecraft_leveller,Corvette,Leveller Movement,magellan_burstjets_ftr,5,1000,200,500,,150,30,,160,135,285,115,190,60,OMNI,,240,0.5,1,,,4,4,0,0,0.5,,11,25000,,10,20,180,0.25,5,5,,,,,,,,,HIDE_IN_CODEX,"no_sell, no_dealer, fake_fighter, play_fighter_overload_sounds",,,,0,,,,4.1
-Rusalka,magellan_fastdestroyer_leveller_mod,Mod-Destroyer-Leader,Leveller Movement,magellan_burstjets,27,3500,300,7500,7333,550,105,,120,140,70,50,65,330,OMNI,,180,0.4,0.9,,,25,30,0,25,2,12,10,425000,28,5,30,270,0.3,22,30,,,,,,,,,"HIDE_IN_CODEX, SHIP_WITH_MODULES","no_sell, no_dealer",,,,0.65,2,4,,7
+Rusalka,magellan_fastdestroyer_leveller_mod,Mod-Destroyer-Leader,Leveller Movement,magellan_burstjets,27,3500,300,7500,7333,550,105,,120,140,70,50,65,330,OMNI,,180,0.4,0.9,,,25,30,0,40,2,20,10,425000,18,5,30,270,0.3,22,30,,,,,,,,,"HIDE_IN_CODEX, SHIP_WITH_MODULES","no_sell, no_dealer",,,,0.65,2,4,,7
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Smugglers,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Corain,magellan_cbtfreight_smuggler,Mod-Merchanter,Magellan,magellan_ammofeed,9,2400,400,2000,1500,250,60,1,105,84,60,49,60,380,FRONT,,240,0.25,0.75,,,20,60,180,40,1.25,32,10,100000,7,10,10,270,0.25,8,5,,,,,,,,,HIDE_IN_CODEX,"no_sell, no_dealer",,,,0.2,2,2,,9.1
@@ -110,6 +110,6 @@ Advanced Maser,magellan_flakdrone_smuggler,,Magellan,,,500,50,400,,100,,,240,360
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #Ancient,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Duncan,magellan_battleship_ancient,Dreadnought,Unique Ancient Magellan,magellan_anomalous_overdrive,38,26000,6000,14400,6,700,290,,33,33,18,9,18,3600,PHASE,magellan_anomalous_flakpods,,,,,,1250,1500,250,200,16,7,8,1000000,67,3,20,450,0.3,60,60,,0.5,,,,,,,HIDE_IN_CODEX,"no_sell, no_dealer, special_allows_system_use, system_allows_special_use",,,,0.2,2,3,,6
+Duncan,magellan_battleship_ancient,Dreadnought,Unique Ancient Magellan,magellan_anomalous_overdrive,38,26000,6000,14400,6,700,290,,33,33,18,9,18,3600,PHASE,magellan_anomalous_flakpods,,,,,,1250,1500,250,320,16,20,8,1000000,50,3,20,450,0.3,60,60,,0.5,,,,,,,HIDE_IN_CODEX,"no_sell, no_dealer, special_allows_system_use, system_allows_special_use",,,,0.2,2,3,,6
 Claymore-A,magellan_mech1_torso,Heavy Mech,Magellan,magellan_ammofeed,,1200,250,800,,200,0,0,120,200,180,90,120,75,OMNI,,360,0,0.9,,,1,1,,,,,,,,,,,,,,,,,,,,,,,,,,,0,,,,1007
 Claymore-B,magellan_mech1_breacher,Heavy Mech,Magellan,magellan_burstjets_ftr,,1200,300,800,,200,0,0,125,210,180,95,125,75,FRONT,,90,0,0.5,,,1,1,,,,,,,,,,,,,,,,,,,,,,,,,,,0,,,,1008

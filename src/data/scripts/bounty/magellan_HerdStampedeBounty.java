@@ -68,8 +68,10 @@ public class magellan_HerdStampedeBounty extends BaseIntelPlugin implements Flee
         derelict = BaseThemeGenerator.addSalvageEntity(loc, "wreck", Factions.NEUTRAL, wreckData);
         if (derelict != null) {
             derelict.setLocation(spawnPos.x, spawnPos.y);
+            boolean badCondition = Misc.isExtended() && Global.getSettings() != null
+                    && Global.getSettings().getBoolean("ext_reduceDerelictQuality");
             SalvageSpecialAssigner.ShipRecoverySpecialCreator creator =
-                    new SalvageSpecialAssigner.ShipRecoverySpecialCreator(null, 0, 0, false, null, null);
+                    new SalvageSpecialAssigner.ShipRecoverySpecialCreator(null, 0, 0, badCondition, null, null);
             Misc.setSalvageSpecial(derelict, creator.createSpecial(derelict, null));
         }
 
