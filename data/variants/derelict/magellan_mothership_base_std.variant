@@ -1,7 +1,7 @@
 {
     "displayName": "Command",
     "fluxCapacitors": 0,
-    "fluxVents": 36,
+    "fluxVents": 26,
     "goalVariant": true,
     "hullId": "magellan_mothership_base",
     "hullMods": [
