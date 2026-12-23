@@ -1,7 +1,26 @@
 {
+	"nexerelin":{
+		"mining_ship_strengths":{
+			"magellan_bomber_civ": 10
+		}
+	},
 	"AdvancedGunneryControl": {
 		"weaponBlacklist":[
 		],
+		"suggestedWeaponTags": {
+			"magellan_bonerattler" : "",
+			"magellan_largeciws" : "PD(Flx>50%),PrioritisePD",
+			"magellan_heavylance" : "ConserveAmmo,AvoidPhased,Hold(Flx>90%)",
+			"magellan_diffusionlaser_ftr" : "ConserveAmmo",
+			"magellan_stunfire_rack_ftr" : "Opportunist",
+			"magellan_radmissile_builtin" : "ConserveAmmo",
+			"magellan_medciws_marauder" : "AvoidShields",
+			"magellan_sniperautogun_marauder" : "TargetShields",
+			"magellan_flakpod_marauder" : "",
+			"magellan_gamma_lance" : "TargetShields,Hold(Flx>90%)",
+			"magellan_heavylance_builtin" : "ConserveAmmo,AvoidPhased,Hold(Flx>90%)",
+			"magellan_electroncatapult" : "PD(Flx>50%),PrioritisePD"
+		},
 		"suggestedWeaponModes" :
 		{
 			"magellan_ripfire.*" : "Opportunist",
@@ -71,4 +90,12 @@
 			"magellan_hvyfighter_yellowtail":"\"This is a much better bomber conversion than I would have expected - I guess that big open weapons bay was a good idea after all.\"",
 			"magellan_interceptor":"\"It's exactly what you'd expect from a Magellan interceptor; can't fault the performance or the loadout, really wish it had a little bit more armor around the cockpit.\"",
 			"magellan_interceptor_startiger":"\"They still didn't fix the cockpit armor, I see. Better guns, though, that's nice in a dogfight.\"",
-			"magellan_lightfighter_civ":"\"It's an escort fighter, and I wouldn't want to go up against a real opponent in one, but it'll scrape pirate fighters off a convoy, no sweat.\""}}}
+			"magellan_lightfighter_civ":"\"It's an escort fighter, and I wouldn't want to go up against a real opponent in one, but it'll scrape pirate fighters off a convoy, no sweat.\"",
+			"magellan_hvyfighter_marauder":"\"A mod-fighter? With the works? Bless me!\"",
+			"magellan_corvette_marauder":"\"A mod-fighter? With the works? Bless me!\""
+		},
+		"strikecraft_squad_chatter":[
+			"\"Space always reminds me of the time I saw Annore's oceans. Deep, dark, and speckled with lights... not all of them friendly.\""
+		]
+	}
+}
