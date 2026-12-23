@@ -4,7 +4,7 @@ import com.fs.starfarer.api.BaseModPlugin;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.util.Misc;
 
 // written by CrashToDesktop
 
@@ -33,35 +33,56 @@ public class MagellanModPlugin extends BaseModPlugin {
              */
 
             // Hada
-            Global.getSettings().getHullSpec("magellan_corvette_strikecraft_marauder").addBuiltInMod("strikeCraft");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_marauder_custom").addPermaMod("strikeCraft");
+            addBuiltInModToHulls("magellan_corvette_strikecraft_marauder", "strikeCraft");
+            addPermaModToVariant("magellan_corvette_strikecraft_marauder_custom", "strikeCraft");
 
-            Global.getSettings().getHullSpec("magellan_corvette_strikecraft_marauder").addBuiltInMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_marauder_custom").addPermaMod("armaa_wingCommander");
+            addBuiltInModToHulls("magellan_corvette_strikecraft_marauder", "armaa_wingCommander");
+            addPermaModToVariant("magellan_corvette_strikecraft_marauder_custom", "armaa_wingCommander");
 
             // Niun
-            Global.getSettings().getHullSpec("magellan_hvyfighter_strikecraft_marauder").addBuiltInMod("strikeCraft");
-            Global.getSettings().getVariant("magellan_hvyfighter_strikecraft_marauder_custom").addPermaMod("strikeCraft");
+            addBuiltInModToHulls("magellan_hvyfighter_strikecraft_marauder", "strikeCraft");
+            addPermaModToVariant("magellan_hvyfighter_strikecraft_marauder_custom", "strikeCraft");
 
-            Global.getSettings().getHullSpec("magellan_hvyfighter_strikecraft_marauder").addBuiltInMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_hvyfighter_strikecraft_marauder_custom").addPermaMod("armaa_wingCommander");
+            addBuiltInModToHulls("magellan_hvyfighter_strikecraft_marauder", "armaa_wingCommander");
+            addPermaModToVariant("magellan_hvyfighter_strikecraft_marauder_custom", "armaa_wingCommander");
 
             // Kaplan
-            Global.getSettings().getHullSpec("magellan_carrier_marauder").addBuiltInMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_carrier_marauder_custom").addPermaMod("armaa_wingCommander");
+            addBuiltInModToHulls("magellan_carrier_marauder", "armaa_wingCommander");
+            addPermaModToVariant("magellan_carrier_marauder_custom", "armaa_wingCommander");
 
             // Hager [LV]
-            Global.getSettings().getHullSpec("magellan_carrier_leveller").addBuiltInMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_carrier_leveller_mass").addPermaMod("armaa_wingCommander");
+            addBuiltInModToHulls("magellan_carrier_leveller", "armaa_wingCommander");
+            addPermaModToVariant("magellan_carrier_leveller_mass", "armaa_wingCommander");
 
             // Bastardsword [LV]
-            Global.getSettings().getHullSpec("magellan_corvette_strikecraft_leveller").addBuiltInMod("strikeCraft");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_leveller_attack").addPermaMod("strikeCraft");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_leveller_support").addPermaMod("strikeCraft");
+            addBuiltInModToHulls("magellan_corvette_strikecraft_leveller", "strikeCraft");
+            addPermaModToVariant("magellan_corvette_strikecraft_leveller_attack", "strikeCraft");
+            addPermaModToVariant("magellan_corvette_strikecraft_leveller_support", "strikeCraft");
 
-            Global.getSettings().getHullSpec("magellan_corvette_strikecraft_leveller").addBuiltInMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_leveller_attack").addPermaMod("armaa_wingCommander");
-            Global.getSettings().getVariant("magellan_corvette_strikecraft_leveller_support").addPermaMod("armaa_wingCommander");
+            addBuiltInModToHulls("magellan_corvette_strikecraft_leveller", "armaa_wingCommander");
+            addPermaModToVariant("magellan_corvette_strikecraft_leveller_attack", "armaa_wingCommander");
+            addPermaModToVariant("magellan_corvette_strikecraft_leveller_support", "armaa_wingCommander");
+        }
+    }
+
+    // Starsector clones every hull into a separate "<id>_default_D" hull while loading, before onApplicationLoad runs.
+    // Salvaged ships with D-mods use that clone, so built-in mods added here must be applied to both base and D-hull specs.
+    private static void addBuiltInModToHulls(String hullId, String modId) {
+        String dHullId = hullId + Misc.D_HULL_SUFFIX;
+        for (ShipHullSpecAPI spec : Global.getSettings().getAllShipHullSpecs()) {
+            if (spec == null) continue;
+            if (hullId.equals(spec.getHullId()) || dHullId.equals(spec.getHullId())) {
+                if (!spec.isBuiltInMod(modId)) {
+                    spec.addBuiltInMod(modId);
+                }
+            }
+        }
+    }
+
+    private static void addPermaModToVariant(String variantId, String modId) {
+        ShipVariantAPI variant = Global.getSettings().getVariant(variantId);
+        if (variant != null && !variant.hasHullMod(modId)) {
+            variant.addPermaMod(modId);
         }
     }
 }
