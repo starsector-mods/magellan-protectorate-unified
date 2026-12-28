@@ -76,6 +76,7 @@ public class RusalkaTacticalAITest {
 
         when(ship.getHitpoints()).thenReturn(3000f);
         when(ship.getMaxHitpoints()).thenReturn(3000f);
+        when(ship.getHullLevel()).thenReturn(1.0f);
 
         return ship;
     }
@@ -335,5 +336,83 @@ public class RusalkaTacticalAITest {
         // Because friendly fire support (5.0 weight) exceeds enemy threat (4.0 weight), do not force retreat
         assertFalse(flags.hasFlag(AIFlags.BACK_OFF));
         assertFalse(flags.hasFlag(AIFlags.RUN_QUICKLY));
+    }
+
+    @Test
+    public void testPlayerPilotingAutopilot_Ignored() {
+        ShipAPI playerShip = createMockShip(true, 0, new Vector2f(0, 0));
+        ShipAIPlugin ai = mock(ShipAIPlugin.class);
+        when(engineMock.getPlayerShip()).thenReturn(playerShip);
+        when(playerShip.getShipAI()).thenReturn(ai); // Autopilot ON
+
+        rusalkaMod.advanceInCombat(playerShip, 1.0f);
+
+        assertNull(playerShip.getCustomData().get("magellan_rusalka_tactical_ai_tracker"));
+        verifyNoInteractions(ai);
+    }
+
+    @Test
+    public void testFriendlyOrStaleTargetWithNoReplacement_DoesNotSetOffensiveFlags() {
+        ShipAPI ship = createMockShip(true, 0, new Vector2f(0, 0));
+        ShipAIPlugin ai = mock(ShipAIPlugin.class);
+        ShipwideAIFlags flags = new ShipwideAIFlags();
+        when(ship.getShipAI()).thenReturn(ai);
+        when(ship.getAIFlags()).thenReturn(flags);
+
+        // Friendly target that is also overloaded
+        ShipAPI friendlyTarget = createMockShip(true, 0, new Vector2f(400, 0));
+        when(friendlyTarget.getFluxTracker().isOverloaded()).thenReturn(true);
+        when(ship.getShipTarget()).thenReturn(friendlyTarget);
+        when(engineMock.getShips()).thenReturn(new ArrayList<>());
+
+        WeaponAPI strikeWeapon = mock(WeaponAPI.class);
+        when(strikeWeapon.isDecorative()).thenReturn(false);
+        when(strikeWeapon.isDisabled()).thenReturn(false);
+        when(strikeWeapon.getType()).thenReturn(WeaponType.MISSILE);
+        when(strikeWeapon.hasAIHint(AIHints.STRIKE)).thenReturn(true);
+        when(strikeWeapon.usesAmmo()).thenReturn(false);
+        when(strikeWeapon.getCooldownRemaining()).thenReturn(0.0f);
+        List<WeaponAPI> weapons = new ArrayList<>();
+        weapons.add(strikeWeapon);
+        when(ship.getAllWeapons()).thenReturn(weapons);
+
+        rusalkaMod.advanceInCombat(ship, 1.0f);
+
+        assertFalse(flags.hasFlag(AIFlags.HARASS_MOVE_IN));
+        assertFalse(flags.hasFlag(AIFlags.PURSUING));
+        assertFalse(flags.hasFlag(AIFlags.DO_NOT_BACK_OFF));
+    }
+
+    @Test
+    public void testDangerClearsActiveTargetOverride() {
+        ShipAPI ship = createMockShip(true, 0, new Vector2f(0, 0));
+        ShipAIPlugin ai = mock(ShipAIPlugin.class);
+        ShipwideAIFlags flags = new ShipwideAIFlags();
+        when(ship.getShipAI()).thenReturn(ai);
+        when(ship.getAIFlags()).thenReturn(flags);
+
+        // First tick acquires an active override from dying frigate -> healthy cruiser
+        ShipAPI dyingFrigate = createMockShip(true, 1, new Vector2f(400, 0));
+        when(dyingFrigate.isFrigate()).thenReturn(true);
+        when(dyingFrigate.getHitpoints()).thenReturn(150f);
+        when(dyingFrigate.getMaxHitpoints()).thenReturn(1500f);
+        when(dyingFrigate.getFluxTracker().isOverloaded()).thenReturn(true);
+        when(ship.getShipTarget()).thenReturn(dyingFrigate);
+
+        ShipAPI healthyCruiser = createMockShip(true, 1, new Vector2f(600, 0));
+        when(healthyCruiser.isCruiser()).thenReturn(true);
+        List<ShipAPI> ships = new ArrayList<>();
+        ships.add(ship);
+        ships.add(dyingFrigate);
+        ships.add(healthyCruiser);
+        when(engineMock.getShips()).thenReturn(ships);
+
+        rusalkaMod.advanceInCombat(ship, 1.0f);
+        verify(ai).setTargetOverride(healthyCruiser);
+
+        // Next tick enters hull/flux danger -> must clear active override
+        when(ship.getFluxLevel()).thenReturn(0.92f);
+        rusalkaMod.advanceInCombat(ship, 1.0f);
+        verify(ai).setTargetOverride(null);
     }
 }

@@ -391,7 +391,9 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     @Override
                     public void advance(float amount, List<InputEventAPI> events) {
                         CombatEngineAPI eng = Global.getCombatEngine();
-                        if (eng == null) return;
+                        if (eng == null) {
+                            return;
+                        }
                         if (!ship.isAlive() || ship.getFluxTracker() == null || !ship.getFluxTracker().isOverloadedOrVenting()) {
                             ship.resetOverloadColor();
                             eng.removePlugin(this);
@@ -399,6 +401,25 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
                     }
                 });
                 odData.gauge = 0f;
+                // Do not immediately regen on the shutdown frame
+                stats.getTimeMult().unmodify(modId);
+                engine.getTimeMult().unmodify(modId);
+                stats.getBeamPDWeaponRangeBonus().unmodify(modId);
+                stats.getNonBeamPDWeaponRangeBonus().unmodify(modId);
+                stats.getBallisticProjectileSpeedMult().unmodify(modId);
+                stats.getEnergyProjectileSpeedMult().unmodify(modId);
+                stats.getBallisticRoFMult().unmodify(modId);
+                stats.getEnergyWeaponDamageMult().unmodify(modId);
+                stats.getWeaponTurnRateBonus().unmodify(modId);
+                stats.getBeamWeaponTurnRateBonus().unmodify(modId);
+                stats.getMaxSpeed().unmodify(modId);
+                stats.getAcceleration().unmodify(modId);
+                stats.getDeceleration().unmodify(modId);
+                stats.getTurnAcceleration().unmodify(modId);
+                stats.getMaxTurnRate().unmodify(modId);
+                stats.getCRLossPerSecondPercent().unmodify(modId);
+                ship.setWeaponGlow(0f, WEAPON_GLOW_BASE, EnumSet.of(WeaponAPI.WeaponType.BALLISTIC, WeaponAPI.WeaponType.ENERGY));
+                return;
             }
 
             // resetting active effects
@@ -408,7 +429,6 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             stats.getEnergyProjectileSpeedMult().unmodify(modId);
 
             stats.getBallisticRoFMult().unmodify(modId);
-            stats.getBallisticWeaponFluxCostMod().unmodify(modId);
             stats.getEnergyWeaponDamageMult().unmodify(modId);
             stats.getWeaponTurnRateBonus().unmodify(modId);
             stats.getBeamWeaponTurnRateBonus().unmodify(modId);
@@ -566,7 +586,6 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             stats.getNonBeamPDWeaponRangeBonus().unmodify(modId);
             stats.getEnergyWeaponDamageMult().unmodify(modId);
             stats.getBallisticRoFMult().unmodify(modId);
-            stats.getBallisticWeaponFluxCostMod().unmodify(modId);
             stats.getBallisticWeaponRangeBonus().unmodify(modId);
             stats.getEnergyWeaponRangeBonus().unmodify(modId);
             stats.getBallisticProjectileSpeedMult().unmodify(modId);
@@ -687,7 +706,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
     public static float getGauge(ShipAPI ship) {
         if ((ship == null) || (ship.getSystem() == null) || (Global.getCombatEngine() == null)
                 || (Global.getCombatEngine().getCustomData() == null)) {
-            return 0f;
+            return 1f;
         }
 
         Object data = Global.getCombatEngine().getCustomData().get(DATA_KEY_ID + ship.getId());
@@ -695,7 +714,7 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
             OverdriveData odData = (OverdriveData) data;
             return odData.gauge;
         }
-        return 0f;
+        return 1f;
     }
 
     /* Returns the same regardless of whether the system is on or not */
@@ -709,10 +728,10 @@ public class magellan_anomalousOverdriveStats extends BaseShipSystemScript {
 
         float overGaugeLevel = 0.5f;
         float maxOverlevel = 3f;
-        final float gauge = magellan_anomalousOverdriveStats.getGauge(ship);
+        final float gauge = Math.max(0f, magellan_anomalousOverdriveStats.getGauge(ship));
 
         float effectOverlevel = 1f;
-        if ((gauge < overGaugeLevel) && (gauge >= 0f)) {
+        if (gauge < overGaugeLevel) {
             effectOverlevel = 1f / shenUtils.lerp(1f / maxOverlevel, 1f, gauge / overGaugeLevel);
         }
         return effectOverlevel;

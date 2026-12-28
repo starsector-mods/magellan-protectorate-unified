@@ -15,6 +15,7 @@
 	"removeWeaponSlots":["WS0006"],
 	"removeEngineSlots":[],
 	"removeBuiltInMods":[],
+	"builtInMods":["ill_advised"],
 	"removeBuiltInWeapons":[],
 	"weaponSlotChanges":{
 		"WS0005":{

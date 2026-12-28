@@ -2,14 +2,22 @@ package data.shipsystems;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
+import com.fs.starfarer.api.combat.CombatAssignmentType;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
+import com.fs.starfarer.api.combat.CombatFleetManagerAPI;
+import com.fs.starfarer.api.combat.CombatTaskManagerAPI;
+import com.fs.starfarer.api.combat.FluxTrackerAPI;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
+import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.combat.ShipwideAIFlags;
+import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
+import data.shipsystems.ai.magellan_anomalousOverdriveAI;
 import data.shipsystems.scripts.magellan_BurstJetStats;
 import data.shipsystems.scripts.magellan_MissileDroneStats;
 import data.shipsystems.scripts.magellan_RapidDeploymentStats;
@@ -171,5 +179,62 @@ public class ShipSystemsBalanceAndGuardsTest {
 
         magellan_MissileDroneStats.DroneMissileScript mslScript = new magellan_MissileDroneStats.DroneMissileScript(drone, missile);
         assertDoesNotThrow(() -> mslScript.advance(0.1f));
+    }
+
+    @Test
+    public void testAnomalousOverdrive_FrameZeroGaugeAndRetreatAI() {
+        ShipAPI ship = mock(ShipAPI.class);
+        ShipSystemAPI system = mock(ShipSystemAPI.class);
+        ShipVariantAPI variant = mock(ShipVariantAPI.class);
+        FluxTrackerAPI flux = mock(FluxTrackerAPI.class);
+        ShipwideAIFlags flags = new ShipwideAIFlags();
+
+        when(ship.getId()).thenReturn("duncan_frame0");
+        when(ship.isAlive()).thenReturn(true);
+        when(ship.isHulk()).thenReturn(false);
+        when(ship.getOwner()).thenReturn(0);
+        when(ship.getLocation()).thenReturn(new Vector2f(0f, 0f));
+        when(ship.getCollisionRadius()).thenReturn(100f);
+        when(ship.getHullLevel()).thenReturn(1.0f);
+        when(ship.getCurrentCR()).thenReturn(0.7f);
+        when(ship.getSystem()).thenReturn(system);
+        when(ship.getVariant()).thenReturn(variant);
+        when(ship.getFluxTracker()).thenReturn(flux);
+        when(flux.isOverloadedOrVenting()).thenReturn(false);
+        when(variant.hasHullMod("magellan_ancientWrath")).thenReturn(false);
+        when(engineMock.getCustomData()).thenReturn(new java.util.HashMap<>());
+        when(engineMock.isPaused()).thenReturn(false);
+
+        // Frame-0 gauge must start at 1.0f (matching OverdriveData.gauge)
+        assertEquals(1.0f, magellan_anomalousOverdriveStats.getGauge(ship), 0.001f);
+
+        ShipAPI enemy = mock(ShipAPI.class);
+        when(enemy.isAlive()).thenReturn(true);
+        when(enemy.isHulk()).thenReturn(false);
+        when(enemy.isPhased()).thenReturn(false);
+        when(enemy.getOwner()).thenReturn(1);
+        when(enemy.getLocation()).thenReturn(new Vector2f(600f, 0f));
+        when(enemy.getCollisionRadius()).thenReturn(80f);
+
+        magellan_anomalousOverdriveAI ai = new magellan_anomalousOverdriveAI();
+        ai.init(ship, system, flags, engineMock);
+
+        // RUN_QUICKLY must suppress activation even with a close target
+        flags.setFlag(AIFlags.RUN_QUICKLY);
+        ai.advance(0.5f, null, null, enemy);
+        verify(ship, never()).useSystem();
+
+        // RETREAT assignment must also suppress activation
+        flags.unsetFlag(AIFlags.RUN_QUICKLY);
+        CombatFleetManagerAPI fm = mock(CombatFleetManagerAPI.class);
+        CombatTaskManagerAPI tm = mock(CombatTaskManagerAPI.class);
+        CombatFleetManagerAPI.AssignmentInfo retreat = mock(CombatFleetManagerAPI.AssignmentInfo.class);
+        when(retreat.getType()).thenReturn(CombatAssignmentType.RETREAT);
+        when(engineMock.getFleetManager(0)).thenReturn(fm);
+        when(fm.getTaskManager(false)).thenReturn(tm);
+        when(tm.getAssignmentFor(ship)).thenReturn(retreat);
+
+        ai.advance(0.5f, null, null, enemy);
+        verify(ship, never()).useSystem();
     }
 }

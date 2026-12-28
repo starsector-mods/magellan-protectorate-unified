@@ -2,31 +2,24 @@ package data.hullmods;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.api.impl.campaign.ids.Stats;
-import com.fs.starfarer.api.ui.Alignment;
-import com.fs.starfarer.api.ui.LabelAPI;
-import com.fs.starfarer.api.ui.TooltipMakerAPI;
-import com.fs.starfarer.api.util.Misc;
-
-import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponAPI.AIHints;
 import com.fs.starfarer.api.combat.WeaponAPI.WeaponType;
-
+import com.fs.starfarer.api.impl.campaign.ids.Stats;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.LabelAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.awt.Color;
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 public class magellan_rusalkaMod extends BaseHullMod {
@@ -38,10 +31,6 @@ public class magellan_rusalkaMod extends BaseHullMod {
     @Override
     public int getDisplaySortOrder() {
         return 0;
-    }
-
-    private String getMagellanString(String key) {
-        return Global.getSettings().getString("Hullmod", "magellan_" + key);
     }
 
     private String getString(String key) {
@@ -69,6 +58,10 @@ public class magellan_rusalkaMod extends BaseHullMod {
     public static final float SURROUND_RADIUS = 800f;
     public static final float CROSSFIRE_ANGLE_THRESHOLD = 90f;
 
+    private static final String TRACKER_KEY = "magellan_rusalka_tactical_ai_tracker";
+    private static final String SURROUNDED_STATE_KEY = "magellan_rusalka_was_surrounded";
+    private static final String OVERRIDE_ACTIVE_KEY = "magellan_rusalka_override_active";
+
     private static final Set<String> BLOCKED_HULLMODS = new HashSet<>();
     static {
         BLOCKED_HULLMODS.add("fluxdistributor");
@@ -87,21 +80,18 @@ public class magellan_rusalkaMod extends BaseHullMod {
 
     @Override
     public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        // Base Leveller Prototype effects
         stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
         stats.getWeaponTurnRateBonus().modifyMult(id, 1f - (0.01f * TURN_PENALTY));
         stats.getArmorBonus().modifyPercent(id, -ARMOR_PENALTY);
         stats.getHullBonus().modifyPercent(id, -HULL_PENALTY);
         stats.getShieldDamageTakenMult().modifyMult(id, SHIELD_DAMAGE_MULT);
 
-        // Reactor properties
         stats.getEmpDamageTakenMult().modifyPercent(id, EMP_DAMAGE_PENALTY);
         stats.getVentRateMult().modifyPercent(id, VENT_RATE_BONUS);
         stats.getZeroFluxSpeedBoost().modifyMult(id, 0f);
         stats.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).modifyMult(id, CORONA_EFFECT_REDUCTION);
         stats.getSensorProfile().modifyPercent(id, SENSOR_PROFILE_PENALTY);
 
-        // Weapon Range & Damage (Close-range brawler profile: -100su range, +5% damage all types)
         stats.getBallisticWeaponRangeBonus().modifyFlat(id, -RANGE_PENALTY);
         stats.getEnergyWeaponRangeBonus().modifyFlat(id, -RANGE_PENALTY);
         stats.getMissileWeaponRangeBonus().modifyFlat(id, -RANGE_PENALTY);
@@ -110,7 +100,6 @@ public class magellan_rusalkaMod extends BaseHullMod {
         stats.getEnergyWeaponDamageMult().modifyPercent(id, DAMAGE_BONUS);
         stats.getMissileWeaponDamageMult().modifyPercent(id, DAMAGE_BONUS);
 
-        // Movement & Firepower (Rusalka Destroyer fixed specs)
         stats.getAcceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getDeceleration().modifyPercent(id, MANEUVER_BONUS);
         stats.getTurnAcceleration().modifyPercent(id, MANEUVER_BONUS);
@@ -138,20 +127,20 @@ public class magellan_rusalkaMod extends BaseHullMod {
         tooltip.addPara("- Base hull integrity decreased by %s.", padS, bad, Math.round(HULL_PENALTY) + "%");
         tooltip.addPara("- Shield damage taken reduced by %s.", padS, h, Math.round((1f - SHIELD_DAMAGE_MULT) * 100f) + "%");
 
-        LabelAPI label1 = tooltip.addPara("——— " + getMagellanString("RusalkaSubtitle1") + " ———", lvl, pad2S);
+        LabelAPI label1 = tooltip.addPara("——— " + getString("RusalkaSubtitle1") + " ———", lvl, pad2S);
         label1.setAlignment(Alignment.MID);
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc1"), pad2S, bad, Math.round(EMP_DAMAGE_PENALTY) + "%");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc2"), padS, h, Math.round(VENT_RATE_BONUS) + "%");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc3"), padS, bad);
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc4"), padS, h, Math.round(CORONA_EFFECT_REDUCTION * 100f) + "%");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc9"), padS, bad, Math.round(SENSOR_PROFILE_PENALTY) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc1"), pad2S, bad, Math.round(EMP_DAMAGE_PENALTY) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc2"), padS, h, Math.round(VENT_RATE_BONUS) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc3"), padS, bad);
+        tooltip.addPara("- " + getString("RusalkaModDesc4"), padS, h, Math.round(CORONA_EFFECT_REDUCTION * 100f) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc9"), padS, bad, Math.round(SENSOR_PROFILE_PENALTY) + "%");
 
-        LabelAPI label2 = tooltip.addPara("——— " + getMagellanString("RusalkaSubtitle2") + " ———", lvl, pad2S);
+        LabelAPI label2 = tooltip.addPara("——— " + getString("RusalkaSubtitle2") + " ———", lvl, pad2S);
         label2.setAlignment(Alignment.MID);
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc5"), pad2S, bad, Math.round(RANGE_PENALTY) + "su");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc8"), padS, h, Math.round(DAMAGE_BONUS) + "%");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc6"), padS, h, Math.round(MANEUVER_BONUS) + "%");
-        tooltip.addPara("- " + getMagellanString("RusalkaModDesc7"), padS, h, Math.round(SPEED_BONUS) + "su");
+        tooltip.addPara("- " + getString("RusalkaModDesc5"), pad2S, bad, Math.round(RANGE_PENALTY) + "su");
+        tooltip.addPara("- " + getString("RusalkaModDesc8"), padS, h, Math.round(DAMAGE_BONUS) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc6"), padS, h, Math.round(MANEUVER_BONUS) + "%");
+        tooltip.addPara("- " + getString("RusalkaModDesc7"), padS, h, Math.round(SPEED_BONUS) + "su");
 
         LabelAPI label3 = tooltip.addPara("——— Tactical AI Coordination ———", lvl, pad2S);
         label3.setAlignment(Alignment.MID);
@@ -183,20 +172,19 @@ public class magellan_rusalkaMod extends BaseHullMod {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || engine.isPaused()) return;
 
-        // Player safety: do not interfere with manual player piloting (autopilot OFF)
-        if (ship == engine.getPlayerShip() && ship.getShipAI() == null) {
+        // Player safety: never interfere with player ship (manual or autopilot)
+        if (ship == engine.getPlayerShip()) {
+            clearTargetOverrideIfActive(ship);
             return;
         }
         if (ship.getShipAI() == null || ship.getAIFlags() == null) {
             return;
         }
 
-        // Throttle evaluation to 3-4 times per second to prevent performance overhead
-        String trackerKey = "magellan_rusalka_tactical_ai_tracker";
-        float[] tracker = (float[]) ship.getCustomData().get(trackerKey);
+        float[] tracker = (float[]) ship.getCustomData().get(TRACKER_KEY);
         if (tracker == null) {
             tracker = new float[]{0f, 0.25f};
-            ship.setCustomData(trackerKey, tracker);
+            ship.getCustomData().put(TRACKER_KEY, tracker);
         }
         tracker[0] += amount;
         if (tracker[0] < tracker[1]) {
@@ -208,40 +196,62 @@ public class magellan_rusalkaMod extends BaseHullMod {
         evaluateTacticalAI(engine, ship);
     }
 
+    private void setTargetOverrideTracked(ShipAPI ship, ShipAPI target) {
+        if (ship == null || ship.getShipAI() == null) return;
+        ship.getShipAI().setTargetOverride(target);
+        if (ship.getCustomData() != null) {
+            if (target != null) {
+                ship.getCustomData().put(OVERRIDE_ACTIVE_KEY, Boolean.TRUE);
+            } else {
+                ship.getCustomData().remove(OVERRIDE_ACTIVE_KEY);
+            }
+        }
+    }
+
+    private void clearTargetOverrideIfActive(ShipAPI ship) {
+        if (ship == null || ship.getShipAI() == null || ship.getCustomData() == null) return;
+        if (Boolean.TRUE.equals(ship.getCustomData().remove(OVERRIDE_ACTIVE_KEY))) {
+            ship.getShipAI().setTargetOverride(null);
+        }
+    }
+
     protected void evaluateTacticalAI(CombatEngineAPI engine, ShipAPI ship) {
         ShipwideAIFlags flags = ship.getAIFlags();
         if (flags == null) return;
 
-        // Defensive & surround override: if surrounded or in flux distress, disengage proactively
         boolean surrounded = isSurrounded(engine, ship);
+        boolean wasSurrounded = Boolean.TRUE.equals(ship.getCustomData().get(SURROUNDED_STATE_KEY));
         boolean shipInDanger = surrounded
             || (ship.getFluxTracker() != null &&
                 (ship.getFluxTracker().isOverloaded() || ship.getFluxTracker().isVenting() || ship.getFluxLevel() > 0.85f))
+            || ship.getHullLevel() < 0.35f
             || flags.hasFlag(AIFlags.NEEDS_HELP)
             || flags.hasFlag(AIFlags.BACKING_OFF)
             || flags.hasFlag(AIFlags.BACK_OFF);
 
         if (shipInDanger) {
-            // Strip offensive maneuver overrides
             flags.unsetFlag(AIFlags.HARASS_MOVE_IN);
             flags.unsetFlag(AIFlags.PURSUING);
             flags.unsetFlag(AIFlags.DO_NOT_BACK_OFF);
+            clearTargetOverrideIfActive(ship);
 
-            // Proactively command high-speed tactical retreat if surrounded or caught in crossfire
             if (surrounded) {
                 flags.setFlag(AIFlags.BACK_OFF, 1.25f);
                 flags.setFlag(AIFlags.BACKING_OFF, 1.25f);
                 flags.setFlag(AIFlags.RUN_QUICKLY, 1.25f);
                 flags.setFlag(AIFlags.DO_NOT_PURSUE, 1.5f);
                 flags.setFlag(AIFlags.DELAY_STRIKE_FIRE, 1.0f);
-                if (ship.getShipAI() != null) {
+                if (!wasSurrounded && ship.getShipAI() != null) {
                     ship.getShipAI().cancelCurrentManeuver();
                 }
+                ship.getCustomData().put(SURROUNDED_STATE_KEY, Boolean.TRUE);
+            } else {
+                ship.getCustomData().remove(SURROUNDED_STATE_KEY);
             }
             return;
         }
+        ship.getCustomData().remove(SURROUNDED_STATE_KEY);
 
-        // Evaluate current target viability; move on if not worth it
         ShipAPI currentTarget = ship.getShipTarget();
         if (currentTarget == null && flags.getCustom(AIFlags.MANEUVER_TARGET) instanceof ShipAPI) {
             currentTarget = (ShipAPI) flags.getCustom(AIFlags.MANEUVER_TARGET);
@@ -253,17 +263,20 @@ public class magellan_rusalkaMod extends BaseHullMod {
             if (bestTarget != null && bestTarget != currentTarget) {
                 if (ship.getShipAI() != null) {
                     ship.getShipAI().cancelCurrentManeuver();
-                    ship.getShipAI().setTargetOverride(bestTarget);
+                    setTargetOverrideTracked(ship, bestTarget);
                 }
                 ship.setShipTarget(bestTarget);
                 flags.unsetFlag(AIFlags.DO_NOT_PURSUE);
                 flags.setFlag(AIFlags.MANEUVER_TARGET, 1.25f, bestTarget);
                 flags.setFlag(AIFlags.BIGGEST_THREAT, 1.25f, bestTarget);
                 currentTarget = bestTarget;
+            } else if (targetNotWorthIt) {
+                // Never evaluate stale/friendly/out-of-range targets for offensive flags
+                clearTargetOverrideIfActive(ship);
+                currentTarget = null;
             }
         }
 
-        // Scan strike and missile weaponry for cooldown state
         boolean hasStrikeWeapons = false;
         boolean strikeWeaponsReady = false;
         float maxStrikeCooldown = 0f;
@@ -275,7 +288,6 @@ public class magellan_rusalkaMod extends BaseHullMod {
                 if (w == null || w.isDecorative() || w.isDisabled()) continue;
                 boolean isStrike = w.getType() == WeaponType.MISSILE || w.hasAIHint(AIHints.STRIKE);
                 if (!isStrike) continue;
-
                 if (w.usesAmmo() && w.getAmmo() == 0) continue;
 
                 totalStrikeCount++;
@@ -293,29 +305,24 @@ public class magellan_rusalkaMod extends BaseHullMod {
             strikeWeaponsReady = true;
         }
 
-        // Engagement profile coordination vs target
-        if (currentTarget != null && currentTarget.isAlive() && !currentTarget.isHulk()) {
+        if (currentTarget != null && currentTarget.isAlive() && !currentTarget.isHulk()
+                && currentTarget.getOwner() != ship.getOwner() && !currentTarget.isRetreating()) {
             float targetHpRatio = currentTarget.getHitpoints() / Math.max(1f, currentTarget.getMaxHitpoints());
             boolean targetIsLowHp = targetHpRatio < 0.20f && (currentTarget.isFrigate() || currentTarget.isDestroyer());
             boolean targetVulnerable = (currentTarget.getFluxTracker() != null &&
                 (currentTarget.getFluxTracker().isOverloaded() || currentTarget.getFluxTracker().isVenting() || currentTarget.getFluxLevel() > 0.70f))
                 || (currentTarget.getShield() == null || !currentTarget.getShield().isOn());
 
-            // 1. Avoid wasting strike missiles on doomed / low-HP target
             if (targetIsLowHp) {
                 flags.setFlag(AIFlags.DELAY_STRIKE_FIRE, 0.75f);
                 flags.unsetFlag(AIFlags.PURSUING);
                 flags.unsetFlag(AIFlags.HARASS_MOVE_IN);
-            }
-            // 2. Heavy strike ordnance on cooldown: hold strike standoff distance and suppress fire
-            else if (hasStrikeWeapons && !strikeWeaponsReady && maxStrikeCooldown > 2.0f) {
+            } else if (hasStrikeWeapons && !strikeWeaponsReady && maxStrikeCooldown > 2.0f) {
                 flags.setFlag(AIFlags.MAINTAINING_STRIKE_RANGE, 0.75f);
                 flags.setFlag(AIFlags.DELAY_STRIKE_FIRE, 0.75f);
                 flags.unsetFlag(AIFlags.HARASS_MOVE_IN);
                 flags.unsetFlag(AIFlags.PURSUING);
-            }
-            // 3. Strike ordnance ready and target is vulnerable: surge into kill range!
-            else if (hasStrikeWeapons && strikeWeaponsReady && targetVulnerable) {
+            } else if (hasStrikeWeapons && strikeWeaponsReady && targetVulnerable && ship.getFluxLevel() < 0.75f) {
                 flags.unsetFlag(AIFlags.MAINTAINING_STRIKE_RANGE);
                 flags.unsetFlag(AIFlags.DELAY_STRIKE_FIRE);
                 flags.setFlag(AIFlags.HARASS_MOVE_IN, 0.75f);
@@ -327,7 +334,7 @@ public class magellan_rusalkaMod extends BaseHullMod {
 
     protected boolean isTargetNotWorthIt(ShipAPI ship, ShipAPI target) {
         if (target == null) return true;
-        if (!target.isAlive() || target.isHulk() || target.isRetreating()) return true;
+        if (!target.isAlive() || target.isHulk() || target.isRetreating() || target.isShuttlePod() || target.isPhased()) return true;
         if (target.getOwner() == ship.getOwner()) return true;
 
         float dist = Misc.getDistance(ship.getLocation(), target.getLocation());
@@ -338,7 +345,6 @@ public class magellan_rusalkaMod extends BaseHullMod {
             (target.getFluxTracker().isOverloaded() || target.getFluxTracker().isVenting()))
             || (target.getEngineController() != null && target.getEngineController().isFlamedOut());
 
-        // Low-HP target that is already crippled / helpless
         if (target.isFrigate() && hpRatio < 0.18f && isHelpless) {
             return true;
         }
@@ -346,7 +352,6 @@ public class magellan_rusalkaMod extends BaseHullMod {
             return true;
         }
 
-        // Low-threat kiting craft far away
         if ((target.isFrigate() || target.isFighter() || target.isDrone()) && dist > KITER_SCAN_THRESHOLD) {
             return true;
         }
@@ -364,7 +369,7 @@ public class magellan_rusalkaMod extends BaseHullMod {
             if (other == null || other == ship || other == currentTarget) continue;
             if (other.getOwner() == ship.getOwner()) continue;
             if (!other.isAlive() || other.isHulk() || other.isRetreating()) continue;
-            if (other.isDrone() || other.isFighter()) continue;
+            if (other.isDrone() || other.isFighter() || other.isShuttlePod() || other.isPhased()) continue;
 
             float dist = Misc.getDistance(ship.getLocation(), other.getLocation());
             if (dist > SCAN_RADIUS) continue;
@@ -419,16 +424,17 @@ public class magellan_rusalkaMod extends BaseHullMod {
 
         float enemyThreat = 0f;
         float friendlySupport = 0f;
-        List<ShipAPI> activeCloseEnemies = new ArrayList<>();
+        int activeCount = 0;
+        float[] activeAngles = null;
 
         for (ShipAPI other : engine.getShips()) {
             if (other == null || !other.isAlive() || other.isHulk() || other.isRetreating()) continue;
-            if (other.isDrone() || other.isFighter()) continue;
+            if (other.isDrone() || other.isFighter() || other.isShuttlePod() || other.isPhased()) continue;
 
             float dist = Misc.getDistance(ship.getLocation(), other.getLocation());
             if (dist > SURROUND_RADIUS) continue;
 
-            float weight = 1.0f; // Frigate
+            float weight = 1.0f;
             if (other.isCapital()) weight = 5.0f;
             else if (other.isCruiser()) weight = 3.5f;
             else if (other.isDestroyer()) weight = 2.0f;
@@ -438,34 +444,33 @@ public class magellan_rusalkaMod extends BaseHullMod {
                     friendlySupport += weight;
                 }
             } else {
-                // Helpless or dying enemies don't exert active surrounding pressure
                 boolean isHelpless = (other.getFluxTracker() != null &&
                     (other.getFluxTracker().isOverloaded() || other.getFluxTracker().isVenting()))
                     || (other.getEngineController() != null && other.getEngineController().isFlamedOut());
                 if (!isHelpless) {
                     enemyThreat += weight;
-                    activeCloseEnemies.add(other);
+                    if (activeAngles == null) {
+                        activeAngles = new float[8];
+                    } else if (activeCount >= activeAngles.length) {
+                        activeAngles = java.util.Arrays.copyOf(activeAngles, activeAngles.length * 2);
+                    }
+                    activeAngles[activeCount++] = calcAngleInDegrees(ship.getLocation(), other.getLocation());
                 }
             }
         }
 
-        // Must be engaged by at least 2 active enemies to be considered surrounded
-        if (activeCloseEnemies.size() < 2) {
+        if (activeCount < 2) {
             return false;
         }
 
-        // Case 1: Outnumbered locally by 3 or more active combat ships with threat exceeding friendly support
-        if (activeCloseEnemies.size() >= 3 && enemyThreat > friendlySupport) {
+        if (activeCount >= 3 && enemyThreat > friendlySupport) {
             return true;
         }
 
-        // Case 2: Crossfire / pinched from flanking angles (>= 90 degrees apart)
         if (enemyThreat > friendlySupport) {
-            for (int i = 0; i < activeCloseEnemies.size(); i++) {
-                float a1 = calcAngleInDegrees(ship.getLocation(), activeCloseEnemies.get(i).getLocation());
-                for (int j = i + 1; j < activeCloseEnemies.size(); j++) {
-                    float a2 = calcAngleInDegrees(ship.getLocation(), activeCloseEnemies.get(j).getLocation());
-                    if (calcAngleDiff(a1, a2) >= CROSSFIRE_ANGLE_THRESHOLD) {
+            for (int i = 0; i < activeCount; i++) {
+                for (int j = i + 1; j < activeCount; j++) {
+                    if (calcAngleDiff(activeAngles[i], activeAngles[j]) >= CROSSFIRE_ANGLE_THRESHOLD) {
                         return true;
                     }
                 }

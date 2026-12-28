@@ -128,6 +128,10 @@ FleetEventListener {
 
     public void advance(float amount) {
         super.advance(amount);
+        if (this.market == null || Global.getSector() == null || Global.getSector().getEconomy() == null
+                || Global.getSector().getClock() == null || RouteManager.getInstance() == null) {
+            return;
+        }
         if (Global.getSector().getEconomy().isSimMode()) {
             return;
         }
@@ -154,7 +158,7 @@ FleetEventListener {
             int heavy = this.getCount(FleetFactory.PatrolType.HEAVY);
             int maxMedium = this.getMaxPatrols(FleetFactory.PatrolType.COMBAT);
             int maxHeavy = this.getMaxPatrols(FleetFactory.PatrolType.HEAVY);
-            WeightedRandomPicker picker = new WeightedRandomPicker();
+            WeightedRandomPicker picker = new WeightedRandomPicker(Misc.random);
             picker.add(FleetFactory.PatrolType.HEAVY, (float)(maxHeavy - heavy));
             picker.add(FleetFactory.PatrolType.COMBAT, (float)(maxMedium - medium));
             if (picker.isEmpty()) {
@@ -165,9 +169,12 @@ FleetEventListener {
             RouteManager.OptionalFleetData extra = new RouteManager.OptionalFleetData(this.market);
             extra.fleetType = type.getFleetType();
             RouteManager.RouteData route = RouteManager.getInstance().addRoute(sid, this.market, Long.valueOf(Misc.genRandomSeed()), extra, (RouteManager.RouteFleetSpawner)this, custom);
+            if (route == null) {
+                return;
+            }
             extra.strength = getPatrolCombatFP(type, route.getRandom());
             extra.strength = Misc.getAdjustedStrength(extra.strength, this.market);
-            float patrolDays = 35.0f + (float)Math.random() * 10.0f;
+            float patrolDays = 35.0f + (route.getRandom() != null ? route.getRandom().nextFloat() : (float)Math.random()) * 10.0f;
             route.addSegment(new RouteManager.RouteSegment(patrolDays, this.market.getPrimaryEntity()));
         }
     }
@@ -181,6 +188,7 @@ FleetEventListener {
 
     public int getCount(FleetFactory.PatrolType ... types) {
         int count = 0;
+        if (RouteManager.getInstance() == null) return 0;
         block0: for (RouteManager.RouteData data : RouteManager.getInstance().getRoutesForSource(this.getRouteSourceId())) {
             if (!(data.getCustom() instanceof MilitaryBase.PatrolFleetData)) continue;
             MilitaryBase.PatrolFleetData custom = (MilitaryBase.PatrolFleetData)data.getCustom();
@@ -264,7 +272,6 @@ FleetEventListener {
         FleetParamsV3 params = new FleetParamsV3(this.market, (Vector2f)null, "magellan_startigers", route.getQualityOverride(), fleetType, combat, freighter, tanker, 0.0f, 0.0f, 0.0f, 0.0f);
         params.timestamp = route.getTimestamp();
         params.random = random;
-        params.modeOverride = Misc.getShipPickMode((MarketAPI)this.market);
         params.modeOverride = FactionAPI.ShipPickMode.PRIORITY_THEN_ALL;
         CampaignFleetAPI fleet = FleetFactoryV3.createFleet((FleetParamsV3)params);
         if (fleet == null || fleet.isEmpty()) {
@@ -311,7 +318,7 @@ FleetEventListener {
     }
 
     public String getRouteSourceId() {
-        return this.getMarket().getId() + "_skytigers";
+        return (this.getMarket() != null ? this.getMarket().getId() : "null") + "_skytigers";
     }
 
     public boolean isAvailableToBuild() {

@@ -2,7 +2,6 @@
     "displayName": "Attack",
     "fluxCapacitors": 0,
     "fluxVents": 6,
-    "goalVariant": true,
     "hullId": "magellan_dronegunner",
     "hullMods": ["heavyarmor"],
     "permaMods": [],

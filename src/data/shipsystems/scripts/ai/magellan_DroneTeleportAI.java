@@ -14,6 +14,10 @@ import data.shipsystems.RameyDroneTeleportStats;
 import org.lwjgl.util.vector.Vector2f;
 
 public class magellan_DroneTeleportAI implements ShipSystemAIScript {
+    private static final float LEASH_RECALL_RANGE = 1550f; // > coordinator LEASH_DISENGAGE_RANGE (1400f)
+    private static final float OPTIMAL_LANCE_MAX = 900f;   // Matches magellan_electrolance_med base range
+    private static final float OPTIMAL_LANCE_MIN = 380f;
+
     private ShipAPI ship;
     private ShipSystemAPI system;
     private ShipwideAIFlags flags;
@@ -28,28 +32,31 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
         this.engine = engine;
     }
 
+    private boolean isValidEnemy(ShipAPI candidate) {
+        return candidate != null && candidate.isAlive() && !candidate.isHulk()
+                && candidate.getOwner() != ship.getOwner() && !candidate.isPhased();
+    }
+
     @Override
     public void advance(float amount, Vector2f missileDangerDir, Vector2f collisionDangerDir, ShipAPI target) {
         if (ship == null || system == null || engine == null) return;
         if (engine.isPaused() || !ship.isAlive() || ship.isHulk()) return;
-        if (system.isActive() || system.getCooldownRemaining() > 0f) return;
+        if (system.isActive() || system.isOutOfAmmo() || system.getCooldownRemaining() > 0f) return;
         if (ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting()) return;
 
-        // Mothership flux discipline: hold off on activating system (200 flux) if flux > 85%
+        // Mothership flux discipline: hold off on activating system if flux > 85%
         if (ship.getFluxTracker() != null && ship.getFluxTracker().getFluxLevel() > 0.85f) return;
 
         tracker.advance(amount);
         if (!tracker.intervalElapsed()) return;
 
-        // Determine priority enemy target
         ShipAPI enemyTarget = null;
         ShipAPI painted = magellan_TargetingBeamEffect.getPaintedTarget(ship);
-        if (painted != null && painted.isAlive() && painted.getOwner() != ship.getOwner() && !painted.isPhased()) {
+        if (isValidEnemy(painted)) {
             enemyTarget = painted;
-        } else if (target != null && target.isAlive() && target.getOwner() != ship.getOwner() && !target.isPhased()) {
+        } else if (isValidEnemy(target)) {
             enemyTarget = target;
-        } else if (ship.getShipTarget() != null && ship.getShipTarget().isAlive() 
-                && ship.getShipTarget().getOwner() != ship.getOwner() && !ship.getShipTarget().isPhased()) {
+        } else if (isValidEnemy(ship.getShipTarget())) {
             enemyTarget = ship.getShipTarget();
         }
 
@@ -60,17 +67,11 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
         // State 1: Drone is missing/dead -> Summon replacement drone
         if (drone == null || !drone.isAlive() || drone.isHulk()) {
             Vector2f summonLoc;
-            if (enemyTarget != null) {
-                float distToEnemy = Misc.getDistance(ship.getLocation(), enemyTarget.getLocation());
-                if (distToEnemy <= maxRange + 300f) {
-                    summonLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
-                } else {
-                    summonLoc = getStationKeepingLocation(ship);
-                }
+            if (enemyTarget != null && Misc.getDistance(ship.getLocation(), enemyTarget.getLocation()) <= maxRange + 300f) {
+                summonLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
             } else {
                 summonLoc = getStationKeepingLocation(ship);
             }
-
             executeTeleport(summonLoc);
             return;
         }
@@ -79,19 +80,18 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
         boolean droneOverloaded = drone.getFluxTracker() != null && drone.getFluxTracker().isOverloaded();
         float droneFlux = drone.getFluxTracker() != null ? drone.getFluxTracker().getFluxLevel() : 0f;
         float droneHull = drone.getHullLevel();
-        boolean droneInPeril = droneOverloaded 
+        boolean droneInPeril = droneOverloaded
                 || (droneFlux > 0.80f && drone.getAIFlags() != null && drone.getAIFlags().hasFlag(AIFlags.HAS_INCOMING_DAMAGE))
                 || (droneHull < 0.35f && droneFlux > 0.50f);
 
         if (droneInPeril) {
-            Vector2f safeLoc = getSafeRecallLocation(ship, enemyTarget);
-            executeTeleport(safeLoc);
+            executeTeleport(getSafeRecallLocation(ship, enemyTarget));
             return;
         }
 
-        // State 3: Leash recall when drone wanders too far (> 1400 su from mothership)
+        // State 3: Leash recall when drone wanders too far beyond coordinator disengage envelope
         float distToMothership = Misc.getDistance(drone.getLocation(), ship.getLocation());
-        if (distToMothership > 1400f) {
+        if (distToMothership > LEASH_RECALL_RANGE) {
             Vector2f regroupLoc;
             if (enemyTarget != null && Misc.getDistance(ship.getLocation(), enemyTarget.getLocation()) <= maxRange + 300f) {
                 regroupLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
@@ -107,16 +107,11 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
             float distDroneToEnemy = Misc.getDistance(drone.getLocation(), enemyTarget.getLocation());
             float distShipToEnemy = Misc.getDistance(ship.getLocation(), enemyTarget.getLocation());
 
-            // Only reposition if enemy is within operational theater
-            if (distShipToEnemy <= maxRange + 400f) {
-                // If drone is out of optimal beam firing range (> 950 su) or too dangerously close (< 380 su)
-                if (distDroneToEnemy > 950f || distDroneToEnemy < 380f) {
-                    Vector2f flankLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
-                    float distDroneToFlank = Misc.getDistance(drone.getLocation(), flankLoc);
-                    if (distDroneToFlank > 400f) {
-                        executeTeleport(flankLoc);
-                        return;
-                    }
+            if (distShipToEnemy <= maxRange + 400f
+                    && (distDroneToEnemy > OPTIMAL_LANCE_MAX || distDroneToEnemy < OPTIMAL_LANCE_MIN)) {
+                Vector2f flankLoc = calculateFlankLocation(ship, enemyTarget, maxRange);
+                if (Misc.getDistance(drone.getLocation(), flankLoc) > 400f) {
+                    executeTeleport(flankLoc);
                 }
             }
         }
@@ -134,7 +129,7 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
     private Vector2f calculateFlankLocation(ShipAPI ship, ShipAPI enemy, float maxRange) {
         float baseAngle = Misc.getAngleInDegrees(enemy.getLocation(), ship.getLocation());
         float flankAngle = baseAngle + 70f;
-        
+
         Vector2f offset = Misc.getUnitVectorAtDegreeAngle(flankAngle);
         offset.scale(700f);
         Vector2f flankLoc = new Vector2f(enemy.getLocation().x + offset.x, enemy.getLocation().y + offset.y);
@@ -150,22 +145,19 @@ public class magellan_DroneTeleportAI implements ShipSystemAIScript {
     }
 
     private Vector2f getStationKeepingLocation(ShipAPI ship) {
-        float angle = ship.getFacing() + 135f;
-        Vector2f offset = Misc.getUnitVectorAtDegreeAngle(angle);
-        offset.scale(220f);
+        float dist = Math.max(220f, ship.getCollisionRadius() + 130f);
+        Vector2f offset = Misc.getUnitVectorAtDegreeAngle(ship.getFacing() + 135f);
+        offset.scale(dist);
         return new Vector2f(ship.getLocation().x + offset.x, ship.getLocation().y + offset.y);
     }
 
     private Vector2f getSafeRecallLocation(ShipAPI ship, ShipAPI enemy) {
-        float angle;
-        if (enemy != null) {
-            float enemyAngle = Misc.getAngleInDegrees(ship.getLocation(), enemy.getLocation());
-            angle = enemyAngle + 180f;
-        } else {
-            angle = ship.getFacing() + 180f;
-        }
+        float angle = (enemy != null)
+                ? Misc.getAngleInDegrees(ship.getLocation(), enemy.getLocation()) + 180f
+                : ship.getFacing() + 180f;
+        float dist = Math.max(240f, ship.getCollisionRadius() + 130f);
         Vector2f offset = Misc.getUnitVectorAtDegreeAngle(angle);
-        offset.scale(240f);
+        offset.scale(dist);
         return new Vector2f(ship.getLocation().x + offset.x, ship.getLocation().y + offset.y);
     }
 }

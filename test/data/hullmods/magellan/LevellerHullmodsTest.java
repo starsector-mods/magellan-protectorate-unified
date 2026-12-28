@@ -9,7 +9,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.StatBonus;
-import com.fs.starfarer.api.ui.LabelAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.DynamicStatsAPI;
 import data.hullmods.magellan_LevellerRefit;
@@ -62,20 +62,14 @@ public class LevellerHullmodsTest {
         magellan_LevellerRefit refit = new magellan_LevellerRefit();
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
 
-        StatBonus weaponHealth = mock(StatBonus.class);
         StatBonus armorBonus = mock(StatBonus.class);
-        MutableStat shieldDmg = mock(MutableStat.class);
-        StatBonus energyRange = mock(StatBonus.class);
         MutableStat fluxDissipation = mock(MutableStat.class);
         MutableStat accel = mock(MutableStat.class);
         MutableStat decel = mock(MutableStat.class);
         MutableStat turnAccel = mock(MutableStat.class);
         MutableStat maxTurnRate = mock(MutableStat.class);
 
-        when(stats.getWeaponHealthBonus()).thenReturn(weaponHealth);
         when(stats.getArmorBonus()).thenReturn(armorBonus);
-        when(stats.getShieldDamageTakenMult()).thenReturn(shieldDmg);
-        when(stats.getEnergyWeaponRangeBonus()).thenReturn(energyRange);
         when(stats.getFluxDissipation()).thenReturn(fluxDissipation);
         when(stats.getAcceleration()).thenReturn(accel);
         when(stats.getDeceleration()).thenReturn(decel);
@@ -84,17 +78,17 @@ public class LevellerHullmodsTest {
 
         refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_levellermod");
 
-        verify(weaponHealth).modifyPercent("magellan_levellermod", 50.0f);
+        verify(fluxDissipation).modifyFlat("magellan_levellermod", 24.0f);
+        verify(accel).modifyPercent("magellan_levellermod", 10.0f);
+        verify(decel).modifyPercent("magellan_levellermod", 10.0f);
+        verify(turnAccel).modifyPercent("magellan_levellermod", 10.0f);
+        verify(maxTurnRate).modifyPercent("magellan_levellermod", 10.0f);
         verify(armorBonus).modifyPercent("magellan_levellermod", -15.0f);
-        verify(shieldDmg).modifyMult("magellan_levellermod", 0.95f);
-        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 100.0f);
-        verify(fluxDissipation).modifyFlat("magellan_levellermod", 30.0f);
-        verify(accel).modifyPercent("magellan_levellermod", 15.0f);
-        verify(decel).modifyPercent("magellan_levellermod", 15.0f);
-        verify(turnAccel).modifyPercent("magellan_levellermod", 15.0f);
-        verify(maxTurnRate).modifyPercent("magellan_levellermod", 15.0f);
+        // Unique profile: no shared weapon HP, no shield dmg mult, no duplicate energy range
+        verify(stats, never()).getWeaponHealthBonus();
+        verify(stats, never()).getShieldDamageTakenMult();
+        verify(stats, never()).getEnergyWeaponRangeBonus();
 
-        // Null hullSize guard must not throw
         assertDoesNotThrow(() -> refit.applyEffectsBeforeShipCreation(null, stats, "magellan_levellermod_null"));
     }
 
@@ -116,7 +110,7 @@ public class LevellerHullmodsTest {
 
         verify(variant).removeMod("hardenedshieldemitter");
         verify(variant).removeMod("armoredweapons");
-        verify(variant).removeMod("converted_hangar");
+        verify(variant, never()).removeMod("converted_hangar");
         verify(variant).removeMod("magellan_engineering_civ");
     }
 
@@ -125,27 +119,24 @@ public class LevellerHullmodsTest {
         magellan_SpartacusReactor reactor = new magellan_SpartacusReactor();
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
         DynamicStatsAPI dynamicStats = mock(DynamicStatsAPI.class);
-
-        StatBonus lgEnergy = mock(StatBonus.class);
-        StatBonus medEnergy = mock(StatBonus.class);
-        StatBonus smEnergy = mock(StatBonus.class);
         MutableStat replRate = mock(MutableStat.class);
         StatBonus energyRange = mock(StatBonus.class);
+        StatBonus overloadTime = mock(StatBonus.class);
+        MutableStat sensorProfile = mock(MutableStat.class);
 
         when(stats.getDynamic()).thenReturn(dynamicStats);
-        when(dynamicStats.getMod("large_energy_mod")).thenReturn(lgEnergy);
-        when(dynamicStats.getMod("medium_energy_mod")).thenReturn(medEnergy);
-        when(dynamicStats.getMod("small_energy_mod")).thenReturn(smEnergy);
-        when(dynamicStats.getStat("replacement_rate_decrease_mult")).thenReturn(replRate);
+        when(dynamicStats.getStat(Stats.REPLACEMENT_RATE_DECREASE_MULT)).thenReturn(replRate);
         when(stats.getEnergyWeaponRangeBonus()).thenReturn(energyRange);
+        when(stats.getOverloadTimeMod()).thenReturn(overloadTime);
+        when(stats.getSensorProfile()).thenReturn(sensorProfile);
 
         reactor.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_spartacusreactor");
 
-        verify(lgEnergy).modifyFlat("magellan_spartacusreactor", -3.0f);
-        verify(medEnergy).modifyFlat("magellan_spartacusreactor", -2.0f);
-        verify(smEnergy).modifyFlat("magellan_spartacusreactor", -1.0f);
-        verify(replRate).modifyMult("magellan_spartacusreactor", 0.75f);
-        verify(energyRange).modifyFlat("magellan_leveller_energy_range", 100.0f);
+        verify(energyRange).modifyFlat("magellan_spartacusreactor", 75.0f);
+        verify(replRate).modifyMult("magellan_spartacusreactor", 0.85f);
+        verify(overloadTime).modifyMult("magellan_spartacusreactor", 1.15f);
+        verify(sensorProfile).modifyPercent("magellan_spartacusreactor", 20.0f);
+        assertFalse(reactor.affectsOPCosts());
     }
 
     @Test
@@ -169,59 +160,12 @@ public class LevellerHullmodsTest {
     }
 
     @Test
-    public void testSharedRangeModifier_PreventsDoubleStackingRange() {
-        magellan_LevellerRefit refit = new magellan_LevellerRefit();
-        magellan_SpartacusReactor reactor = new magellan_SpartacusReactor();
-
-        MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
-        StatBonus energyRange = mock(StatBonus.class);
-        when(stats.getEnergyWeaponRangeBonus()).thenReturn(energyRange);
-        when(stats.getWeaponHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(stats.getArmorBonus()).thenReturn(mock(StatBonus.class));
-        when(stats.getShieldDamageTakenMult()).thenReturn(mock(MutableStat.class));
-        when(stats.getFluxDissipation()).thenReturn(mock(MutableStat.class));
-        when(stats.getAcceleration()).thenReturn(mock(MutableStat.class));
-        when(stats.getDeceleration()).thenReturn(mock(MutableStat.class));
-        when(stats.getTurnAcceleration()).thenReturn(mock(MutableStat.class));
-        when(stats.getMaxTurnRate()).thenReturn(mock(MutableStat.class));
-
-        DynamicStatsAPI dynamicStats = mock(DynamicStatsAPI.class);
-        when(stats.getDynamic()).thenReturn(dynamicStats);
-        when(dynamicStats.getMod(anyString())).thenReturn(mock(StatBonus.class));
-        when(dynamicStats.getStat(anyString())).thenReturn(mock(MutableStat.class));
-
-        // Both apply their effects
-        refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_levellermod");
-        reactor.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, stats, "magellan_spartacusreactor");
-
-        // Both use the EXACT same modifier ID so Starsector sets rather than adds another layer
-        verify(energyRange, times(2)).modifyFlat(eq("magellan_leveller_energy_range"), eq(100.0f));
-    }
-
-    @Test
-    public void testSpartacusReactor_TooltipAvoidsDuplicateRangeLineWhenLevellerRefitPresent() {
+    public void testSpartacusReactor_TooltipRendersCryofluxRange() {
         magellan_SpartacusReactor reactor = new magellan_SpartacusReactor();
         TooltipMakerAPI tooltip = mock(TooltipMakerAPI.class, RETURNS_DEEP_STUBS);
 
-        ShipAPI shipWithRefit = mock(ShipAPI.class);
-        ShipVariantAPI variantWithRefit = mock(ShipVariantAPI.class);
-        when(shipWithRefit.getVariant()).thenReturn(variantWithRefit);
-        when(variantWithRefit.hasHullMod("magellan_levellermod")).thenReturn(true);
-
-        reactor.addPostDescriptionSection(tooltip, ShipAPI.HullSize.DESTROYER, shipWithRefit, 400f, false);
-        // With levellermod present, LevellerRefitDesc2 ("100su") should NOT be added by SpartacusReactor
-        verify(tooltip, never()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"100su"}));
-
-        // On a ship without levellermod, the range line should be rendered
-        TooltipMakerAPI tooltipWithoutRefit = mock(TooltipMakerAPI.class, RETURNS_DEEP_STUBS);
-
-        ShipAPI shipWithoutRefit = mock(ShipAPI.class);
-        ShipVariantAPI variantWithoutRefit = mock(ShipVariantAPI.class);
-        when(shipWithoutRefit.getVariant()).thenReturn(variantWithoutRefit);
-        when(variantWithoutRefit.hasHullMod("magellan_levellermod")).thenReturn(false);
-
-        reactor.addPostDescriptionSection(tooltipWithoutRefit, ShipAPI.HullSize.DESTROYER, shipWithoutRefit, 400f, false);
-        verify(tooltipWithoutRefit, atLeastOnce()).addPara(anyString(), eq(2.0f), (Color) any(), eq(new String[]{"100su"}));
+        reactor.addPostDescriptionSection(tooltip, ShipAPI.HullSize.DESTROYER, null, 400f, false);
+        verify(tooltip, atLeastOnce()).addPara(anyString(), anyFloat(), (Color) any(), eq(new String[]{"75su"}));
     }
 
     @Test

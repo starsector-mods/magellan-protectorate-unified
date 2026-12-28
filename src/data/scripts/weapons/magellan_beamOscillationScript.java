@@ -11,32 +11,32 @@ import java.util.Map;
 import org.lazywizard.lazylib.FastTrig;
 import org.lwjgl.util.vector.Vector2f;
 
-public class magellan_beamOscillationScript
-implements EveryFrameWeaponEffectPlugin {
-    private final float oscillationTimePrim = 0.12f;
-    private final float oscillationTimeSec = 0.3f;
+public class magellan_beamOscillationScript implements EveryFrameWeaponEffectPlugin {
     private float counter = 0.0f;
     private boolean runOnce = true;
-    private Map<Integer, BeamAPI> beamMap = new HashMap<Integer, BeamAPI>();
-    private Map<Integer, Float> oscillationWidthMap = new HashMap<Integer, Float>();
+    private float fcTimer = 0.1f;
+    private boolean forceHoldFire = false;
+    private final Map<Integer, BeamAPI> beamMap = new HashMap<>();
+    private final Map<Integer, Float> oscillationWidthMap = new HashMap<>();
 
+    @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        int counterForBeams;
         if (engine == null || engine.isPaused() || weapon == null) {
             return;
         }
 
-        // Fire-control discipline for spinal electron lance on Ramey-Beta
+        // Fire-control discipline for AI-controlled Ramey-Beta spinal lance only (never block manual player fire)
         ShipAPI ship = weapon.getShip();
-        if (ship != null && ship.getHullSpec() != null && ship.getHullSpec().getHullId().startsWith("magellan_lev_lancefrig")) {
-            float closestEnemyDist = getClosestEnemyInArc(engine, weapon, ship);
-
-            // 1. Must be facing an active enemy in range
-            if (closestEnemyDist < 0f) {
-                weapon.setForceNoFireOneFrame(true);
+        if (ship != null && ship != engine.getPlayerShip() && ship.getShipAI() != null
+                && ship.getHullSpec() != null && ship.getHullSpec().getHullId() != null
+                && ship.getHullSpec().getHullId().startsWith("magellan_lev_lancefrig")) {
+            fcTimer += amount;
+            if (fcTimer >= 0.1f) {
+                fcTimer = 0f;
+                float closestEnemyDist = getClosestEnemyInArc(engine, weapon, ship);
+                forceHoldFire = (closestEnemyDist < 0f) || isFriendlyInLineOfFire(engine, weapon, ship, closestEnemyDist);
             }
-            // 2. Friendly fire prevention: never fire if an allied ship (e.g. Rusalka) is in the firing path
-            else if (isFriendlyInLineOfFire(engine, weapon, ship, closestEnemyDist)) {
+            if (forceHoldFire) {
                 weapon.setForceNoFireOneFrame(true);
             }
         }
@@ -48,31 +48,31 @@ implements EveryFrameWeaponEffectPlugin {
             this.runOnce = true;
             return;
         }
-        if (weapon.getChargeLevel() > 0.0f && this.runOnce) {
-            counterForBeams = 0;
+        if (this.runOnce) {
+            int idx = 0;
             for (BeamAPI beam : engine.getBeams()) {
                 if (beam.getWeapon() != weapon || this.beamMap.containsValue(beam)) continue;
-                this.beamMap.put(counterForBeams, beam);
-                ++counterForBeams;
+                this.beamMap.put(idx++, beam);
             }
             if (!this.beamMap.isEmpty()) {
                 this.runOnce = false;
             }
         }
         this.counter += amount;
-        counterForBeams = 0;
-        for (Integer i : this.beamMap.keySet()) {
-            BeamAPI beam2 = this.beamMap.get(i);
-            if (this.oscillationWidthMap.get(i) == null) {
-                this.oscillationWidthMap.put(i, Float.valueOf(beam2.getWidth()));
+        for (Map.Entry<Integer, BeamAPI> entry : this.beamMap.entrySet()) {
+            Integer i = entry.getKey();
+            BeamAPI beam2 = entry.getValue();
+            if (beam2 == null) continue;
+            Float baseWidth = this.oscillationWidthMap.get(i);
+            if (baseWidth == null) {
+                baseWidth = beam2.getWidth();
+                this.oscillationWidthMap.put(i, baseWidth);
             }
-            float radCountPrim = this.counter * 2.0f * (float)Math.PI / 0.12f;
-            float radCountSec = this.counter * 2.0f * (float)Math.PI / 0.3f;
-            float oscillationPhasePrim = (float)FastTrig.sin((double)radCountPrim) * 0.4f + 0.6f;
-            float oscillationPhaseSec = (float)FastTrig.sin((double)radCountSec) * 0.2f + 0.8f;
-            float visMult = oscillationPhasePrim * oscillationPhaseSec;
-            beam2.setWidth(this.oscillationWidthMap.get(i).floatValue() * visMult);
-            ++counterForBeams;
+            float radCountPrim = this.counter * 2.0f * (float) Math.PI / 0.12f;
+            float radCountSec = this.counter * 2.0f * (float) Math.PI / 0.3f;
+            float oscillationPhasePrim = (float) FastTrig.sin(radCountPrim) * 0.4f + 0.6f;
+            float oscillationPhaseSec = (float) FastTrig.sin(radCountSec) * 0.2f + 0.8f;
+            beam2.setWidth(baseWidth * oscillationPhasePrim * oscillationPhaseSec);
         }
     }
 
@@ -81,10 +81,12 @@ implements EveryFrameWeaponEffectPlugin {
 
         Vector2f weaponLoc = weapon.getLocation();
         float weaponAngle = weapon.getCurrAngle();
+        float halfCone = Math.min(10.0f, Math.max(2.5f, weapon.getArc() * 0.5f));
         float closestDist = Float.MAX_VALUE;
 
         for (ShipAPI enemy : engine.getShips()) {
-            if (enemy == null || enemy.isHulk() || enemy.getOwner() == ship.getOwner() || enemy.isShuttlePod() || enemy.isPhased()) continue;
+            if (enemy == null || !enemy.isAlive() || enemy.isHulk() || enemy.getOwner() == ship.getOwner()
+                    || enemy.isShuttlePod() || enemy.isPhased()) continue;
 
             float effectiveRadius = (enemy.getShield() != null && enemy.getShield().isOn())
                     ? Math.max(enemy.getCollisionRadius(), enemy.getShieldRadiusEvenIfNoShield())
@@ -95,10 +97,8 @@ implements EveryFrameWeaponEffectPlugin {
             float angleToEnemy = calcAngleInDegrees(weaponLoc, enemy.getLocation());
             float diff = calcAngleDiff(weaponAngle, angleToEnemy);
             float angularRadius = (float) Math.toDegrees(Math.atan2(effectiveRadius, Math.max(10f, dist)));
-            if (diff <= (weapon.getArc() * 0.5f + angularRadius)) {
-                if (dist < closestDist) {
-                    closestDist = dist;
-                }
+            if (diff <= (halfCone + angularRadius) && dist < closestDist) {
+                closestDist = dist;
             }
         }
 
@@ -110,14 +110,13 @@ implements EveryFrameWeaponEffectPlugin {
 
         Vector2f weaponLoc = weapon.getLocation();
         float weaponAngle = weapon.getCurrAngle();
+        float halfCone = Math.min(10.0f, Math.max(2.5f, weapon.getArc() * 0.5f));
 
         for (ShipAPI friendly : engine.getShips()) {
             if (friendly == null || friendly == ship || !friendly.isAlive() || friendly.isHulk() || friendly.isPhased()) continue;
-            if (friendly.getOwner() != ship.getOwner()) continue;
-            if (friendly.isFighter() || friendly.isDrone()) continue;
+            if (friendly.getOwner() != ship.getOwner() || friendly.isFighter() || friendly.isDrone()) continue;
 
             float dist = Misc.getDistance(weaponLoc, friendly.getLocation());
-            // Only care if friendly is in front of the weapon and closer than the enemy target
             if (dist >= maxCheckDist || dist > weapon.getRange() + friendly.getCollisionRadius()) continue;
 
             float effectiveRadius = (friendly.getShield() != null && friendly.getShield().isOn())
@@ -126,11 +125,8 @@ implements EveryFrameWeaponEffectPlugin {
 
             float angleToFriendly = calcAngleInDegrees(weaponLoc, friendly.getLocation());
             float diff = calcAngleDiff(weaponAngle, angleToFriendly);
-
-            // Generous safety padding (+35 su) around friendly collision/shield envelope
             float angularRadius = (float) Math.toDegrees(Math.atan2(effectiveRadius + 35f, Math.max(10f, dist)));
-
-            if (diff <= (weapon.getArc() * 0.5f + angularRadius)) {
+            if (diff <= (halfCone + angularRadius)) {
                 return true;
             }
         }
@@ -139,9 +135,7 @@ implements EveryFrameWeaponEffectPlugin {
 
     private static float calcAngleInDegrees(Vector2f from, Vector2f to) {
         if (from == null || to == null) return 0f;
-        float dx = to.x - from.x;
-        float dy = to.y - from.y;
-        return (float) Math.toDegrees(Math.atan2(dy, dx));
+        return (float) Math.toDegrees(Math.atan2(to.y - from.y, to.x - from.x));
     }
 
     private static float calcAngleDiff(float a1, float a2) {

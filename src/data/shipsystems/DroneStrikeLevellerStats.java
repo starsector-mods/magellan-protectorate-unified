@@ -55,6 +55,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 				done = true;
 				return;
 			}
+			if (engine.isPaused()) return;
 			
 			missile.setEccmChanceOverride(1f);
 			missile.setOwner(drone.getOriginalOwner());
@@ -126,6 +127,9 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	
 	
+	private static final Color FLASH_COLOR = new Color(255, 100, 50, 255);
+	private static final Vector2f ZERO = new Vector2f();
+
 	protected String getWeaponId() {
 		return "magellan_swarmfighter_missile";
 	}
@@ -135,7 +139,6 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	protected WeaponAPI weapon;
 	protected ShipAPI lastShip;
-	protected boolean fired = false;
 
 	protected void ensureWeapon(ShipAPI ship) {
 		if (ship == null) return;
@@ -149,36 +152,40 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
 		if (stats == null) return;
-		ShipAPI ship = null;
-		if (stats.getEntity() instanceof ShipAPI) {
-			ship = (ShipAPI) stats.getEntity();
-		} else {
-			return;
-		}
+		ShipAPI ship = (stats.getEntity() instanceof ShipAPI) ? (ShipAPI) stats.getEntity() : null;
+		if (ship == null) return;
 		
-		ensureWeapon(ship);
-		
-		for (ShipAPI drone : getDrones(ship)) {
-			drone.setExplosionScale(0.67f);
-			drone.setExplosionVelocityOverride(new Vector2f());
-			drone.setExplosionFlashColorOverride(new Color(255, 100, 50, 255));
-		}
+		String firedKey = "magellan_ds_lev_fired_" + id;
+		boolean fired = ship.getCustomData() != null && Boolean.TRUE.equals(ship.getCustomData().get(firedKey));
 
 		if (effectLevel > 0 && !fired) {
-			if (!getDrones(ship).isEmpty()) {
+			ensureWeapon(ship);
+			List<ShipAPI> drones = getDrones(ship);
+			if (!drones.isEmpty()) {
+				for (ShipAPI drone : drones) {
+					drone.setExplosionScale(0.67f);
+					drone.setExplosionVelocityOverride(ZERO);
+					drone.setExplosionFlashColorOverride(FLASH_COLOR);
+				}
 				ShipAPI target = findTarget(ship);
-				convertDrones(ship, target);
+				convertDrones(ship, target, firedKey);
 			}
-		} else if (state == State.IDLE){
-			fired = false;
+		} else if (state == State.IDLE && fired) {
+			ship.getCustomData().remove(firedKey);
 		}
 	}
 	
 	public void convertDrones(ShipAPI ship, final ShipAPI target) {
+		convertDrones(ship, target, "magellan_ds_lev_fired_default");
+	}
+
+	private void convertDrones(ShipAPI ship, final ShipAPI target, String firedKey) {
 		CombatEngineAPI engine = Global.getCombatEngine();
 		if (engine == null || ship == null) return;
 		ensureWeapon(ship);
-		fired = true;
+		if (ship.getCustomData() != null) {
+			ship.getCustomData().put(firedKey, Boolean.TRUE);
+		}
 		forceNextTarget = null;
 		int num = 0;
 		
@@ -278,7 +285,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 				float radSum = ship.getCollisionRadius() + target.getCollisionRadius();
 				if (dist > range + radSum) target = null;
 			}
-			if (target == null) {
+			if (target == null && ship.getMouseTarget() != null) {
 				target = Misc.findClosestShipEnemyOf(ship, ship.getMouseTarget(), HullSize.FRIGATE, range, true);
 			}
 			return target;
@@ -290,8 +297,9 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 		if (target != null) return target;
 		
 		// otherwise, find the nearest thing to the mouse cursor, regardless of if it's in range
-		
-		target = Misc.findClosestShipEnemyOf(ship, ship.getMouseTarget(), HullSize.FIGHTER, Float.MAX_VALUE, true);
+		if (ship.getMouseTarget() != null) {
+			target = Misc.findClosestShipEnemyOf(ship, ship.getMouseTarget(), HullSize.FIGHTER, Float.MAX_VALUE, true);
+		}
 		if (target != null && target.isFighter()) {
 			ShipAPI nearbyShip = Misc.findClosestShipEnemyOf(ship, target.getLocation(), HullSize.FRIGATE, 100, false);
 			if (nearbyShip != null) target = nearbyShip;
@@ -310,8 +318,9 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 
 	public List<ShipAPI> getDrones(ShipAPI ship) {
 		List<ShipAPI> result = new ArrayList<ShipAPI>();
+		if (ship == null || ship.getLaunchBaysCopy() == null) return result;
 		for (FighterLaunchBayAPI bay : ship.getLaunchBaysCopy()) {
-			if (bay.getWing() == null) continue;
+			if (bay == null || bay.getWing() == null || bay.getWing().getWingMembers() == null) continue;
 			for (ShipAPI drone : bay.getWing().getWingMembers()) {
 				result.add(drone);
 			}

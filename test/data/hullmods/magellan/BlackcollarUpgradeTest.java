@@ -8,6 +8,7 @@ import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.StatBonus;
+import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.DynamicStatsAPI;
@@ -55,31 +56,43 @@ public class BlackcollarUpgradeTest {
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
         StatBonus weaponHealth = mock(StatBonus.class);
         StatBonus engineHealth = mock(StatBonus.class);
-        MutableStat maxRecoil = mock(MutableStat.class);
+        StatBonus weaponTurn = mock(StatBonus.class);
         MutableStat sensorProfile = mock(MutableStat.class);
-        MutableStat malfunctionChance = mock(MutableStat.class);
-        StatBonus dynamicMod = mock(StatBonus.class);
+        MutableStat ballisticRof = mock(MutableStat.class);
+        MutableStat energyRof = mock(MutableStat.class);
+        StatBonus dmodMod = mock(StatBonus.class);
         MutableStat suppliesPerMonth = mock(MutableStat.class);
+        MutableStat fluxCapacity = mock(MutableStat.class);
+        StatBonus peakCr = mock(StatBonus.class);
         DynamicStatsAPI dynamic = mock(DynamicStatsAPI.class);
 
         when(stats.getWeaponHealthBonus()).thenReturn(weaponHealth);
         when(stats.getEngineHealthBonus()).thenReturn(engineHealth);
-        when(stats.getMaxRecoilMult()).thenReturn(maxRecoil);
+        when(stats.getWeaponTurnRateBonus()).thenReturn(weaponTurn);
         when(stats.getSensorProfile()).thenReturn(sensorProfile);
-        when(stats.getCriticalMalfunctionChance()).thenReturn(malfunctionChance);
+        when(stats.getBallisticRoFMult()).thenReturn(ballisticRof);
+        when(stats.getEnergyRoFMult()).thenReturn(energyRof);
         when(stats.getSuppliesPerMonth()).thenReturn(suppliesPerMonth);
+        when(stats.getFluxCapacity()).thenReturn(fluxCapacity);
+        when(stats.getPeakCRDuration()).thenReturn(peakCr);
         when(stats.getDynamic()).thenReturn(dynamic);
-        when(dynamic.getMod("dmod_acquire_prob_mod")).thenReturn(dynamicMod);
+        when(dynamic.getMod(Stats.DMOD_ACQUIRE_PROB_MOD)).thenReturn(dmodMod);
 
         upgrade.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_blackcollarmod");
 
+        // Shared Magellan baseline
         verify(weaponHealth).modifyPercent("magellan_blackcollarmod", 50.0f);
         verify(engineHealth).modifyPercent("magellan_blackcollarmod", 25.0f);
-        verify(maxRecoil).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.90f) < 0.001f));
-        verify(sensorProfile).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
-        verify(malfunctionChance).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.75f) < 0.001f));
-        verify(dynamicMod).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        verify(weaponTurn).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.90f) < 0.001f));
+        verify(dmodMod).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        // 2 bonuses
+        verify(sensorProfile).modifyMult(eq("magellan_blackcollarmod"), floatThat(v -> Math.abs(v - 0.80f) < 0.001f));
+        verify(ballisticRof).modifyPercent("magellan_blackcollarmod", 8.0f);
+        verify(energyRof).modifyPercent("magellan_blackcollarmod", 8.0f);
+        // 3 tradeoffs
         verify(suppliesPerMonth).modifyMult("magellan_blackcollarmod", 1.20f);
+        verify(fluxCapacity).modifyMult("magellan_blackcollarmod", 0.90f);
+        verify(peakCr).modifyMult("magellan_blackcollarmod", 0.90f);
     }
 
     @Test
@@ -100,7 +113,7 @@ public class BlackcollarUpgradeTest {
 
         verify(variant).removeMod("hardenedshieldemitter");
         verify(variant).removeMod("armoredweapons");
-        verify(variant).removeMod("converted_hangar");
+        verify(variant, never()).removeMod("converted_hangar");
         verify(variant).removeMod("magellan_engineering_civ");
     }
 
@@ -117,7 +130,9 @@ public class BlackcollarUpgradeTest {
         upgrade.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CRUISER, null, 400.0f, false);
 
         verify(tooltip, atLeastOnce()).addSectionHeading(anyString(), any(Color.class), any(Color.class), any(), anyFloat());
-        verify(tooltip, atLeastOnce()).addPara(eq("- Test String"), anyFloat(), any(Color.class), eq("increased by 20%"));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Sensor profile reduced by %s."), anyFloat(), any(Color.class), eq("20%"));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Ballistic and energy weapon rate of fire increased by %s."), anyFloat(), any(Color.class), eq("8%"));
+        verify(tooltip, atLeastOnce()).addPara(eq("- Monthly maintenance cost in supplies increased by %s."), anyFloat(), any(Color.class), eq("20%"));
         verify(tooltip, atLeastOnce()).addImageWithText(anyFloat());
     }
 }

@@ -2,7 +2,6 @@
   "variantId": "magellan_droneturret_std",
     "hullId": "magellan_droneturret",
   "displayName": "Defense",
-  "goalVariant": true,
   "fluxCapacitors": 7,
   "fluxVents": 10,
   "quality": 1,

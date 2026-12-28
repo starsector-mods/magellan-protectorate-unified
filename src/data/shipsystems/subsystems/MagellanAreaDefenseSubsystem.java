@@ -11,6 +11,7 @@ import org.lwjgl.util.vector.Vector2f;
 import org.magiclib.subsystems.MagicSubsystem;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
@@ -18,8 +19,13 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
     public static final int CANISTERS_PER_PORT = 4;
     public static final float BURST_INTERVAL = 0.075f; // Sequential delay between canister waves
 
+    private static final Color SMOKE_COLOR = new Color(110, 110, 110, 150);
+    private static final Color FLASH_COLOR = new Color(255, 180, 80);
+
     private int burstsRemaining = 0;
     private float burstTimer = 0f;
+    private float aiTimer = 0.15f;
+    private List<WeaponSlotAPI> cachedSystemSlots = null;
 
     public MagellanAreaDefenseSubsystem(ShipAPI ship) {
         super(ship);
@@ -57,7 +63,8 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
 
     @Override
     public boolean canActivate() {
-        return ship != null && ship.isAlive() && !ship.getFluxTracker().isOverloadedOrVenting();
+        return ship != null && ship.isAlive()
+                && (ship.getFluxTracker() == null || !ship.getFluxTracker().isOverloadedOrVenting());
     }
 
     @Override
@@ -68,7 +75,6 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
         burstsRemaining = CANISTERS_PER_PORT;
         burstTimer = 0f;
 
-        // Fire first wave immediately on activation
         fireBurstWave(0);
         burstsRemaining--;
         burstTimer = BURST_INTERVAL;
@@ -80,6 +86,10 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
         if (isPaused || ship == null || !ship.isAlive()) return;
 
         if (burstsRemaining > 0) {
+            if (ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting()) {
+                burstsRemaining = 0;
+                return;
+            }
             burstTimer -= amount;
             while (burstTimer <= 0f && burstsRemaining > 0) {
                 int waveIndex = CANISTERS_PER_PORT - burstsRemaining;
@@ -90,34 +100,48 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
         }
     }
 
+    private List<WeaponSlotAPI> getSystemSlots() {
+        if (cachedSystemSlots == null && ship != null && ship.getHullSpec() != null) {
+            List<WeaponSlotAPI> all = ship.getHullSpec().getAllWeaponSlotsCopy();
+            List<WeaponSlotAPI> sys = new ArrayList<>();
+            if (all != null) {
+                for (WeaponSlotAPI slot : all) {
+                    if (slot != null && slot.isSystemSlot()) {
+                        sys.add(slot);
+                    }
+                }
+            }
+            cachedSystemSlots = sys;
+        }
+        return cachedSystemSlots;
+    }
+
     private void fireBurstWave(int waveIndex) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || ship == null || !ship.isAlive()) return;
 
-        boolean fired = false;
-        List<WeaponSlotAPI> slots = ship.getHullSpec().getAllWeaponSlotsCopy();
-        for (WeaponSlotAPI slot : slots) {
-            if (!slot.isSystemSlot()) continue;
+        List<WeaponSlotAPI> slots = getSystemSlots();
+        if (slots == null || slots.isEmpty()) return;
 
+        boolean fired = false;
+        for (WeaponSlotAPI slot : slots) {
             Vector2f loc = slot.computePosition(ship);
             float baseAngle = slot.getAngle() + ship.getFacing();
-
-            // Staggered fan angle progression from -18 deg to +18 deg with organic micro-jitter
             float waveSpread = -18f + (12f * waveIndex) + (float) ((Math.random() - 0.5f) * 6f);
             float angle = baseAngle + waveSpread;
 
-            DamagingProjectileAPI proj = (DamagingProjectileAPI) engine.spawnProjectile(
+            Object spawned = engine.spawnProjectile(
                     ship, null, "magellan_flakpod_wpn", loc, angle, ship.getVelocity()
             );
 
-            if (proj != null) {
-                engine.addSmokeParticle(loc, ship.getVelocity(), 22f, 0.75f, 0.5f, new Color(110, 110, 110, 150));
-                engine.addHitParticle(loc, ship.getVelocity(), 28f, 0.8f, 0.1f, new Color(255, 180, 80));
+            if (spawned instanceof DamagingProjectileAPI) {
+                engine.addSmokeParticle(loc, ship.getVelocity(), 22f, 0.75f, 0.5f, SMOKE_COLOR);
+                engine.addHitParticle(loc, ship.getVelocity(), 28f, 0.8f, 0.1f, FLASH_COLOR);
                 fired = true;
             }
         }
 
-        if (fired) {
+        if (fired && Global.getSoundPlayer() != null) {
             try {
                 float pitch = 0.95f + 0.05f * waveIndex;
                 Global.getSoundPlayer().playSound("system_canister_flak_fire", pitch, 1.0f, ship.getLocation(), ship.getVelocity());
@@ -130,31 +154,42 @@ public class MagellanAreaDefenseSubsystem extends MagicSubsystem {
     public boolean shouldActivateAI(float amount) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || ship == null || !ship.isAlive()) return false;
-        if (ship.getFluxTracker().isOverloadedOrVenting()) return false;
+        if (ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting()) return false;
+
+        // Throttle full missile/ship scan while remaining responsive when called with large dt
+        aiTimer += Math.max(0f, amount);
+        if (aiTimer < 0.15f) {
+            return false;
+        }
+        aiTimer = 0f;
 
         Vector2f shipLoc = ship.getLocation();
         int hostileMissileCount = 0;
 
-        // Check for incoming missiles / torpedoes within 750 su
-        for (MissileAPI missile : engine.getMissiles()) {
-            if (missile == null || missile.isFlare() || missile.isFizzling()) continue;
-            if (missile.getOwner() != ship.getOwner()) {
-                float distSq = MathUtils.getDistanceSquared(shipLoc, missile.getLocation());
-                if (distSq < (750f * 750f)) {
-                    hostileMissileCount++;
-                    if (hostileMissileCount >= 2 || distSq < (450f * 450f)) {
-                        return true;
+        if (engine.getMissiles() != null) {
+            for (MissileAPI missile : engine.getMissiles()) {
+                if (missile == null || missile.isFlare() || missile.isFizzling()) continue;
+                if (missile.getOwner() != ship.getOwner()) {
+                    float distSq = MathUtils.getDistanceSquared(shipLoc, missile.getLocation());
+                    if (distSq < (750f * 750f)) {
+                        hostileMissileCount++;
+                        if (hostileMissileCount >= 2 || distSq < (450f * 450f)) {
+                            return true;
+                        }
                     }
                 }
             }
         }
 
-        // Check for hostile fighters / drones within 500 su
-        for (ShipAPI other : engine.getShips()) {
-            if (other.isAlive() && other.getOwner() != ship.getOwner() && (other.isFighter() || other.isDrone())) {
-                float distSq = MathUtils.getDistanceSquared(shipLoc, other.getLocation());
-                if (distSq < (500f * 500f)) {
-                    return true;
+        if (engine.getShips() != null) {
+            for (ShipAPI other : engine.getShips()) {
+                if (other == null || !other.isAlive() || other.isHulk() || other.isRetreating()
+                        || other.isPhased() || other.isShuttlePod()) continue;
+                if (other.getOwner() != ship.getOwner() && (other.isFighter() || other.isDrone())) {
+                    float distSq = MathUtils.getDistanceSquared(shipLoc, other.getLocation());
+                    if (distSq < (500f * 500f)) {
+                        return true;
+                    }
                 }
             }
         }

@@ -96,6 +96,13 @@ public class magellan_DroneTeleportAITest {
     }
 
     @Test
+    public void testAdvance_DoesNothingWhenOutOfAmmo() {
+        when(system.isOutOfAmmo()).thenReturn(true);
+        ai.advance(1.0f, null, null, null);
+        verify(ship, never()).useSystem();
+    }
+
+    @Test
     public void testAdvance_SummonsDroneWhenNoDronesActive() {
         // Advance enough time to trigger interval
         ai.advance(1.0f, null, null, null);

@@ -183,13 +183,16 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
         if (Global.getSector().getMemoryWithoutUpdate().get(KEY) != this) {
             Global.getSector().getMemoryWithoutUpdate().set(KEY, this);
         }
+        if (Global.getSector().isPaused()) {
+            return;
+        }
         super.advance(amount);
-        
+
         float days = (Global.getSector().getClock() != null)
                 ? Global.getSector().getClock().convertToDays(amount)
                 : 0f;
 
-        if (!Global.getSector().isPaused() && days > 0f) {
+        if (days > 0f) {
             int currentSpoils = getTotalSpoils();
             if (currentSpoils > 0) {
                 spoilsDecayAccum += DAILY_SPOILS_DECAY * days;
@@ -837,7 +840,7 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                 return;
             }
 
-            float days = amount;
+            float days = 0f;
             if (Global.getSector() != null && Global.getSector().getClock() != null) {
                 days = Global.getSector().getClock().convertToDays(amount);
             }
@@ -846,7 +849,12 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                 LocationAPI expectedLoc = targetSystem != null
                         ? targetSystem
                         : (targetEntity != null ? targetEntity.getContainingLocation() : null);
-                if (expectedLoc == null || fleet.getContainingLocation() == expectedLoc) {
+                boolean inTargetArea = (expectedLoc == null || fleet.getContainingLocation() == expectedLoc);
+                if (inTargetArea && targetEntity != null && targetEntity.getContainingLocation() == fleet.getContainingLocation()) {
+                    float distToTarget = Misc.getDistance(fleet.getLocation(), targetEntity.getLocation());
+                    inTargetArea = distToTarget <= Math.max(500.0f, targetEntity.getRadius() + 400.0f);
+                }
+                if (inTargetArea) {
                     elapsedForaging += days;
                     if (elapsedForaging >= foragingDays) {
                         onForagingCompleted();
@@ -857,9 +865,10 @@ public class magellan_DisposableHerdFleetManager extends DisposableFleetManager 
                 if (destination == null) {
                     isDone = true;
                     fleet.despawn();
-                } else if (fleet.getContainingLocation() == destination.getContainingLocation()) {
+                } else if (fleet.getContainingLocation() == destination.getContainingLocation()
+                        && fleet.getCurrentAssignment() == null) {
                     float dist = Misc.getDistance(fleet.getLocation(), destination.getLocation());
-                    if (dist <= 600.0f || fleet.getCurrentAssignment() == null || fleet.getCurrentAssignment().getAssignment() == FleetAssignment.DELIVER_RESOURCES || fleet.getCurrentAssignment().getAssignment() == FleetAssignment.GO_TO_LOCATION_AND_DESPAWN) {
+                    if (dist <= 250.0f) {
                         onArrivalAtHome();
                     }
                 }

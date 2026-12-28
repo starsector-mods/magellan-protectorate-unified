@@ -368,6 +368,7 @@ public class magellan_LevellerInsurgencyManagerTest {
         Industry industryMock = mock(Industry.class);
 
         when(fleetMock.isAlive()).thenReturn(true);
+        when(rosebriarMock.isAlive()).thenReturn(true);
         when(targetSystemMock.getBaseName()).thenReturn("Khamn");
         when(targetMarketMock.getName()).thenReturn("Jeshad");
         when(targetMarketMock.getIndustries()).thenReturn(Collections.singletonList(industryMock));

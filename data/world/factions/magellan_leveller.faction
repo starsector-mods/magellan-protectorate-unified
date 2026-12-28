@@ -99,7 +99,6 @@
 	"knownHullMods":{
 		"tags":["leveller"],
 		"hullMods":[
-			"safetyoverrides",
 			"augmentedengines",
 			"magazines",
 			"insulatedengine",

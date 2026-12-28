@@ -151,12 +151,18 @@ public class magellan_TargetingBeamEffectTest {
     public void testAdvanceWeapon_WhenContactLost_UnappliesBuffs() {
         magellan_TargetingBeamEffect effect = new magellan_TargetingBeamEffect();
         WeaponAPI weapon = mock(WeaponAPI.class);
+        BeamAPI beam = mock(BeamAPI.class);
         ShipAPI source = mock(ShipAPI.class);
+        ShipAPI target = mock(ShipAPI.class);
         MutableShipStatsAPI sourceStats = mock(MutableShipStatsAPI.class);
+        MutableShipStatsAPI targetStats = mock(MutableShipStatsAPI.class);
         MutableStat damageMult = mock(MutableStat.class);
         StatBonus fluxMod = mock(StatBonus.class);
+        MutableStat debuffStat = mock(MutableStat.class);
 
         when(weapon.getShip()).thenReturn(source);
+        when(source.getOwner()).thenReturn(0);
+        when(source.isAlive()).thenReturn(true);
         when(source.getMutableStats()).thenReturn(sourceStats);
         when(source.getCustomData()).thenReturn(new java.util.HashMap<>());
 
@@ -168,9 +174,29 @@ public class magellan_TargetingBeamEffectTest {
         when(sourceStats.getBallisticWeaponFluxCostMod()).thenReturn(fluxMod);
         when(sourceStats.getMissileWeaponFluxCostMod()).thenReturn(fluxMod);
 
-        // Advance weapon with no active contact
+        // Idle weapon with no prior buff must NOT wastefully call unmodify() every frame
         effect.advance(0.3f, engineMock, weapon);
+        assertFalse(magellan_TargetingBeamEffect.isSourceBuffActive(source));
+        verify(fluxMod, never()).unmodify(anyString());
 
+        // Paint an enemy target, then let contact expire -> must call unmodify(BUFF_ID)
+        when(target.getOwner()).thenReturn(1);
+        when(target.isAlive()).thenReturn(true);
+        when(target.getMutableStats()).thenReturn(targetStats);
+        when(target.getVelocity()).thenReturn(new org.lwjgl.util.vector.Vector2f(0, 0));
+        when(targetStats.getHullDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getArmorDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getShieldDamageTakenMult()).thenReturn(debuffStat);
+        when(targetStats.getEmpDamageTakenMult()).thenReturn(debuffStat);
+        when(beam.getSource()).thenReturn(source);
+        when(beam.getDamageTarget()).thenReturn(target);
+        when(beam.getBrightness()).thenReturn(1.0f);
+        when(beam.getTo()).thenReturn(new org.lwjgl.util.vector.Vector2f(100, 100));
+
+        effect.advance(0.1f, engineMock, beam);
+        assertTrue(magellan_TargetingBeamEffect.isSourceBuffActive(source));
+
+        effect.advance(0.3f, engineMock, weapon);
         assertFalse(magellan_TargetingBeamEffect.isSourceBuffActive(source));
         verify(damageMult, never()).unmodify(anyString());
         verify(fluxMod, atLeastOnce()).unmodify(eq(magellan_TargetingBeamEffect.BUFF_ID));

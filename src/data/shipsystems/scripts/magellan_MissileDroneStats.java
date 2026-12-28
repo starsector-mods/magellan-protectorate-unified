@@ -31,13 +31,11 @@ import org.lwjgl.util.vector.Vector2f;
 
 public class magellan_MissileDroneStats
 extends DroneStrikeStats {
-    private static final float FALLBACK_MISSILE_SPEED = 500.0f;
-    private final String DRONE_WPN_ID = "magellan_missiledrone_wpn";
-    private final int DRONES_TO_FIRE = 1;
+    private static final float FALLBACK_MISSILE_SPEED = 600.0f;
+    private static final Vector2f ZERO = new Vector2f();
     private final Color FLASH_COLOR = new Color(210, 170, 90, 255);
     protected WeaponAPI weapon;
     protected ShipAPI lastShip;
-    protected boolean fired = false;
     protected ShipAPI forceNextTarget = null;
 
     protected void initWeapon(ShipAPI ship) {
@@ -63,36 +61,42 @@ extends DroneStrikeStats {
     }
 
     public void apply(MutableShipStatsAPI stats, String id, ShipSystemStatsScript.State state, float effectLevel) {
-        if (stats == null) {
+        if (stats == null || !(stats.getEntity() instanceof ShipAPI)) {
             return;
         }
-        ShipAPI ship = null;
-        if (stats.getEntity() instanceof ShipAPI) {
-            ship = (ShipAPI)stats.getEntity();
+        ShipAPI ship = (ShipAPI) stats.getEntity();
+        String firedKey = "magellan_md_fired_" + id;
+        boolean fired = ship.getCustomData() != null && Boolean.TRUE.equals(ship.getCustomData().get(firedKey));
+        if (effectLevel > 0.0f && !fired) {
             this.initWeapon(ship);
-            for (ShipAPI drone : this.getDrones(ship)) {
-                drone.setExplosionScale(0.67f);
-                drone.setExplosionVelocityOverride(new Vector2f());
-                drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
-            }
-            if (effectLevel > 0.0f && !this.fired) {
-                if (!this.getDrones(ship).isEmpty()) {
-                    ShipAPI target = this.findTarget(ship);
-                    this.convertDrones(ship, target);
+            List<ShipAPI> drones = this.getDrones(ship);
+            if (!drones.isEmpty()) {
+                for (ShipAPI drone : drones) {
+                    drone.setExplosionScale(0.67f);
+                    drone.setExplosionVelocityOverride(ZERO);
+                    drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
                 }
-            } else if (state == ShipSystemStatsScript.State.IDLE) {
-                this.fired = false;
+                ShipAPI target = this.findTarget(ship);
+                this.convertDrones(ship, target, firedKey);
             }
+        } else if (state == ShipSystemStatsScript.State.IDLE && fired) {
+            ship.getCustomData().remove(firedKey);
         }
     }
 
     public void convertDrones(ShipAPI ship, final ShipAPI target) {
+        convertDrones(ship, target, "magellan_md_fired_default");
+    }
+
+    private void convertDrones(ShipAPI ship, final ShipAPI target, String firedKey) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || ship == null) {
             return;
         }
         this.initWeapon(ship);
-        this.fired = true;
+        if (ship.getCustomData() != null) {
+            ship.getCustomData().put(firedKey, Boolean.TRUE);
+        }
         this.forceNextTarget = null;
         int num = 0;
         List<ShipAPI> drones = this.getDrones(ship);
@@ -134,8 +138,6 @@ extends DroneStrikeStats {
                 drone.setWing((FighterWingAPI)null);
                 drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
                 engine.addLayeredRenderingPlugin((CombatLayeredRenderingPlugin)new DroneMissileScript(drone, missile));
-                float thickness = 8.0f;
-                float coreWidthMult = 0.5f;
                 EmpArcEntityAPI arc = engine.spawnEmpArcVisual(MagellanUtils.translate_polar(ship.getLocation(), -20.0f, ship.getFacing()), (CombatEntityAPI)ship, missile.getLocation(), (CombatEntityAPI)missile, 8.0f, this.FLASH_COLOR, Color.white);
                 if (arc != null) {
                     arc.setCoreWidthOverride(4.0f);
@@ -173,7 +175,7 @@ extends DroneStrikeStats {
                     target = null;
                 }
             }
-            if (target == null) {
+            if (target == null && ship.getMouseTarget() != null) {
                 target = Misc.findClosestShipEnemyOf((ShipAPI)ship, (Vector2f)ship.getMouseTarget(), (ShipAPI.HullSize)ShipAPI.HullSize.FRIGATE, (float)range, (boolean)true);
             }
             return target;
@@ -181,7 +183,9 @@ extends DroneStrikeStats {
         if (target != null) {
             return target;
         }
-        target = Misc.findClosestShipEnemyOf((ShipAPI)ship, (Vector2f)ship.getMouseTarget(), (ShipAPI.HullSize)ShipAPI.HullSize.FIGHTER, (float)Float.MAX_VALUE, (boolean)true);
+        if (ship.getMouseTarget() != null) {
+            target = Misc.findClosestShipEnemyOf((ShipAPI)ship, (Vector2f)ship.getMouseTarget(), (ShipAPI.HullSize)ShipAPI.HullSize.FIGHTER, (float)Float.MAX_VALUE, (boolean)true);
+        }
         if (target != null && target.isFighter() && (nearbyShip = Misc.findClosestShipEnemyOf((ShipAPI)ship, (Vector2f)target.getLocation(), (ShipAPI.HullSize)ShipAPI.HullSize.FRIGATE, (float)100.0f, (boolean)false)) != null) {
             target = nearbyShip;
         }
@@ -294,7 +298,6 @@ extends DroneStrikeStats {
         }
 
         public void advance(float amount) {
-            boolean droneDestroyed;
             super.advance(amount);
             if (this.done) {
                 return;
@@ -302,6 +305,9 @@ extends DroneStrikeStats {
             CombatEngineAPI engine = Global.getCombatEngine();
             if (engine == null || this.drone == null || this.missile == null) {
                 this.done = true;
+                return;
+            }
+            if (engine.isPaused()) {
                 return;
             }
             this.missile.setEccmChanceOverride(1.0f);
@@ -322,7 +328,7 @@ extends DroneStrikeStats {
             this.missile.setSpriteAlphaOverride(0.0f);
             float jitterMax = 1.0f + 10.0f * jitterFraction;
             this.drone.setJitter(this, new Color(210, 170, 90, (int)(25.0f + 50.0f * jitterFraction)), 1.0f, 10, 1.0f, jitterMax);
-            boolean bl = droneDestroyed = this.drone.isHulk() || this.drone.getHitpoints() <= 0.0f;
+            boolean droneDestroyed = this.drone.isHulk() || this.drone.getHitpoints() <= 0.0f;
             if (this.missile.isFizzling() || this.missile.getHitpoints() <= 0.0f && !this.missile.didDamage() || droneDestroyed) {
                 this.drone.getVelocity().set(0.0f, 0.0f);
                 this.missile.getVelocity().set(0.0f, 0.0f);

@@ -182,7 +182,7 @@
 
 		"shipSize": 2,
 
-		"aggression":5,
+		"aggression":4,
 
 		"combatFreighterProbability":0,
 		"combatFreighterCombatUseFraction":0,

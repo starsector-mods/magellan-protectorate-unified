@@ -65,6 +65,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
             public void advance(float amount, List<InputEventAPI> events) {
                 CombatEngineAPI eng = Global.getCombatEngine();
                 if (eng == null || eng.isPaused()) return;
+                if (PAINTED_TARGETS.isEmpty() && SOURCE_BUFF_DURATIONS.isEmpty()) return;
                 List<ShipAPI> deadSources = new ArrayList<>();
                 for (ShipAPI src : PAINTED_TARGETS.keySet()) {
                     if (src == null || !src.isAlive() || src.isHulk() || !eng.isEntityInPlay(src)) {
@@ -97,7 +98,8 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
         Map<ShipAPI, Float> targets = PAINTED_TARGETS.get(source);
         ShipAPI result = null;
         if (targets != null) for (Map.Entry<ShipAPI, Float> entry : targets.entrySet()) {
-            if (entry.getKey().isAlive() && entry.getValue() > 0f) result = entry.getKey();
+            ShipAPI t = entry.getKey();
+            if (t != null && t.isAlive() && !t.isHulk() && entry.getValue() > 0f) result = t;
         }
         return result;
     }
@@ -151,7 +153,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
             } else {
                 SOURCE_BUFF_DURATIONS.put(ship, buffDur);
             }
-        } else {
+        } else if (BUFFED_DRONES.containsKey(ship)) {
             removeSourceBuff(ship);
         }
     }
@@ -223,7 +225,7 @@ public class magellan_TargetingBeamEffect implements BeamEffectPlugin, EveryFram
                 BUFF_ID,
                 "graphics/Magellan/icons/hullsys/magellan_fighter.png",
                 "Targeting Laser Active",
-                "+5% Damage, -5% Flux Cost",
+                "-5% Flux Cost (target +5% dmg taken)",
                 false
             );
         }

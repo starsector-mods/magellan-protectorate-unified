@@ -2,7 +2,6 @@
     "displayName": "Support",
     "fluxCapacitors": 1,
     "fluxVents": 10,
-    "goalVariant": true,
     "hullId": "magellan_dronegunner",
     "hullMods": ["targetingunit"],
     "permaMods": [],

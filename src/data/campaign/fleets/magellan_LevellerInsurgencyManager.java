@@ -424,10 +424,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
         }
         fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_PIRATE, true);
         fleet.getMemoryWithoutUpdate().set("$core_fleetNoMilitaryResponse", true);
-
-        if (profile != SortieProfile.PARTISAN_AGITATOR) {
-            fleet.setTransponderOn(false);
-        }
+        fleet.setTransponderOn(false);
 
         return fleet;
     }
@@ -862,8 +859,11 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
             if (home == null && Global.getSector() != null) {
                 home = Global.getSector().getEntityById(ROSEBRIAR_STATION_ID);
             }
+            boolean homeValid = home != null && home.isAlive()
+                    && (home.getMarket() == null || "magellan_leveller".equals(home.getMarket().getFactionId()));
 
-            if (home != null) {
+            fleet.clearAssignments();
+            if (homeValid) {
                 fleet.addAssignment(
                         FleetAssignment.GO_TO_LOCATION_AND_DESPAWN,
                         home,
@@ -875,7 +875,7 @@ public class magellan_LevellerInsurgencyManager implements EveryFrameScript {
                         FleetAssignment.GO_TO_LOCATION_AND_DESPAWN,
                         fleet,
                         5f,
-                        "standing down"
+                        "dispersing into the fringe"
                 );
             }
         }

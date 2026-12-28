@@ -64,7 +64,8 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         
         // Passive threat decay: reduce by PASSIVE_DECAY_PER_DAY/day when idle
         if (cooldown <= 0 && !Global.getSector().getMemoryWithoutUpdate().contains(COOLDOWN_KEY)) {
-            CampaignFleetAPI idleCheck = (CampaignFleetAPI) Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+            Object idleObj = Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+            CampaignFleetAPI idleCheck = (idleObj instanceof CampaignFleetAPI) ? (CampaignFleetAPI) idleObj : null;
             boolean hunterActive = idleCheck != null && idleCheck.isAlive();
             if (!hunterActive) {
                 float threat = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
@@ -80,7 +81,8 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
             updateTimer = 0f;
             checkSpawns();
             
-            CampaignFleetAPI hunter = (CampaignFleetAPI) Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+            Object hunterObj = Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+            CampaignFleetAPI hunter = (hunterObj instanceof CampaignFleetAPI) ? (CampaignFleetAPI) hunterObj : null;
             if (hunter != null && hunter.isAlive()) {
                 CampaignFleetAPI player = Global.getSector().getPlayerFleet();
                 if (player != null && hunter.getAI() != null) {
@@ -98,7 +100,8 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
         float threat = Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
         if (threat <= 0) return;
         
-        CampaignFleetAPI hunter = (CampaignFleetAPI) Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+        Object hunterObj = Global.getSector().getMemoryWithoutUpdate().get(HUNTER_FLEET_KEY);
+        CampaignFleetAPI hunter = (hunterObj instanceof CampaignFleetAPI) ? (CampaignFleetAPI) hunterObj : null;
         if (hunter != null && hunter.isAlive()) return;
         
         if (Global.getSector().getMemoryWithoutUpdate().contains(COOLDOWN_KEY)) return;
@@ -245,7 +248,10 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
 
         hunter.getFleetData().sort();
         
-        LocationAPI loc = (spawnSource != null) ? spawnSource.getContainingLocation() : playerFleet.getContainingLocation();
+        LocationAPI loc = (spawnSource != null && spawnSource.getContainingLocation() != null)
+                ? spawnSource.getContainingLocation()
+                : playerFleet.getContainingLocation();
+        if (loc == null) return;
         Vector2f spawnPos = (spawnSource != null) ? Misc.getPointAtRadius(spawnSource.getLocation(), 150f) : Misc.getPointAtRadius(playerFleet.getLocation(), 2000f);
         hunter.setLocation(spawnPos.x, spawnPos.y);
         loc.addEntity(hunter);
@@ -442,10 +448,12 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
     }
 
     public static float getThreat() {
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return 0f;
         return Global.getSector().getMemoryWithoutUpdate().getFloat(KEY);
     }
 
     public static void setThreat(float threat) {
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return;
         Global.getSector().getMemoryWithoutUpdate().set(KEY, Math.max(0f, threat));
         Global.getSector().getMemoryWithoutUpdate().set("$magellan_necksnapper_discovered", true);
     }
@@ -455,6 +463,7 @@ public class magellan_NecksnapperManager extends BaseCampaignEventListener imple
     }
 
     public static boolean isUnderCooldown() {
+        if (Global.getSector() == null || Global.getSector().getMemoryWithoutUpdate() == null) return false;
         return Global.getSector().getMemoryWithoutUpdate().contains(COOLDOWN_KEY);
     }
 }

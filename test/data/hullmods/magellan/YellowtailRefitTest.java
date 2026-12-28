@@ -20,7 +20,6 @@ import java.awt.Color;
 import java.util.HashSet;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -53,89 +52,61 @@ public class YellowtailRefitTest {
     public void testApplyEffectsBeforeShipCreation() {
         YellowtailRefit refit = new YellowtailRefit();
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
-        StatBonus weaponHealth = mock(StatBonus.class);
-        StatBonus engineHealth = mock(StatBonus.class);
         StatBonus armorBonus = mock(StatBonus.class);
-        StatBonus dynamicMod = mock(StatBonus.class);
+        StatBonus hullBonus = mock(StatBonus.class);
+        StatBonus peakCr = mock(StatBonus.class);
         StatBonus dpMod = mock(StatBonus.class);
         MutableStat maxSpeed = mock(MutableStat.class);
         MutableStat suppliesToRecover = mock(MutableStat.class);
         DynamicStatsAPI dynamicStats = mock(DynamicStatsAPI.class);
 
-        when(stats.getWeaponHealthBonus()).thenReturn(weaponHealth);
-        when(stats.getEngineHealthBonus()).thenReturn(engineHealth);
         when(stats.getArmorBonus()).thenReturn(armorBonus);
+        when(stats.getHullBonus()).thenReturn(hullBonus);
+        when(stats.getPeakCRDuration()).thenReturn(peakCr);
         when(stats.getDynamic()).thenReturn(dynamicStats);
-        when(dynamicStats.getMod(anyString())).thenReturn(dynamicMod);
         when(dynamicStats.getMod(Stats.DEPLOYMENT_POINTS_MOD)).thenReturn(dpMod);
         when(stats.getMaxSpeed()).thenReturn(maxSpeed);
         when(stats.getSuppliesToRecover()).thenReturn(suppliesToRecover);
 
         refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CRUISER, stats, "magellan_yellowtailmod");
 
-        verify(weaponHealth).modifyPercent("magellan_yellowtailmod", 50.0f);
-        verify(engineHealth).modifyPercent("magellan_yellowtailmod", 25.0f);
-        verify(armorBonus).modifyPercent("magellan_yellowtailmod", -10.0f);
-        verify(dynamicMod).modifyMult(eq("magellan_yellowtailmod"), floatThat(v -> Math.abs(v - 0.85f) < 0.001f));
+        // 2 bonuses (unique profile — no Magellan military baseline)
         verify(maxSpeed).modifyFlat("magellan_yellowtailmod", 6.0f);
-        verify(dpMod).modifyFlat("magellan_yellowtailmod", -1.0f);
-        verify(suppliesToRecover).modifyFlat("magellan_yellowtailmod", -1.0f);
+        verify(dpMod).modifyMult("magellan_yellowtailmod", 0.90f);
+        verify(suppliesToRecover).modifyMult("magellan_yellowtailmod", 0.90f);
+        // 3 tradeoffs
+        verify(armorBonus).modifyPercent("magellan_yellowtailmod", -12.0f);
+        verify(hullBonus).modifyPercent("magellan_yellowtailmod", -8.0f);
+        verify(peakCr).modifyMult("magellan_yellowtailmod", 0.90f);
+        // Confirm military baseline is NOT applied
+        verify(stats, never()).getWeaponHealthBonus();
+        verify(stats, never()).getEngineHealthBonus();
     }
 
     @Test
-    public void testDpDiscountsByHullSize() {
+    public void testSpeedByHullSize() {
         YellowtailRefit refit = new YellowtailRefit();
 
-        // Frigate: -1 DP
-        MutableShipStatsAPI frigateStats = mock(MutableShipStatsAPI.class);
-        DynamicStatsAPI frigateDynamic = mock(DynamicStatsAPI.class);
-        StatBonus frigateDpMod = mock(StatBonus.class);
-        MutableStat frigateSupplies = mock(MutableStat.class);
-        when(frigateStats.getWeaponHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(frigateStats.getEngineHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(frigateStats.getArmorBonus()).thenReturn(mock(StatBonus.class));
-        when(frigateStats.getDynamic()).thenReturn(frigateDynamic);
-        when(frigateDynamic.getMod(anyString())).thenReturn(mock(StatBonus.class));
-        when(frigateDynamic.getMod(Stats.DEPLOYMENT_POINTS_MOD)).thenReturn(frigateDpMod);
-        when(frigateStats.getMaxSpeed()).thenReturn(mock(MutableStat.class));
-        when(frigateStats.getSuppliesToRecover()).thenReturn(frigateSupplies);
-        refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.FRIGATE, frigateStats, "magellan_yellowtailmod");
-        verify(frigateDpMod).modifyFlat("magellan_yellowtailmod", -1.0f);
-        verify(frigateSupplies).modifyFlat("magellan_yellowtailmod", -1.0f);
+        for (ShipAPI.HullSize size : new ShipAPI.HullSize[]{
+                ShipAPI.HullSize.FRIGATE, ShipAPI.HullSize.DESTROYER,
+                ShipAPI.HullSize.CRUISER, ShipAPI.HullSize.CAPITAL_SHIP}) {
+            MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class);
+            MutableStat maxSpeed = mock(MutableStat.class);
+            DynamicStatsAPI dynamic = mock(DynamicStatsAPI.class);
+            when(stats.getMaxSpeed()).thenReturn(maxSpeed);
+            when(stats.getDynamic()).thenReturn(dynamic);
+            when(dynamic.getMod(Stats.DEPLOYMENT_POINTS_MOD)).thenReturn(mock(StatBonus.class));
+            when(stats.getSuppliesToRecover()).thenReturn(mock(MutableStat.class));
+            when(stats.getArmorBonus()).thenReturn(mock(StatBonus.class));
+            when(stats.getHullBonus()).thenReturn(mock(StatBonus.class));
+            when(stats.getPeakCRDuration()).thenReturn(mock(StatBonus.class));
 
-        // Destroyer: -1 DP
-        MutableShipStatsAPI destroyerStats = mock(MutableShipStatsAPI.class);
-        DynamicStatsAPI destroyerDynamic = mock(DynamicStatsAPI.class);
-        StatBonus destroyerDpMod = mock(StatBonus.class);
-        MutableStat destroyerSupplies = mock(MutableStat.class);
-        when(destroyerStats.getWeaponHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(destroyerStats.getEngineHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(destroyerStats.getArmorBonus()).thenReturn(mock(StatBonus.class));
-        when(destroyerStats.getDynamic()).thenReturn(destroyerDynamic);
-        when(destroyerDynamic.getMod(anyString())).thenReturn(mock(StatBonus.class));
-        when(destroyerDynamic.getMod(Stats.DEPLOYMENT_POINTS_MOD)).thenReturn(destroyerDpMod);
-        when(destroyerStats.getMaxSpeed()).thenReturn(mock(MutableStat.class));
-        when(destroyerStats.getSuppliesToRecover()).thenReturn(destroyerSupplies);
-        refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.DESTROYER, destroyerStats, "magellan_yellowtailmod");
-        verify(destroyerDpMod).modifyFlat("magellan_yellowtailmod", -1.0f);
-        verify(destroyerSupplies).modifyFlat("magellan_yellowtailmod", -1.0f);
-
-        // Capital: -2 DP
-        MutableShipStatsAPI capitalStats = mock(MutableShipStatsAPI.class);
-        DynamicStatsAPI capitalDynamic = mock(DynamicStatsAPI.class);
-        StatBonus capitalDpMod = mock(StatBonus.class);
-        MutableStat capitalSupplies = mock(MutableStat.class);
-        when(capitalStats.getWeaponHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(capitalStats.getEngineHealthBonus()).thenReturn(mock(StatBonus.class));
-        when(capitalStats.getArmorBonus()).thenReturn(mock(StatBonus.class));
-        when(capitalStats.getDynamic()).thenReturn(capitalDynamic);
-        when(capitalDynamic.getMod(anyString())).thenReturn(mock(StatBonus.class));
-        when(capitalDynamic.getMod(Stats.DEPLOYMENT_POINTS_MOD)).thenReturn(capitalDpMod);
-        when(capitalStats.getMaxSpeed()).thenReturn(mock(MutableStat.class));
-        when(capitalStats.getSuppliesToRecover()).thenReturn(capitalSupplies);
-        refit.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP, capitalStats, "magellan_yellowtailmod");
-        verify(capitalDpMod).modifyFlat("magellan_yellowtailmod", -2.0f);
-        verify(capitalSupplies).modifyFlat("magellan_yellowtailmod", -2.0f);
+            refit.applyEffectsBeforeShipCreation(size, stats, "magellan_yellowtailmod");
+            float expected = size == ShipAPI.HullSize.FRIGATE ? 12.0f
+                    : size == ShipAPI.HullSize.DESTROYER ? 9.0f
+                    : size == ShipAPI.HullSize.CRUISER ? 6.0f : 3.0f;
+            verify(maxSpeed).modifyFlat("magellan_yellowtailmod", expected);
+        }
     }
 
     @Test
@@ -149,6 +120,7 @@ public class YellowtailRefitTest {
         Set<String> installedMods = new HashSet<>();
         installedMods.add("hardenedshieldemitter");
         installedMods.add("armoredweapons");
+        installedMods.add("converted_hangar");
         installedMods.add("magellan_engineering_civ");
         when(variant.getHullMods()).thenReturn(installedMods);
 
@@ -156,6 +128,7 @@ public class YellowtailRefitTest {
 
         verify(variant).removeMod("hardenedshieldemitter");
         verify(variant).removeMod("armoredweapons");
+        verify(variant, never()).removeMod("converted_hangar");
         verify(variant).removeMod("magellan_engineering_civ");
     }
 
@@ -164,9 +137,7 @@ public class YellowtailRefitTest {
         YellowtailRefit refit = new YellowtailRefit();
         TooltipMakerAPI tooltip = mock(TooltipMakerAPI.class);
         TooltipMakerAPI subText = mock(TooltipMakerAPI.class);
-        com.fs.starfarer.api.ui.LabelAPI label = mock(com.fs.starfarer.api.ui.LabelAPI.class);
 
-        when(tooltip.addPara(anyString(), any(), anyFloat())).thenReturn(label);
         when(tooltip.beginImageWithText(anyString(), anyFloat())).thenReturn(subText);
 
         refit.addPostDescriptionSection(tooltip, ShipAPI.HullSize.CRUISER, null, 400f, false);

@@ -8,30 +8,36 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
-import data.hullmods.MagellanBlockedHullmodDisplayScript;
-import data.hullmods.magellan_hullmodUtils;
 import java.awt.Color;
 import java.util.HashSet;
 import java.util.Set;
 
-public class magellan_StartigerUpgrade
-extends BaseHullMod {
-    private static final Set<String> BLOCKED_HULLMODS = new HashSet<String>(4);
-    private final String DEMIL = "magellan_engineering_civ";
-    public static final float HEALTH_BONUS = 50.0f;
-    public static final float ENGINE_HEALTH_BONUS = 25.0f;
-    public static float DMOD_AVOID_CHANCE = 10.0f;
-    public static final float HE_DAMAGE_MULT = 0.88f;
-    public static final float DAMAGE_REDUCTION = HE_DAMAGE_MULT;
-    public static final float HE_REDUCTION = 12.0f;
-    public static final float EMP_DAMAGE_MULT = 0.90f;
-    public static final float EMP_REDUCTION = 10.0f;
-    public static final float SPEED_PENALTY_PERCENT = -8.0f;
+public class magellan_StartigerUpgrade extends BaseHullMod {
+    private static final Set<String> BLOCKED_HULLMODS = new HashSet<>(2);
+    private static final String DEMIL = "magellan_engineering_civ";
 
+    // 2 Bonuses (Royal Heavy Guard Elite, stacked on shared Magellan baseline)
+    public static final float HE_DAMAGE_MULT = 0.85f;
+    public static final float HE_REDUCTION = 15.0f;
+    public static final float EMP_DAMAGE_MULT = 0.85f;
+    public static final float EMP_REDUCTION = 15.0f;
+
+    // 3 Slightly Worse Tradeoffs
+    public static final float SPEED_PENALTY_PERCENT = -8.0f;
+    public static final float MANEUVER_PENALTY_PERCENT = -10.0f;
+    public static final float SENSOR_PROFILE_PERCENT = 15.0f;
+
+    static {
+        BLOCKED_HULLMODS.add("hardenedshieldemitter");
+        BLOCKED_HULLMODS.add("armoredweapons");
+    }
+
+    @Override
     public int getDisplaySortOrder() {
         return 0;
     }
 
+    @Override
     public int getDisplayCategoryIndex() {
         return 0;
     }
@@ -40,56 +46,50 @@ extends BaseHullMod {
         return Global.getSettings().getString("Hullmod", "magellan_" + key);
     }
 
+    @Override
     public void applyEffectsBeforeShipCreation(ShipAPI.HullSize hullSize, MutableShipStatsAPI stats, String id) {
-        stats.getWeaponHealthBonus().modifyPercent(id, HEALTH_BONUS);
-        stats.getEngineHealthBonus().modifyPercent(id, ENGINE_HEALTH_BONUS);
-        stats.getDynamic().getMod("dmod_acquire_prob_mod").modifyMult(id, 1.0f - DMOD_AVOID_CHANCE * 0.01f);
+        if (stats == null) return;
+        magellan_Engineering.applyBaseArchitecture(stats, id);
+
+        // 2 Bonuses
         stats.getHighExplosiveDamageTakenMult().modifyMult(id, HE_DAMAGE_MULT);
         stats.getEmpDamageTakenMult().modifyMult(id, EMP_DAMAGE_MULT);
+
+        // 3 Tradeoffs
         stats.getMaxSpeed().modifyPercent(id, SPEED_PENALTY_PERCENT);
+        stats.getAcceleration().modifyPercent(id, MANEUVER_PENALTY_PERCENT);
+        stats.getDeceleration().modifyPercent(id, MANEUVER_PENALTY_PERCENT);
+        stats.getTurnAcceleration().modifyPercent(id, MANEUVER_PENALTY_PERCENT);
+        stats.getMaxTurnRate().modifyPercent(id, MANEUVER_PENALTY_PERCENT);
+        stats.getSensorProfile().modifyPercent(id, SENSOR_PROFILE_PERCENT);
     }
 
+    @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-        float pad = 10.0f;
-        float pad2S = 4.0f;
-        float padS = 2.0f;
-        Color h = Misc.getHighlightColor();
-        Color mag = magellan_hullmodUtils.getMagellanHLColor();
-        Color magbg = magellan_hullmodUtils.getMagellanBGColor();
-        Color emp_color = magellan_hullmodUtils.getEMPHLColor();
+        Color pos = Misc.getPositiveHighlightColor();
+        Color empColor = magellan_hullmodUtils.getEMPHLColor();
         Color bad = Misc.getNegativeHighlightColor();
-        Color badbg = magellan_hullmodUtils.getNegativeBGColor();
-        tooltip.addSectionHeading(this.getString("EngTitle"), mag, magbg, Alignment.MID, pad);
-        tooltip.addPara("- " + this.getString("EngDesc1"), pad, h, new String[]{"50%"});
-        tooltip.addPara("- " + this.getString("EngDesc3"), padS, h, new String[]{"25%"});
-        tooltip.addPara("- " + this.getString("EngDesc4"), padS, h, new String[]{"10%"});
-        LabelAPI label = tooltip.addPara("\u2014\u2014\u2014 " + this.getString("StartigerModTitle") + " \u2014\u2014\u2014", mag, pad2S);
-        if (label != null) {
-            label.setAlignment(Alignment.MID);
+        Color skt = magellan_hullmodUtils.getSkytigerHLColor();
+        Color sktbg = magellan_hullmodUtils.getSkytigerBGColor();
+
+        magellan_Engineering.addBaseArchitectureTooltip(tooltip, skt, sktbg);
+
+        LabelAPI label = tooltip.addPara("——— " + getString("StartigerModTitle") + " ———", skt, 4.0f);
+        if (label != null) label.setAlignment(Alignment.MID);
+        tooltip.addPara("- High Explosive damage taken reduced by %s.", 4.0f, pos, Math.round(HE_REDUCTION) + "%");
+        LabelAPI empLabel = tooltip.addPara("- EMP damage taken reduced by %s.", 2.0f, pos, Math.round(EMP_REDUCTION) + "%");
+        if (empLabel != null) {
+            empLabel.setHighlight("EMP", Math.round(EMP_REDUCTION) + "%");
+            empLabel.setHighlightColors(empColor, pos);
         }
-        tooltip.addPara("- " + this.getString("StartigerModDesc5"), pad2S, h, new String[]{"12%"});
-        String empDesc = this.getString("StartigerModDesc6");
-        if (empDesc != null && empDesc.contains("increased")) {
-            empDesc = empDesc.replace("increased", "reduced");
-        }
-        LabelAPI intlabel = tooltip.addPara("- " + empDesc, padS, h, new String[]{"10%"});
-        if (intlabel != null) {
-            intlabel.setHighlight(new String[]{this.getString("StartigerMod6HL"), "10%"});
-            intlabel.setHighlightColors(new Color[]{emp_color, h});
-        }
-        tooltip.addPara("- Top speed reduced by %s.", padS, bad, new String[]{"8%"});
-        tooltip.addSectionHeading(this.getString("IncompTitle"), bad, badbg, Alignment.MID, pad);
-        TooltipMakerAPI incompat = tooltip.beginImageWithText("graphics/Magellan/icons/tooltip/hullmod_incompatible.png", 40.0f);
-        incompat.addPara(this.getString("AllIncomp"), 2.0f);
-        incompat.addPara("- " + this.getString("IncompHS"), bad, 2.0f);
-        incompat.addPara("- " + this.getString("IncompAWM"), bad, 0.0f);
-        incompat.addPara("- " + this.getString("IncompCH"), bad, 0.0f);
-        if (Global.getSettings().getModManager().isModEnabled("roider")) {
-            incompat.addPara("- " + this.getString("IncompCHROID"), bad, 0.0f);
-        }
-        tooltip.addImageWithText(10.0f);
+        tooltip.addPara("- Top speed reduced by %s.", 2.0f, bad, Math.round(Math.abs(SPEED_PENALTY_PERCENT)) + "%");
+        tooltip.addPara("- Maneuverability reduced by %s.", 2.0f, bad, Math.round(Math.abs(MANEUVER_PENALTY_PERCENT)) + "%");
+        tooltip.addPara("- Sensor profile increased by %s.", 2.0f, bad, Math.round(SENSOR_PROFILE_PERCENT) + "%");
+
+        magellan_Engineering.addBaseIncompatTooltip(tooltip);
     }
 
+    @Override
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
         if (ship == null || ship.getVariant() == null) return;
         for (String tmp : BLOCKED_HULLMODS) {
@@ -97,16 +97,8 @@ extends BaseHullMod {
             ship.getVariant().removeMod(tmp);
             MagellanBlockedHullmodDisplayScript.showBlocked(ship);
         }
-        if (ship.getVariant().getHullMods().contains("magellan_engineering_civ")) {
-            ship.getVariant().removeMod("magellan_engineering_civ");
+        if (ship.getVariant().getHullMods().contains(DEMIL)) {
+            ship.getVariant().removeMod(DEMIL);
         }
     }
-
-    static {
-        BLOCKED_HULLMODS.add("hardenedshieldemitter");
-        BLOCKED_HULLMODS.add("armoredweapons");
-        BLOCKED_HULLMODS.add("converted_hangar");
-        BLOCKED_HULLMODS.add("roider_fighterClamps");
-    }
 }
-

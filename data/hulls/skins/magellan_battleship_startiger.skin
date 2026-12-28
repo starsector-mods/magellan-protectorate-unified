@@ -8,7 +8,7 @@
 	"tags":["magellan_startiger", "no_dealer"],
 	"tech":"Skytiger Guards Division",
     "fleetPoints":35,
-    "ordnancePoints":345,
+    "ordnancePoints":325,
     "baseValueMult":1.5,
     "removeHints":[],
 	"spriteName":"graphics/Magellan/ships/startigers/magellan_battleship_startiger.png",

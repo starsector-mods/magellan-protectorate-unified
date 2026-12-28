@@ -2,7 +2,6 @@
     "displayName": "Barrage",
     "fluxCapacitors": 6,
     "fluxVents": 10,
-	"goalVariant": true,
     "hullId": "magellan_droneturret",
     "hullMods": [],
     "permaMods": [],

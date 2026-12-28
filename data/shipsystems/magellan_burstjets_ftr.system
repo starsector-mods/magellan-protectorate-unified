@@ -22,8 +22,8 @@
 	"outOfUsesSound":"engine_disabled",
 	
 	"aiHints":{
-		"activeSpeedIncrease":100,
+		"activeSpeedIncrease":160,
 		"burstMovementPotential":0,
-		"averageSpeedIncrease":50,
+		"averageSpeedIncrease":75,
 	}
 }

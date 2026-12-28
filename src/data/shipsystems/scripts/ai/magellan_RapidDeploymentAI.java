@@ -6,19 +6,25 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipSystemAIScript;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
+import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
 import com.fs.starfarer.api.util.IntervalUtil;
+import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
 
 public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
+    private static final float ENEMY_COMBAT_RADIUS = 3000f;
+
     private ShipAPI ship;
     private ShipSystemAPI system;
+    private ShipwideAIFlags flags;
     private CombatEngineAPI engine;
-    private IntervalUtil tracker = new IntervalUtil(0.5f, 1f);
+    private final IntervalUtil tracker = new IntervalUtil(0.5f, 1f);
 
     @Override
     public void init(ShipAPI ship, ShipSystemAPI system, ShipwideAIFlags flags, CombatEngineAPI engine) {
         this.ship = ship;
         this.system = system;
+        this.flags = flags;
         this.engine = engine;
     }
 
@@ -34,6 +40,8 @@ public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
         tracker.advance(amount);
         if (!tracker.intervalElapsed()) return;
 
+        if (!isEnemyInTheater()) return;
+
         int totalFighters = 0;
         int aliveFighters = 0;
         int wipedWings = 0;
@@ -44,16 +52,14 @@ public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
             if (wing == null || wing.getSpec() == null || wing.getWingMembers() == null) {
                 continue;
             }
-            // Ignore drone wings (like the Swarmfighters) for the threshold math
             if ("magellan_swarmfighter_wing".equals(wing.getWingId())) {
                 continue;
             }
-            
+
             trackedWingCount++;
-            int specCount = wing.getSpec().getNumFighters();
-            totalFighters += specCount;
+            totalFighters += wing.getSpec().getNumFighters();
             aliveFighters += wing.getWingMembers().size();
-            
+
             if (wing.getWingMembers().isEmpty()) {
                 wipedWings++;
             }
@@ -63,10 +69,30 @@ public class magellan_RapidDeploymentAI implements ShipSystemAIScript {
 
         float fractionAlive = (float) aliveFighters / (float) totalFighters;
 
-        // Trigger if less than 15% tracked fighters are alive,
-        // OR as "wiggle room", if more than half of the tracked wings are completely wiped out.
-        if (fractionAlive <= 0.15f || (trackedWingCount > 0 && wipedWings >= (trackedWingCount / 2f))) {
+        // Trigger if <= 15% tracked fighters remain alive, or strictly more than half of wings are wiped out
+        if (fractionAlive <= 0.15f || (trackedWingCount > 0 && wipedWings > (trackedWingCount / 2f))) {
             ship.useSystem();
         }
+    }
+
+    private boolean isEnemyInTheater() {
+        if (flags != null && flags.hasFlag(AIFlags.HAS_INCOMING_DAMAGE)) {
+            return true;
+        }
+        if (engine.getShips() == null) {
+            return true;
+        }
+        float maxSq = ENEMY_COMBAT_RADIUS * ENEMY_COMBAT_RADIUS;
+        Vector2f loc = ship.getLocation();
+        for (ShipAPI other : engine.getShips()) {
+            if (other == null || !other.isAlive() || other.isHulk() || other.isRetreating()) continue;
+            if (other.getOwner() == ship.getOwner() || other.isShuttlePod()) continue;
+            float dx = other.getLocation().x - loc.x;
+            float dy = other.getLocation().y - loc.y;
+            if (dx * dx + dy * dy <= maxSq) {
+                return true;
+            }
+        }
+        return false;
     }
 }

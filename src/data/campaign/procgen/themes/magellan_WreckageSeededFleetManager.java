@@ -56,7 +56,7 @@ extends SeededFleetManager {
         params.withOfficers = false;
         params.random = random;
         CampaignFleetAPI fleet = FleetFactoryV3.createFleet((FleetParamsV3)params);
-        if (fleet == null) {
+        if (fleet == null || fleet.isEmpty()) {
             return null;
         }
         this.system.addEntity((SectorEntityToken)fleet);
@@ -86,26 +86,35 @@ extends SeededFleetManager {
     }
 
     public static SectorEntityToken pickEntityToGuard(Random random, StarSystemAPI system, CampaignFleetAPI fleet) {
-        WeightedRandomPicker picker = new WeightedRandomPicker(random);
-        for (SectorEntityToken entity : system.getEntitiesWithTag("salvageable")) {
-            float w = 1.0f;
-            if (entity.hasTag("neutrino_high")) {
-                w = 3.0f;
-            }
-            if (entity.hasTag("neutrino_low")) {
-                w = 0.33f;
-            }
-            picker.add(entity, w);
+        if (system == null) {
+            return null;
         }
-        for (SectorEntityToken entity : system.getJumpPoints()) {
-            picker.add(entity, 1.0f);
+        WeightedRandomPicker picker = new WeightedRandomPicker(random != null ? random : Misc.random);
+        if (system.getEntitiesWithTag("salvageable") != null) {
+            for (SectorEntityToken entity : system.getEntitiesWithTag("salvageable")) {
+                if (entity == null) continue;
+                float w = 1.0f;
+                if (entity.hasTag("neutrino_high")) {
+                    w = 3.0f;
+                }
+                if (entity.hasTag("neutrino_low")) {
+                    w = 0.33f;
+                }
+                picker.add(entity, w);
+            }
+        }
+        if (system.getJumpPoints() != null) {
+            for (SectorEntityToken entity : system.getJumpPoints()) {
+                if (entity == null) continue;
+                picker.add(entity, 1.0f);
+            }
         }
         return (SectorEntityToken)picker.pick();
     }
 
     public static void initMagellanAutodefenseFleetProperties(Random random, CampaignFleetAPI fleet, boolean dormant) {
         if (random == null) {
-            random = new Random();
+            random = Misc.random != null ? Misc.random : new Random();
         }
         fleet.removeAbility("emergency_burn");
         fleet.removeAbility("sensor_burst");
@@ -114,9 +123,6 @@ extends SeededFleetManager {
         fleet.getMemoryWithoutUpdate().set("$isPatrol", true);
         fleet.getMemoryWithoutUpdate().set("$cfai_longPursuit", true);
         fleet.getMemoryWithoutUpdate().set("$cfai_holdVsStronger", true);
-        if (dormant) {
-            // empty if block
-        }
         fleet.getMemoryWithoutUpdate().set("$cfai_noJump", true);
         if (dormant) {
             fleet.setTransponderOn(false);

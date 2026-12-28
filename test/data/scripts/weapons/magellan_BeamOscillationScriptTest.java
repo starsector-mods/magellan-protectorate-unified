@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShieldAPI;
+import com.fs.starfarer.api.combat.ShipAIPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
@@ -62,6 +63,7 @@ public class magellan_BeamOscillationScriptTest {
     public void testWhenFriendlyInLineOfFire_ForcesNoFire() {
         WeaponAPI weapon = mock(WeaponAPI.class);
         ShipAPI drone = createMockShip(true, 0, new Vector2f(0, 0), 40f);
+        when(drone.getShipAI()).thenReturn(mock(ShipAIPlugin.class));
         ShipHullSpecAPI spec = mock(ShipHullSpecAPI.class);
         when(spec.getHullId()).thenReturn("magellan_lev_lancefrig");
         when(drone.getHullSpec()).thenReturn(spec);
@@ -95,6 +97,7 @@ public class magellan_BeamOscillationScriptTest {
     public void testWhenLineOfFireClear_AllowsFiring() {
         WeaponAPI weapon = mock(WeaponAPI.class);
         ShipAPI drone = createMockShip(true, 0, new Vector2f(0, 0), 40f);
+        when(drone.getShipAI()).thenReturn(mock(ShipAIPlugin.class));
         ShipHullSpecAPI spec = mock(ShipHullSpecAPI.class);
         when(spec.getHullId()).thenReturn("magellan_lev_lancefrig");
         when(drone.getHullSpec()).thenReturn(spec);
@@ -128,6 +131,7 @@ public class magellan_BeamOscillationScriptTest {
     public void testWhenNoEnemyInArc_ForcesNoFire() {
         WeaponAPI weapon = mock(WeaponAPI.class);
         ShipAPI drone = createMockShip(true, 0, new Vector2f(0, 0), 40f);
+        when(drone.getShipAI()).thenReturn(mock(ShipAIPlugin.class));
         ShipHullSpecAPI spec = mock(ShipHullSpecAPI.class);
         when(spec.getHullId()).thenReturn("magellan_lev_lancefrig");
         when(drone.getHullSpec()).thenReturn(spec);

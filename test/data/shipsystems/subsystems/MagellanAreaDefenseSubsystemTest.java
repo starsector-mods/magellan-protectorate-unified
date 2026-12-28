@@ -142,16 +142,16 @@ public class MagellanAreaDefenseSubsystemTest {
         // No targets
         when(engine.getMissiles()).thenReturn(Collections.emptyList());
         when(engine.getShips()).thenReturn(Collections.emptyList());
-        assertFalse(subsystem.shouldActivateAI(0.1f));
+        assertFalse(subsystem.shouldActivateAI(0.2f));
 
-        // Hostile missile within 400 su -> triggers AI
+        // Hostile missile within 400 su -> triggers AI (interval elapsed)
         MissileAPI closeMissile = mock(MissileAPI.class);
         when(closeMissile.getOwner()).thenReturn(1);
         when(closeMissile.getLocation()).thenReturn(new Vector2f(300, 0));
         when(engine.getMissiles()).thenReturn(Collections.singletonList(closeMissile));
-        assertTrue(subsystem.shouldActivateAI(0.1f));
+        assertTrue(subsystem.shouldActivateAI(0.2f));
 
-        // Hostile fighter within 400 su -> triggers AI
+        // Hostile fighter within 400 su -> triggers AI (interval elapsed)
         when(engine.getMissiles()).thenReturn(Collections.emptyList());
         ShipAPI fighter = mock(ShipAPI.class);
         when(fighter.isAlive()).thenReturn(true);
@@ -159,6 +159,6 @@ public class MagellanAreaDefenseSubsystemTest {
         when(fighter.isFighter()).thenReturn(true);
         when(fighter.getLocation()).thenReturn(new Vector2f(0, 350));
         when(engine.getShips()).thenReturn(Collections.singletonList(fighter));
-        assertTrue(subsystem.shouldActivateAI(0.1f));
+        assertTrue(subsystem.shouldActivateAI(0.2f));
     }
 }

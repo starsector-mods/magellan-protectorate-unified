@@ -2,7 +2,6 @@
     "displayName": "Support",
     "fluxCapacitors": 4,
     "fluxVents": 10,
-	"goalVariant": true,
     "hullId": "magellan_dronemissilefrig",
     "hullMods": [
         "eccm",
