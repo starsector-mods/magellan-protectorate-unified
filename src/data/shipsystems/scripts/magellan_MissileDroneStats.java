@@ -33,19 +33,37 @@ public class magellan_MissileDroneStats
 extends DroneStrikeStats {
     private static final float FALLBACK_MISSILE_SPEED = 600.0f;
     private static final Vector2f ZERO = new Vector2f();
-    private final Color FLASH_COLOR = new Color(210, 170, 90, 255);
-    protected WeaponAPI weapon;
-    protected ShipAPI lastShip;
-    protected ShipAPI forceNextTarget = null;
+    private static final Color FLASH_COLOR = new Color(210, 170, 90, 255);
+    private static final String WEAPON_DATA_KEY_PREFIX = "magellan_md_weapon_";
+    private static final String MISSILE_SPEED_KEY_PREFIX = "magellan_md_speed_";
+    private static final String FORCE_TARGET_KEY = "magellan_md_force_target";
 
-    protected void initWeapon(ShipAPI ship) {
-        if (ship != null && this.lastShip != ship) {
-            this.lastShip = ship;
-            this.weapon = null;
+    protected WeaponAPI getOrCreateWeapon(ShipAPI ship) {
+        if (ship == null) {
+            return null;
         }
-        if (this.weapon == null && this.lastShip != null && Global.getCombatEngine() != null) {
-            this.weapon = Global.getCombatEngine().createFakeWeapon(this.lastShip, this.getWeaponId());
+        String weaponId = this.getWeaponId();
+        String key = WEAPON_DATA_KEY_PREFIX + weaponId;
+        if (ship.getCustomData() != null) {
+            Object existing = ship.getCustomData().get(key);
+            if (existing instanceof WeaponAPI) {
+                return (WeaponAPI) existing;
+            }
         }
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine == null) {
+            return null;
+        }
+        WeaponAPI created = engine.createFakeWeapon(ship, weaponId);
+        if (created != null) {
+            if (ship.getCustomData() != null) {
+                ship.getCustomData().put(key, created);
+            }
+            if (engine.getCustomData() != null && created.getProjectileSpeed() > 0.0f) {
+                engine.getCustomData().put(MISSILE_SPEED_KEY_PREFIX + weaponId, created.getProjectileSpeed());
+            }
+        }
+        return created;
     }
 
     private String getString(String key) {
@@ -68,13 +86,13 @@ extends DroneStrikeStats {
         String firedKey = "magellan_md_fired_" + id;
         boolean fired = ship.getCustomData() != null && Boolean.TRUE.equals(ship.getCustomData().get(firedKey));
         if (effectLevel > 0.0f && !fired) {
-            this.initWeapon(ship);
+            this.getOrCreateWeapon(ship);
             List<ShipAPI> drones = this.getDrones(ship);
             if (!drones.isEmpty()) {
                 for (ShipAPI drone : drones) {
                     drone.setExplosionScale(0.67f);
                     drone.setExplosionVelocityOverride(ZERO);
-                    drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
+                    drone.setExplosionFlashColorOverride(FLASH_COLOR);
                 }
                 ShipAPI target = this.findTarget(ship);
                 this.convertDrones(ship, target, firedKey);
@@ -93,11 +111,11 @@ extends DroneStrikeStats {
         if (engine == null || ship == null) {
             return;
         }
-        this.initWeapon(ship);
+        WeaponAPI shipWeapon = this.getOrCreateWeapon(ship);
         if (ship.getCustomData() != null) {
             ship.getCustomData().put(firedKey, Boolean.TRUE);
         }
-        this.forceNextTarget = null;
+        this.setForceNextTarget(null);
         int num = 0;
         List<ShipAPI> drones = this.getDrones(ship);
         if (target != null) {
@@ -115,7 +133,7 @@ extends DroneStrikeStats {
         }
         for (ShipAPI drone : drones) {
             if (num < this.getNumToFire()) {
-                Object spawned = engine.spawnProjectile(ship, this.weapon, this.getWeaponId(), new Vector2f((ReadableVector2f)drone.getLocation()), drone.getFacing(), new Vector2f((ReadableVector2f)drone.getVelocity()));
+                Object spawned = engine.spawnProjectile(ship, shipWeapon, this.getWeaponId(), new Vector2f((ReadableVector2f)drone.getLocation()), drone.getFacing(), new Vector2f((ReadableVector2f)drone.getVelocity()));
                 if (!(spawned instanceof MissileAPI)) {
                     ++num;
                     continue;
@@ -136,9 +154,9 @@ extends DroneStrikeStats {
                     drone.getWing().removeMember(drone);
                 }
                 drone.setWing((FighterWingAPI)null);
-                drone.setExplosionFlashColorOverride(this.FLASH_COLOR);
+                drone.setExplosionFlashColorOverride(FLASH_COLOR);
                 engine.addLayeredRenderingPlugin((CombatLayeredRenderingPlugin)new DroneMissileScript(drone, missile));
-                EmpArcEntityAPI arc = engine.spawnEmpArcVisual(MagellanUtils.translate_polar(ship.getLocation(), -20.0f, ship.getFacing()), (CombatEntityAPI)ship, missile.getLocation(), (CombatEntityAPI)missile, 8.0f, this.FLASH_COLOR, Color.white);
+                EmpArcEntityAPI arc = engine.spawnEmpArcVisual(MagellanUtils.translate_polar(ship.getLocation(), -20.0f, ship.getFacing()), (CombatEntityAPI)ship, missile.getLocation(), (CombatEntityAPI)missile, 8.0f, FLASH_COLOR, Color.white);
                 if (arc != null) {
                     arc.setCoreWidthOverride(4.0f);
                     arc.setSingleFlickerMode();
@@ -158,8 +176,9 @@ extends DroneStrikeStats {
         if (this.getDrones(ship).isEmpty()) {
             return null;
         }
-        if (this.forceNextTarget != null && this.forceNextTarget.isAlive()) {
-            return this.forceNextTarget;
+        ShipAPI forcedTarget = this.getForceNextTarget();
+        if (forcedTarget != null && forcedTarget.isAlive()) {
+            return forcedTarget;
         }
         float range = this.getMaxRange(ship);
         CombatEngineAPI engine = Global.getCombatEngine();
@@ -201,8 +220,11 @@ extends DroneStrikeStats {
 
     public List<ShipAPI> getDrones(ShipAPI ship) {
         ArrayList<ShipAPI> result = new ArrayList<ShipAPI>();
+        if (ship == null || ship.getLaunchBaysCopy() == null) {
+            return result;
+        }
         for (FighterLaunchBayAPI bay : ship.getLaunchBaysCopy()) {
-            if (bay.getWing() == null) continue;
+            if (bay == null || bay.getWing() == null || bay.getWing().getWingMembers() == null) continue;
             for (ShipAPI drone : bay.getWing().getWingMembers()) {
                 result.add(drone);
             }
@@ -245,13 +267,16 @@ extends DroneStrikeStats {
         if (ship == null) {
             return false;
         }
-        this.initWeapon(ship);
+        this.getOrCreateWeapon(ship);
         return ship.getSystem() != null && ship.getSystem().getState() != ShipSystemAPI.SystemState.IDLE || !this.getDrones(ship).isEmpty();
     }
 
     public float getMaxRange(ShipAPI ship) {
-        this.initWeapon(ship);
-        float baseRange = this.weapon != null ? this.weapon.getRange() : 1500.0f;
+        if (ship == null) {
+            return 1500.0f;
+        }
+        WeaponAPI shipWeapon = this.getOrCreateWeapon(ship);
+        float baseRange = shipWeapon != null ? shipWeapon.getRange() : 1500.0f;
         return ship.getMutableStats().getSystemRangeBonus().computeEffective(baseRange);
     }
 
@@ -268,21 +293,36 @@ extends DroneStrikeStats {
     }
 
     public float getMissileSpeed() {
-        if (this.weapon == null) {
-            this.initWeapon(this.lastShip);
-        }
-        if (this.weapon != null && this.weapon.getProjectileSpeed() > 0.0f) {
-            return this.weapon.getProjectileSpeed();
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.getCustomData() != null) {
+            Object cached = engine.getCustomData().get(MISSILE_SPEED_KEY_PREFIX + this.getWeaponId());
+            if (cached instanceof Float && ((Float) cached) > 0.0f) {
+                return (Float) cached;
+            }
         }
         return FALLBACK_MISSILE_SPEED;
     }
 
     public void setForceNextTarget(ShipAPI forceNextTarget) {
-        this.forceNextTarget = forceNextTarget;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.getCustomData() != null) {
+            if (forceNextTarget == null) {
+                engine.getCustomData().remove(FORCE_TARGET_KEY);
+            } else {
+                engine.getCustomData().put(FORCE_TARGET_KEY, forceNextTarget);
+            }
+        }
     }
 
     public ShipAPI getForceNextTarget() {
-        return this.forceNextTarget;
+        CombatEngineAPI engine = Global.getCombatEngine();
+        if (engine != null && engine.getCustomData() != null) {
+            Object target = engine.getCustomData().get(FORCE_TARGET_KEY);
+            if (target instanceof ShipAPI) {
+                return (ShipAPI) target;
+            }
+        }
+        return null;
     }
 
     public static class DroneMissileScript

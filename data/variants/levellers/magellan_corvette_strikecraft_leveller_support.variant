@@ -2,7 +2,6 @@
     "displayName": "Support",
     "fluxCapacitors": 2,
     "fluxVents": 5,
-    "goalVariant": true,
     "hullId": "magellan_corvette_strikecraft_leveller",
     "hullMods": [
         "missleracks",

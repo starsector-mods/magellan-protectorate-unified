@@ -1,7 +1,7 @@
 {
     "displayName": "Elite",
     "fluxCapacitors": 0,
-    "fluxVents": 17,
+    "fluxVents": 13,
     "goalVariant": true,
     "hullId": "magellan_battlecarrier_blackcollar",
     "hullMods": [

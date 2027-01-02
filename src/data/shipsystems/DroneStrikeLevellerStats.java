@@ -129,6 +129,9 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	private static final Color FLASH_COLOR = new Color(255, 100, 50, 255);
 	private static final Vector2f ZERO = new Vector2f();
+	private static final String WEAPON_DATA_KEY_PREFIX = "magellan_ds_lev_weapon_";
+	private static final String MISSILE_SPEED_KEY_PREFIX = "magellan_ds_lev_speed_";
+	private static final String FORCE_TARGET_KEY = "magellan_ds_lev_force_target";
 
 	protected String getWeaponId() {
 		return "magellan_swarmfighter_missile";
@@ -136,18 +139,29 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	protected int getNumToFire() {
 		return 1;
 	}
-	
-	protected WeaponAPI weapon;
-	protected ShipAPI lastShip;
 
-	protected void ensureWeapon(ShipAPI ship) {
-		if (ship == null) return;
-		CombatEngineAPI engine = Global.getCombatEngine();
-		if (engine == null) return;
-		if (weapon == null || lastShip != ship) {
-			lastShip = ship;
-			weapon = engine.createFakeWeapon(ship, getWeaponId());
+	protected WeaponAPI getOrCreateWeapon(ShipAPI ship) {
+		if (ship == null) return null;
+		String weaponId = getWeaponId();
+		String key = WEAPON_DATA_KEY_PREFIX + weaponId;
+		if (ship.getCustomData() != null) {
+			Object existing = ship.getCustomData().get(key);
+			if (existing instanceof WeaponAPI) {
+				return (WeaponAPI) existing;
+			}
 		}
+		CombatEngineAPI engine = Global.getCombatEngine();
+		if (engine == null) return null;
+		WeaponAPI created = engine.createFakeWeapon(ship, weaponId);
+		if (created != null) {
+			if (ship.getCustomData() != null) {
+				ship.getCustomData().put(key, created);
+			}
+			if (engine.getCustomData() != null && created.getProjectileSpeed() > 0f) {
+				engine.getCustomData().put(MISSILE_SPEED_KEY_PREFIX + weaponId, created.getProjectileSpeed());
+			}
+		}
+		return created;
 	}
 	
 	public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
@@ -159,7 +173,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 		boolean fired = ship.getCustomData() != null && Boolean.TRUE.equals(ship.getCustomData().get(firedKey));
 
 		if (effectLevel > 0 && !fired) {
-			ensureWeapon(ship);
+			getOrCreateWeapon(ship);
 			List<ShipAPI> drones = getDrones(ship);
 			if (!drones.isEmpty()) {
 				for (ShipAPI drone : drones) {
@@ -182,11 +196,11 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	private void convertDrones(ShipAPI ship, final ShipAPI target, String firedKey) {
 		CombatEngineAPI engine = Global.getCombatEngine();
 		if (engine == null || ship == null) return;
-		ensureWeapon(ship);
+		WeaponAPI shipWeapon = getOrCreateWeapon(ship);
 		if (ship.getCustomData() != null) {
 			ship.getCustomData().put(firedKey, Boolean.TRUE);
 		}
-		forceNextTarget = null;
+		setForceNextTarget(null);
 		int num = 0;
 		
 		List<ShipAPI> drones = getDrones(ship);
@@ -205,7 +219,7 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 		for (ShipAPI drone : drones) {
 			if (num < getNumToFire()) {
 				Object spawned = engine.spawnProjectile(
-						ship, weapon, getWeaponId(), 
+						ship, shipWeapon, getWeaponId(), 
 						new Vector2f(drone.getLocation()), drone.getFacing(), new Vector2f(drone.getVelocity()));
 				if (!(spawned instanceof MissileAPI)) {
 					num++;
@@ -255,14 +269,14 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 		// never called
 	}
 	
-	protected ShipAPI forceNextTarget = null;
 	protected ShipAPI findTarget(ShipAPI ship) {
 		if (getDrones(ship).isEmpty()) {
 			return null;
 		}
 		
-		if (forceNextTarget != null && forceNextTarget.isAlive()) {
-			return forceNextTarget;
+		ShipAPI forcedTarget = getForceNextTarget();
+		if (forcedTarget != null && forcedTarget.isAlive()) {
+			return forcedTarget;
 		}
 		
 		float range = getMaxRange(ship);
@@ -374,8 +388,8 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	
 	public float getMaxRange(ShipAPI ship) {
 		if (ship == null) return 1500f;
-		ensureWeapon(ship);
-		float baseRange = weapon != null ? weapon.getRange() : 1500f;
+		WeaponAPI shipWeapon = getOrCreateWeapon(ship);
+		float baseRange = shipWeapon != null ? shipWeapon.getRange() : 1500f;
 		return ship.getMutableStats().getSystemRangeBonus().computeEffective(baseRange);
 	}
 	public boolean dronesUsefulAsPD() {
@@ -386,13 +400,34 @@ public class DroneStrikeLevellerStats extends BaseShipSystemScript implements Dr
 	}
 	public int getMaxDrones() {	return 6;}
 	public float getMissileSpeed() {
-		return weapon != null ? weapon.getProjectileSpeed() : 500f;
+		CombatEngineAPI engine = Global.getCombatEngine();
+		if (engine != null && engine.getCustomData() != null) {
+			Object cached = engine.getCustomData().get(MISSILE_SPEED_KEY_PREFIX + getWeaponId());
+			if (cached instanceof Float && ((Float) cached) > 0f) {
+				return (Float) cached;
+			}
+		}
+		return 500f;
 	}
 	public void setForceNextTarget(ShipAPI forceNextTarget) {
-		this.forceNextTarget = forceNextTarget;
+		CombatEngineAPI engine = Global.getCombatEngine();
+		if (engine != null && engine.getCustomData() != null) {
+			if (forceNextTarget == null) {
+				engine.getCustomData().remove(FORCE_TARGET_KEY);
+			} else {
+				engine.getCustomData().put(FORCE_TARGET_KEY, forceNextTarget);
+			}
+		}
 	}
 	public ShipAPI getForceNextTarget() {
-		return forceNextTarget;
+		CombatEngineAPI engine = Global.getCombatEngine();
+		if (engine != null && engine.getCustomData() != null) {
+			Object target = engine.getCustomData().get(FORCE_TARGET_KEY);
+			if (target instanceof ShipAPI) {
+				return (ShipAPI) target;
+			}
+		}
+		return null;
 	}
 }
 

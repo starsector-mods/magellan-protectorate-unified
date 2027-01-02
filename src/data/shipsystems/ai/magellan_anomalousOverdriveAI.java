@@ -86,7 +86,7 @@ public class magellan_anomalousOverdriveAI implements ShipSystemAIScript {
                     baseRange = weapon.getRange();
                 }
                 if (system.isActive() && weapon.isFiring()
-                        && weapon.getId() != null && weapon.getId().contains("heavylance_builtin")) {
+                        && "magellan_heavylance_builtin".equals(weapon.getId())) {
                     firingBuiltInLance = true;
                 }
             }

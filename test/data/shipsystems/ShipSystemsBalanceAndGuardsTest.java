@@ -16,6 +16,7 @@ import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.ShipwideAIFlags;
 import com.fs.starfarer.api.combat.ShipwideAIFlags.AIFlags;
+import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript;
 import data.shipsystems.ai.magellan_anomalousOverdriveAI;
 import data.shipsystems.scripts.magellan_BurstJetStats;
@@ -236,5 +237,54 @@ public class ShipSystemsBalanceAndGuardsTest {
 
         ai.advance(0.5f, null, null, enemy);
         verify(ship, never()).useSystem();
+    }
+
+    @Test
+    public void testDroneStrikeScripts_IsolatePerShipWeaponsAndEngineTargets() {
+        java.util.Map<String, Object> engineData = new java.util.HashMap<>();
+        when(engineMock.getCustomData()).thenReturn(engineData);
+
+        ShipAPI shipA = mock(ShipAPI.class);
+        ShipAPI shipB = mock(ShipAPI.class);
+        when(shipA.getCustomData()).thenReturn(new java.util.HashMap<>());
+        when(shipB.getCustomData()).thenReturn(new java.util.HashMap<>());
+        MutableShipStatsAPI statsA = mock(MutableShipStatsAPI.class);
+        MutableShipStatsAPI statsB = mock(MutableShipStatsAPI.class);
+        when(statsA.getSystemRangeBonus()).thenReturn(new com.fs.starfarer.api.combat.StatBonus());
+        when(statsB.getSystemRangeBonus()).thenReturn(new com.fs.starfarer.api.combat.StatBonus());
+        when(shipA.getMutableStats()).thenReturn(statsA);
+        when(shipB.getMutableStats()).thenReturn(statsB);
+
+        WeaponAPI wpnA = mock(WeaponAPI.class);
+        WeaponAPI wpnB = mock(WeaponAPI.class);
+        when(wpnA.getRange()).thenReturn(1200f);
+        when(wpnB.getRange()).thenReturn(1800f);
+        when(wpnA.getProjectileSpeed()).thenReturn(650f);
+        when(wpnB.getProjectileSpeed()).thenReturn(700f);
+        when(engineMock.createFakeWeapon(eq(shipA), anyString())).thenReturn(wpnA);
+        when(engineMock.createFakeWeapon(eq(shipB), anyString())).thenReturn(wpnB);
+
+        DroneStrikeLevellerStats lev = new DroneStrikeLevellerStats();
+        lev.getMaxRange(shipA);
+        lev.getMaxRange(shipB);
+        lev.getMaxRange(shipA);
+        verify(engineMock, times(1)).createFakeWeapon(shipA, "magellan_swarmfighter_missile");
+        verify(engineMock, times(1)).createFakeWeapon(shipB, "magellan_swarmfighter_missile");
+
+        ShipAPI target = mock(ShipAPI.class);
+        lev.setForceNextTarget(target);
+        assertSame(target, lev.getForceNextTarget());
+
+        magellan_MissileDroneStats md = new magellan_MissileDroneStats();
+        assertEquals(1200f, md.getMaxRange(shipA), 0.001f);
+        assertEquals(650f, md.getMissileSpeed(), 0.001f);
+        assertEquals(1800f, md.getMaxRange(shipB), 0.001f);
+        assertEquals(700f, md.getMissileSpeed(), 0.001f);
+        assertEquals(1200f, md.getMaxRange(shipA), 0.001f);
+        verify(engineMock, times(1)).createFakeWeapon(shipA, "magellan_missiledrone_wpn");
+        verify(engineMock, times(1)).createFakeWeapon(shipB, "magellan_missiledrone_wpn");
+
+        md.setForceNextTarget(target);
+        assertSame(target, md.getForceNextTarget());
     }
 }
